@@ -30,8 +30,12 @@ namespace TrustSP.Services.Game.Capture
         /// <summary>WGC 设备是否已丢失（DeviceRemoved / DeviceReset）；丢失后 Capture 返回 null，由上层重建。</summary>
         public bool DeviceLost { get; private set; }
 
-        /// <summary>处理帧的最小间隔（毫秒）：控制 GPU→CPU 回读频率，比显示器刷新慢可以大幅减轻回读压力。</summary>
-        public int MinUpdateIntervalMs { get; set; } = 33;
+        /// <summary>
+        /// 处理帧的最小间隔（毫秒）：控制 GPU→CPU 回读频率，比显示器刷新慢可以大幅减轻回读压力。
+        /// 从 33ms 改为 16ms（约 62fps，与 TrustNTE 一致）：回读耗时偏高时，限帧过严会让最新画面
+        /// 更晚才被回读出来，直接拉长自动剧情/触发器看到按钮的时间。
+        /// </summary>
+        public int MinUpdateIntervalMs { get; set; } = 16;
 
         /// <summary>client 区在捕获纹理内的裁剪区域；null = 截整窗。</summary>
         private ResourceRegion? _region;
@@ -59,6 +63,7 @@ namespace TrustSP.Services.Game.Capture
         // 诊断
         private long _callbackCount;
         private long _errorCount;
+        private long _lastResizeErrorLogAt;
         private volatile string? _lastError;
 
         /// <summary>异常/事件日志回调（例如抓帧异常、设备丢失），可为空。</summary>
@@ -188,6 +193,24 @@ namespace TrustSP.Services.Game.Capture
             };
         }
 
+        /// <summary>
+        /// 把帧池里当前所有待处理帧全部取出，只返回最新一张；更早的帧立即 Dispose 归还帧池。
+        /// 理由：帧池容量只有 2 帧，回读慢时事件可能积压；若像旧实现那样只取一张，读到的是队列里最旧的画面，
+        /// 发布到 _latestFrame 后会让所有识别比真实画面晚 1~2 个帧周期。
+        /// </summary>
+        private static Direct3D11CaptureFrame? TakeLatestFrame(Direct3D11CaptureFramePool sender)
+        {
+            Direct3D11CaptureFrame? latest = null;
+            while (true)
+            {
+                var queued = sender.TryGetNextFrame();
+                if (queued == null) break;
+                latest?.Dispose();
+                latest = queued;
+            }
+            return latest;
+        }
+
         private void OnFrameArrived(Direct3D11CaptureFramePool sender, object args)
         {
             // 同一时刻只允许一个回调做回读：上一帧还没处理完就丢掉这一帧，不排队
@@ -200,7 +223,9 @@ namespace TrustSP.Services.Game.Capture
                     return;
 
                 Interlocked.Increment(ref _callbackCount);
-                using var frame = sender.TryGetNextFrame();
+                // 帧池里可能积压了多帧（上一次回读慢/回调重入被跳过时）：必须全部取出、只保留最新一帧回读，
+                // 旧帧立即 Dispose 归还帧池。只取队首会把积压的旧画面当成“最新帧”发布，让识别比实际画面滞后 1~2 帧。
+                using var frame = TakeLatestFrame(sender);
                 if (frame == null)
                     return;
 
@@ -210,19 +235,42 @@ namespace TrustSP.Services.Game.Capture
                     return;
                 _lastFrameTime = arrivalMs;
 
-                var captureSize = _captureItem!.Size;
+                var captureItem = _captureItem;
+                var framePool = _captureFramePool;
+                if (captureItem == null || framePool == null)
+                    return;
+                var captureSize = captureItem.Size;
 
                 // 帧尺寸变化（窗口 resize）→ 重建帧池 + staging
                 if (captureSize.Width != _surfaceWidth || captureSize.Height != _surfaceHeight)
                 {
-                    if (IsIconic(_hWnd))
+                    // 最小化/尺寸过渡期可能拿到 0 或无效尺寸，直接跳过等窗口稳定
+                    if (IsIconic(_hWnd) || captureSize.Width <= 0 || captureSize.Height <= 0)
                         return;
 
-                    _captureFramePool!.Recreate(
-                        _d3dDevice!,
-                        DirectXPixelFormat.B8G8R8A8UIntNormalized,
-                        2,
-                        captureSize);
+                    try
+                    {
+                        framePool.Recreate(
+                            _d3dDevice!,
+                            DirectXPixelFormat.B8G8R8A8UIntNormalized,
+                            2,
+                            captureSize);
+                    }
+                    catch (Exception ex)
+                    {
+                        // 窗口最小化/还原/缩放过渡的瞬间 Recreate 会抛 ArgumentException(0x80070057)；
+                        // 这里在 WinRT 帧回调线程上，绝不能把异常抛出去（会直接崩溃进程）。
+                        // 保持旧尺寸不变，下一帧再试，并按 3 秒节流写日志。
+                        long now = Environment.TickCount64;
+                        if (now - _lastResizeErrorLogAt >= 3000)
+                        {
+                            _lastResizeErrorLogAt = now;
+                            Interlocked.Increment(ref _errorCount);
+                            _lastError = $"{ex.GetType().Name}: {ex.Message}（Recreate {captureSize.Width}x{captureSize.Height}）";
+                            OnLog?.Invoke($"[截图] WGC 帧池重建失败（窗口尺寸过渡中，忽略本帧稍后重试）: {_lastError}");
+                        }
+                        return;
+                    }
                     _stagingTexture?.Dispose();
                     _stagingTexture = null;
                     _surfaceWidth = captureSize.Width;
@@ -293,6 +341,14 @@ namespace TrustSP.Services.Game.Capture
                         }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                // 兜底：帧回调线程上的任何异常都不能逃逸，否则 WinRT 会直接终止进程
+                long n = Interlocked.Increment(ref _errorCount);
+                _lastError = $"{ex.GetType().Name}: {ex.Message}";
+                if (n <= 3)
+                    OnLog?.Invoke($"[截图] WGC 帧回调异常（第 {n} 次，已忽略）: {_lastError}");
             }
             finally
             {

@@ -53,6 +53,41 @@ namespace TrustSP.Services
             return (px, py);
         }
 
+        /// <summary>
+        /// 带执行结果的点击：把“是否真的发出”沿 Trick 通道的安全守卫一路带回给调用方，
+        /// 让自动剧情等模块能区分“点到”与“被守卫拦下”，避免失败还写“点击跳过”并白等冷却。
+        /// </summary>
+        public bool TryClickLogical(IntPtr hwnd, int logicalX, int logicalY, out int px, out int py, bool isLeft = true, bool allowWhenUserBusy = false)
+        {
+            if (hwnd == IntPtr.Zero) { px = 0; py = 0; return false; }
+            var (mappedX, mappedY) = _mapper.LogicalToClient(hwnd, logicalX, logicalY);
+            px = mappedX;
+            py = mappedY;
+            return TryClickClient(hwnd, px, py, isLeft, allowWhenUserBusy);
+        }
+
+        public bool TryClickClient(IntPtr hwnd, int clientX, int clientY, bool isLeft = true, bool allowWhenUserBusy = false)
+        {
+            if (hwnd == IntPtr.Zero) return false;
+#if DEBUG
+            DebugCount(true);
+#endif
+            switch (CurrentDrive)
+            {
+                case InputDriveType.Physical:
+                    // 物理点击直接走系统鼠标事件，没有光标守卫，发出即视为成功
+                    _inputService.SendPhysicalClickWithRestore(hwnd, clientX, clientY, isLeft);
+                    return true;
+                case InputDriveType.Background:
+                    // 后台点击用 PostMessage，不碰真实光标，发出即视为成功
+                    _inputService.SendBackgroundMouseClick(hwnd, clientX, clientY, isLeft);
+                    return true;
+                case InputDriveType.Trick:
+                default:
+                    return _nte.NteClick(hwnd, clientX, clientY, isLeft, true, allowWhenUserBusy);
+            }
+        }
+
         public void ClickClientWith(InputDriveType drive, IntPtr hwnd, int clientX, int clientY, bool isLeft = true)
         {
             if (hwnd == IntPtr.Zero) return;

@@ -64,6 +64,7 @@ namespace TrustSP.ViewModels.Pages
         public Visibility DirectShippingFoundVisibility => IsDirectLaunchMode && _directShippingFound ? Visibility.Visible : Visibility.Collapsed;
         public Visibility DirectShippingMissingVisibility => IsDirectLaunchMode && !_directShippingFound ? Visibility.Visible : Visibility.Collapsed;
         private bool _directShippingFound;
+        private string? _lastDirectShippingLog;   // 同一推导结果只记一次日志，避免输入路径时刷屏
 
         // 定时刷日志的 Timer
         private readonly System.Threading.Timer _logFlushTimer;
@@ -325,12 +326,37 @@ namespace TrustSP.ViewModels.Pages
             RefreshDirectShippingExePreview();
         }
         partial void OnTriggerIntervalChanged(string value) { if (!_isInitializing) SaveCurrentConfig(); }
-        partial void OnStartGameTogetherChanged(bool value) { if (!_isInitializing) SaveCurrentConfig(); }
-        partial void OnAutoUpdateGameChanged(bool value) { if (!_isInitializing) SaveCurrentConfig(); }
-        partial void OnAutoEnterGameChanged(bool value) { if (!_isInitializing) SaveCurrentConfig(); }
+        partial void OnAutoUpdateGameChanged(bool value)
+        {
+            if (!_isInitializing)
+            {
+                SaveCurrentConfig();
+                _logService.Log($"[设置] 自动更新游戏：{(value ? "开启" : "关闭")}");
+            }
+        }
+        partial void OnAutoEnterGameChanged(bool value)
+        {
+            if (!_isInitializing)
+            {
+                SaveCurrentConfig();
+                _logService.Log($"[设置] 自动进入游戏：{(value ? "开启" : "关闭")}");
+            }
+        }
+        partial void OnStartGameTogetherChanged(bool value)
+        {
+            if (!_isInitializing)
+            {
+                SaveCurrentConfig();
+                _logService.Log($"[设置] 同时启动白银之城启动器：{(value ? "开启" : "关闭")}");
+            }
+        }
         partial void OnLaunchModeChanged(string value)
         {
-            if (!_isInitializing) SaveCurrentConfig();
+            if (!_isInitializing)
+            {
+                SaveCurrentConfig();
+                _logService.Log($"[设置] 启动方式：{(IsDirectLaunchMode ? "免启动器直启" : "启动器启动")}");
+            }
             OnPropertyChanged(nameof(IsDirectLaunchMode));
             OnPropertyChanged(nameof(LauncherOptionsVisibility));
             OnPropertyChanged(nameof(DirectOptionsVisibility));
@@ -343,14 +369,15 @@ namespace TrustSP.ViewModels.Pages
         }
 
         /// <summary>
-        /// 刷新直启模式下路径框下方的本体推导结果：
-        /// 启动器路径无效时与启动流程一致，先回退注册表探测，保证界面显示与真正直启用的是同一条路径。
+        /// 刷新直启模式下的本体推导结果（只更新显隐状态并写日志，不在界面展示路径/原因）：
+        /// 启动器路径无效时与启动流程一致，先回退注册表探测，保证推导结果与真正直启用的是同一条路径。
         /// </summary>
         private void RefreshDirectShippingExePreview()
         {
             if (!IsDirectLaunchMode)
             {
                 _directShippingFound = false;
+                _lastDirectShippingLog = null;
                 OnPropertyChanged(nameof(DirectShippingFoundVisibility));
                 OnPropertyChanged(nameof(DirectShippingMissingVisibility));
                 return;
@@ -364,6 +391,15 @@ namespace TrustSP.ViewModels.Pages
             DirectShippingExePreview = _directShippingFound
                 ? $"→ 推导出的游戏本体：{exe}"
                 : $"未找到游戏本体：{why}，请点右侧手动选择 {GameConstants.GameExe}";
+
+            string logMsg = _directShippingFound
+                ? $"[直启] 已推导出游戏本体：{exe}"
+                : $"[直启] 未找到游戏本体：{why}（可点「选择本体」手动指定 {GameConstants.GameExe}）";
+            if (!string.Equals(logMsg, _lastDirectShippingLog, StringComparison.Ordinal))
+            {
+                _lastDirectShippingLog = logMsg;
+                _logService.Log(logMsg);
+            }
             OnPropertyChanged(nameof(DirectShippingFoundVisibility));
             OnPropertyChanged(nameof(DirectShippingMissingVisibility));
         }

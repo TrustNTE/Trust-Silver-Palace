@@ -43,10 +43,16 @@ namespace TrustSP.Services
         {
             ITaskRuntime[] snapshot;
             lock (Lock) snapshot = Running.ToArray();
+            // 先同步发出所有任务的取消信号，再并行等待退出：
+            // StopAsync 在被调用时同步执行到第一个 await（此时 _cts.Cancel() 已发出），
+            // 若逐个 await，前面任务退出慢会拖住后面任务发取消，导致它们继续操作。
+            var waits = new List<Task>(snapshot.Length);
             foreach (var t in snapshot)
             {
-                try { await t.StopAsync(timeoutPerTask); } catch { }
+                try { waits.Add(t.StopAsync(timeoutPerTask)); } catch { }
             }
+            if (waits.Count > 0)
+                try { await Task.WhenAll(waits); } catch { }
         }
 
         /// <summary>    有界确认：所有任务真正退出（账本清空）才返回 true。</summary>

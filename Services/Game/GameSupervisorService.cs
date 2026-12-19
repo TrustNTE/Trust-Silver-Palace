@@ -371,7 +371,9 @@ namespace TrustSP.Services
         ///     · 已经在游戏里（识别到 UID）→ 直接结束；
         ///     · 弹出「更新已完成，请重新启动游戏」确认框（Confirm_btn.png）→ 瞬时置顶点击确认 → 等游戏自动重启
         ///       （30 秒内没起来就重新唤醒启动器把全流程再走一遍）；
-        ///     · 标题界面（Siver_Palace.bmp）→ 进标题模式，瞬时置顶点一下 Logo 中心；
+        ///     · 标题界面（Siver_Palace.bmp）→ 进标题模式；
+        ///       · 若出现 CompilerLoading.bmp（正在加载编译器）→ 等它消失后再瞬时置顶抓帧找 CLICK TO START；
+        ///       · 若 CompilerLoading.bmp 一直没出现、Siver_Palace.bmp 直接出现 → 点击 Logo 中心一次；
         ///     · 标题模式下【低频退避】瞬时置顶抓帧找 CLICK TO START（2s→4s→8s 封顶，每次约 120ms 立刻释放）；
         ///     · 找到 CLICK TO START → 置顶 + 物理点击 → 结束。
         ///   平时绝不碰窗口层级；只有命中 Logo / 命中 CLICK TO START / 关闭确认框时才瞬时置顶并立刻释放。
@@ -394,12 +396,15 @@ namespace TrustSP.Services
             var sw = Stopwatch.StartNew();
             var lastLog = TimeSpan.FromSeconds(-10);
             bool titleMode = false;
-            var lastLogoClick = DateTime.MinValue;
+            bool compilerLoadingVisible = false;   // 当前画面是否显示「正在加载编译器」
+            bool sawCompilerLoading = false;       // 本轮首屏流程是否见过加载提示（区分"直接出 Logo"）
+            bool logoDirectClicked = false;        // 未加载直接出 Logo 时只点一下
             var lastForcedPeek = DateTime.MinValue;
             var nextPeekAt = DateTime.MinValue;   // 标题模式下一次「瞬时置顶抓帧」的时刻（退避 2s→4s→8s 封顶）
             int peekGapSec = 0;
             var lastConfirmClick = DateTime.MinValue;
             bool frameDumped = false;
+            var lastRestoreWarn = DateTime.MinValue;
             bool waitingRestart = false;
             var restartWaitStart = DateTime.MinValue;
             IntPtr restartOldHwnd = IntPtr.Zero;
@@ -421,7 +426,9 @@ namespace TrustSP.Services
                             curGh = live;
                             _latestGameHwnd = live;
                             titleMode = false;
-                            lastLogoClick = DateTime.MinValue;
+                            compilerLoadingVisible = false;
+                            sawCompilerLoading = false;
+                            logoDirectClicked = false;
                             lastForcedPeek = DateTime.MinValue;
                             nextPeekAt = DateTime.MinValue;
                             peekGapSec = 0;
@@ -456,6 +463,14 @@ namespace TrustSP.Services
                         var live = FindGameWindowHandle();
                         if (live == IntPtr.Zero) { _log.LogInfo("[游戏首屏] 游戏窗口已关闭，停止等待"); return; }
                         curGh = live; _latestGameHwnd = live;
+                    }
+
+                    // 首屏流程运行期间同样不允许游戏窗口被最小化/隐藏
+                    if (GameWindowVisibilityGuard.EnsureRestored(curGh)
+                        && (DateTime.Now - lastRestoreWarn).TotalSeconds >= 3)
+                    {
+                        lastRestoreWarn = DateTime.Now;
+                        _log.LogWarning("[游戏首屏] 运行期间游戏窗口被最小化/隐藏 → 已强制恢复显示");
                     }
 
                     // ---------- 常规抓帧：完全不动窗口层级 ----------
@@ -520,6 +535,38 @@ namespace TrustSP.Services
                         _log.LogWarning("[游戏首屏] 确认框点击没落地，稍后重试");
                     }
 
+                    // ---------- 1.5) 「正在加载编译器」（CompilerLoading.bmp）：出现时只等待它消失 ----------
+                    // 加载编译器期间不做瞬时置顶抓帧，避免抢占画面或打断加载；消失后再继续后面的置顶抓帧。
+                    bool compilerVisible = false;
+                    if (_btnTpl.Has(LauncherButtonTemplateService.CompilerLoadingKey))
+                    {
+                        // 模板只有 57x17，按原分辨率全幅匹配（不做缩略）避免小字被缩没
+                        var compilerHit = _btnTpl.MatchWholeFrameScaled(
+                            frame, LauncherButtonTemplateService.CompilerLoadingKey,
+                            LauncherButtonTemplateService.GameDesignWidth, 0.75, out _,
+                            Math.Max(64, frame.Width));
+                        compilerVisible = compilerHit != null;
+                    }
+
+                    if (compilerVisible)
+                    {
+                        if (!compilerLoadingVisible)
+                        {
+                            compilerLoadingVisible = true;
+                            sawCompilerLoading = true;
+                            lastLog = TimeSpan.FromSeconds(-10);
+                            _log.Log($"[游戏首屏] 识别到 {LauncherButtonTemplateService.CompilerLoadingKey}.bmp（正在加载编译器）→ 等它消失后再瞬时置顶");
+                        }
+                    }
+                    else if (compilerLoadingVisible)
+                    {
+                        compilerLoadingVisible = false;
+                        nextPeekAt = DateTime.MinValue;   // 加载刚结束：立即做一次瞬时置顶抓帧
+                        peekGapSec = 0;
+                        lastLog = TimeSpan.FromSeconds(-10);
+                        _log.Log($"[游戏首屏] {LauncherButtonTemplateService.CompilerLoadingKey}.bmp 已消失 → 开始瞬时置顶查找 CLICK TO START");
+                    }
+
                     // ---------- 2) 找标题 Logo：ROI 优先，全画幅兜底 ----------
                     Rect? logo = _btnTpl.Match(frame, Scaled(LauncherButtonTemplateService.SplashRoi),
                                                LauncherButtonTemplateService.SplashKey, 0.75);
@@ -530,29 +577,28 @@ namespace TrustSP.Services
                     if (logo is Rect && !titleMode)
                     {
                         titleMode = true;
-                        nextPeekAt = DateTime.MinValue;   // 刚出现 Logo：立刻瞬时置顶抓一帧，看 CLICK TO START 出来没
+                        if (!compilerLoadingVisible)
+                            nextPeekAt = DateTime.MinValue;   // 刚出现 Logo（没在加载编译器）：立刻瞬时置顶抓一帧
                         peekGapSec = 0;
                         lastLog = TimeSpan.FromSeconds(-10);
                         _log.Log($"[游戏首屏] 识别到 {LauncherButtonTemplateService.SplashKey}.bmp（标题 Logo），进入标题界面（已等 {sw.Elapsed.TotalSeconds:F0}s）");
                     }
 
-                    // ---------- 3) 识别到 Logo：瞬时置顶点一下 Logo 中心（15 秒冷却） ----------
-                    if (logo is Rect lg && (DateTime.Now - lastLogoClick).TotalSeconds >= 15)
+                    // ---------- 3) 未出现 CompilerLoading、Siver_Palace 直接出现：点击 Logo 中心一次 ----------
+                    if (logo is Rect lg && !compilerLoadingVisible && !sawCompilerLoading && !logoDirectClicked)
                     {
-                        lastLogoClick = DateTime.Now;
+                        logoDirectClicked = true;
                         int lx = lg.X + lg.Width / 2, ly = lg.Y + lg.Height / 2;
-                        _log.Log($"[游戏首屏] 点一下 Logo 中心 ({lx},{ly})");
+                        _log.Log($"[游戏首屏] 未出现 {LauncherButtonTemplateService.CompilerLoadingKey}.bmp，{LauncherButtonTemplateService.SplashKey}.bmp 直接出现 → 点击 Logo 中心一次 ({lx},{ly})");
                         ForceTopMostClick(curGh, lx, ly);
                     }
 
-                    // ---------- 4) 只有标题模式才瞬时置顶抓帧（CLICK TO START 不置顶不渲染） ----------
-                    //      注意：加载阶段（「正在检查资源完整性 xx%」）也会先画出标题 Logo，
-                    //      所以不能每轮都置顶试探（那样玩家看到的就是"一直置顶"）。
-                    //      改成低频退避：第 1 次立即 → 2s → 4s → 8s 封顶；每次只置顶约 120ms，抓到帧立刻释放。
+                    // ---------- 4) 只有标题模式且不在加载编译器时才瞬时置顶抓帧（CLICK TO START 不置顶不渲染） ----------
+                    //      加载阶段（CompilerLoading.bmp 显示中）不再按 2 秒定时置顶，而是等它消失后再置顶抓帧。
                     Mat? topFrame = null;
-                    bool needPeek = titleMode
+                    bool needPeek = !compilerLoadingVisible && (titleMode
                                     ? DateTime.Now >= nextPeekAt
-                                    : (sw.Elapsed.TotalSeconds > 60 && (DateTime.Now - lastForcedPeek).TotalSeconds >= 20);
+                                    : (sw.Elapsed.TotalSeconds > 60 && (DateTime.Now - lastForcedPeek).TotalSeconds >= 20));
                     if (needPeek)
                     {
                         if (titleMode)
@@ -598,13 +644,15 @@ namespace TrustSP.Services
                     else if (sw.Elapsed - lastLog >= TimeSpan.FromSeconds(10))
                     {
                         lastLog = sw.Elapsed;
-                        string stage = titleMode ? "已到标题界面，等 CLICK TO START" : "等标题 Logo（Siver_Palace）出现";
+                        string stage = compilerLoadingVisible
+                            ? $"检测到 {LauncherButtonTemplateService.CompilerLoadingKey}.bmp（正在加载编译器），等它消失"
+                            : titleMode ? "已到标题界面，等 CLICK TO START" : "等标题 Logo（Siver_Palace）出现";
                         _log.LogInfo($"[游戏首屏] {stage}… 已等 {sw.Elapsed.TotalSeconds:F0}s，当前最高分 {sc:F2}（客户区 {(frame?.Width ?? 0)}x{(frame?.Height ?? 0)}）");
                         _log.LogInfo($"[游戏首屏] 标题界面瞬时置顶试探间隔 {peekGapSec}s（每次约 120ms，抓完立刻取消置顶）");
                     }
 
                     topFrame?.Dispose();
-                    await Task.Delay(titleMode ? 700 : 400, token);
+                    await Task.Delay(compilerLoadingVisible ? 400 : (titleMode ? 700 : 400), token);
                 }
             }
             catch (OperationCanceledException) { }

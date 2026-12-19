@@ -4,9 +4,9 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using TrustSP.Models;
 using TrustSP.ViewModels;
+using TrustSP.ViewModels.Activities;
 using TrustSP.ViewModels.Pages;
-using TrustSP.ViewModels.Pages.DungeonModules;
-using TrustSP.ViewModels.Pages.TaskModules;
+using TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit;
 using TrustSP.Services.SpearFish;
 using TrustSP.Services.Toolkit;
 
@@ -40,15 +40,11 @@ namespace TrustSP.Services.Implementations
             versionActivity.Children.Add(Item("FishingCatchBattle", "鱼获大作战", () => _dispatcherService.BeginInvoke(ToggleFishingCatchBattle)));
             HotKeys.Add(versionActivity);
 
-            // ── 自动副本（按下 = 没跑就启 / 跑着就停） ──
-            var dungeon = new HotKeySettingModel("自动副本");
-            AddTask(dungeon, "ExperienceDungeon", "经验及甲硬币", () => LazyGet<ExperienceDungeonViewModel>());
-            AddTask(dungeon, "AbilityMaterialDungeon", "异能升级材料", () => LazyGet<AbilityMaterialDungeonViewModel>());
-            AddTask(dungeon, "ArcPlateDungeon", "弧盘突破材料", () => LazyGet<ArcPlateDungeonViewModel>());
-            AddTask(dungeon, "EmptyCurtainDungeon", "空幕", () => LazyGet<EmptyCurtainDungeonViewModel>());
-            AddTask(dungeon, "PilgrimageDungeon", "异象巡礼", () => LazyGet<PilgrimageDungeonViewModel>());
-            AddTask(dungeon, "HuntDungeon", "异象追猎", () => LazyGet<HuntDungeonViewModel>());
-            HotKeys.Add(dungeon);
+            // ── 万能事务（按下 = 没跑就启 / 跑着就停） ──
+            var universalTasks = new HotKeySettingModel("万能事务");
+            universalTasks.Children.Add(Item("CoffeeWorkshop", "咖啡工坊", () => _dispatcherService.BeginInvoke(() => ToggleActivity(() => LazyGet<CoffeeWorkshopViewModel>(), "咖啡工坊"))));
+            universalTasks.Children.Add(Item("ScarletGambit", "红藤秘弈", () => _dispatcherService.BeginInvoke(ToggleScarletGambit)));
+            HotKeys.Add(universalTasks);
 
             // ── 自动化（一次性动作：按下执行一次，与点页面按钮等效；地图追踪暂不做） ──
             var automation = new HotKeySettingModel("自动化");
@@ -140,34 +136,6 @@ namespace TrustSP.Services.Implementations
             parent.Children.Add(item);
         }
 
-        private void AddTask(HotKeySettingModel parent, string id, string name, Func<TaskModuleViewModelBase> getVm) =>
-            parent.Children.Add(new HotKeySettingModel(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => _dispatcherService.BeginInvoke(() => _ = ToggleTaskSafeAsync(getVm, name))));
-
-        private async Task ToggleTaskSafeAsync(Func<TaskModuleViewModelBase> getVm, string name)
-        {
-            try
-            {
-                var vm = getVm();
-                if (vm.IsRunning)
-                {
-                    await vm.StopCommand.ExecuteAsync(null);
-                    _logService.Log($"[热键] 停止：{name}");
-                }
-                else
-                {
-                    await vm.StartCommand.ExecuteAsync(null);
-                    if (vm.IsRunning)
-                        _logService.Log($"[热键] 启动：{name}");
-                    else
-                        _logService.LogWarning($"[热键] {name} 未启动（可能刚停止还在收尾，稍后再按）");
-                }
-            }
-            catch (Exception ex)
-            {
-                _logService.LogError($"[热键] {name} 启停失败: {ex.Message}");
-            }
-        }
-
         private static Action<AppConfig, bool> CreateSetter(Expression<Func<AppConfig, bool>> prop)
         {
             var pi = (System.Reflection.PropertyInfo)((MemberExpression)prop.Body).Member;
@@ -177,6 +145,55 @@ namespace TrustSP.Services.Implementations
         private static T LazyGet<T>() where T : class => App.ServiceProvider.GetRequiredService<T>();
 
         // ────────────── 热键动作 ──────────────
+
+        /// <summary>
+        /// 万能事务活动启停切换：与页面按钮走同一 VM 实例的 Start/Stop 命令。
+        /// 启动是长耗时任务，命令不等待其结束（停止仍走同一 VM 的 StopCommand）。
+        /// </summary>
+        private void ToggleActivity(Func<ActivityViewModelBase> getVm, string name)
+        {
+            try
+            {
+                var vm = getVm();
+                if (vm.IsRunning)
+                {
+                    vm.StopCommand.Execute(null);
+                    _logService.Log($"[热键] 停止：{name}");
+                }
+                else
+                {
+                    _ = vm.StartCommand.ExecuteAsync(null);
+                    _logService.Log($"[热键] 启动：{name}");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"[热键] {name} 启停失败: {ex.Message}");
+            }
+        }
+
+        /// <summary>红藤秘弈自动出牌：切换版本活动页同一实例 AutomationViewModel 的启动/停止。</summary>
+        private void ToggleScarletGambit()
+        {
+            try
+            {
+                var vm = LazyGet<AutomationViewModel>();
+                if (vm.IsRunning || vm.IsPaused)
+                {
+                    vm.StopCommand.Execute(null);
+                    _logService.Log("[热键] 停止：红藤秘弈");
+                }
+                else
+                {
+                    _ = vm.StartCommand.ExecuteAsync(null);
+                    _logService.Log("[热键] 启动：红藤秘弈");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"[热键] 红藤秘弈 启停失败: {ex.Message}");
+            }
+        }
 
         /// <summary>鱼获大作战：切换 SpearFishRunner（与鱼获页面按钮同一个 ToggleCommand）。</summary>
         private void ToggleFishingCatchBattle()

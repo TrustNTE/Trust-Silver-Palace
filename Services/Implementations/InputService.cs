@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
+using TrustSP.Helpers;
 using TrustSP.Services.Interfaces;
 
 namespace TrustSP.Services.Interfaces.Implementations
@@ -178,46 +179,101 @@ namespace TrustSP.Services.Interfaces.Implementations
         }
 
         /// <summary>
-        /// 原有的纯后台点击（不抢焦点、不移动物理鼠标）——后台通道，不置顶
+        /// 原有的纯后台点击（不抢焦点、不移动物理鼠标）——后台通道，不置顶。
+        /// 安全守卫（与通用点击共用 ClickGuard）只做窗口自身状态校验：
+        ///   ① 窗口快照：窗口存活、未最小化、客户区尺寸有效，且点击坐标在客户区内；
+        ///   ② 发 MOVE 并等待期间窗口状态可能变化，按下前再复核一次存活/尺寸；
+        ///   ③ 抬起只在目标窗口仍存活时发送，窗口还在就必须发，避免游戏里卡在按下状态。
+        /// 纯消息链路不动真实光标、不检查桌面遮挡：消息直接投递给游戏窗口，游戏被其他窗口盖住时应照常生效。
         /// </summary>
         public void SendBackgroundMouseClick(IntPtr hWnd, int x, int y, bool isLeft = true)
         {
             if (hWnd == IntPtr.Zero) return;
+
+            if (!ClickGuard.TryCreate(hWnd, out var guard, out string reason)
+                || !ClickGuard.IsInsideClient(in guard, x, y, out reason))
+            {
+                _logService.LogWarning($"[后台点击] 安全校验未通过，已跳过本次点击：{reason}");
+                return;
+            }
+
             const uint SWP_NOMOVE = 0x0002;
             const uint SWP_NOSIZE = 0x0001;
             const uint SWP_NOACTIVATE = 0x0010;
             SetWindowPos(hWnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+
             IntPtr lParam = (IntPtr)((y << 16) | (x & 0xFFFF));
+            (uint downMsg, uint upMsg, IntPtr downWParam) = isLeft
+                ? (WM_LBUTTONDOWN, WM_LBUTTONUP, MK_LBUTTON)
+                : (WM_RBUTTONDOWN, WM_RBUTTONUP, MK_RBUTTON);
+
             FakeForeground(hWnd);
             PostMessage(hWnd, WM_MOUSEMOVE, IntPtr.Zero, lParam);
             Thread.Sleep(20);
-            if (isLeft)
+
+            // 发按下前复核：上面的等待期间窗口可能关闭/最小化/改尺寸
+            if (!ClickGuard.IsAlive(in guard, out reason))
             {
-                PostMessage(hWnd, WM_LBUTTONDOWN, MK_LBUTTON, lParam);
-                Thread.Sleep(50);
-                PostMessage(hWnd, WM_LBUTTONUP, IntPtr.Zero, lParam);
+                _logService.LogWarning($"[后台点击] 安全校验未通过，已跳过本次点击：{reason}");
+                return;
             }
-            else
+
+            bool downSent = false;
+            try
             {
-                PostMessage(hWnd, WM_RBUTTONDOWN, MK_RBUTTON, lParam);
+                PostMessage(hWnd, downMsg, downWParam, lParam);
+                downSent = true;
                 Thread.Sleep(50);
-                PostMessage(hWnd, WM_RBUTTONUP, IntPtr.Zero, lParam);
+            }
+            finally
+            {
+                if (downSent && ClickGuard.TargetExists(in guard))
+                {
+                    PostMessage(hWnd, upMsg, IntPtr.Zero, lParam);
+                }
             }
         }
 
         /// <summary>
-        /// 中键点击（战斗锁定目标，后台通道）
+        /// 中键点击（战斗锁定目标，后台通道）。
+        /// 与 <see cref="SendBackgroundMouseClick"/> 共用同一套 ClickGuard 安全校验，仅按键消息不同。
         /// </summary>
         public void SendMiddleClick(IntPtr hWnd, int x, int y)
         {
             if (hWnd == IntPtr.Zero) return;
+
+            if (!ClickGuard.TryCreate(hWnd, out var guard, out string reason)
+                || !ClickGuard.IsInsideClient(in guard, x, y, out reason))
+            {
+                _logService.LogWarning($"[后台点击] 安全校验未通过，已跳过本次中键点击：{reason}");
+                return;
+            }
+
             IntPtr lParam = (IntPtr)((y << 16) | (x & 0xFFFF));
             FakeForeground(hWnd);
             PostMessage(hWnd, WM_MOUSEMOVE, IntPtr.Zero, lParam);
             Thread.Sleep(20);
-            PostMessage(hWnd, WM_MBUTTONDOWN, MK_MBUTTON, lParam);
-            Thread.Sleep(50);
-            PostMessage(hWnd, WM_MBUTTONUP, IntPtr.Zero, lParam);
+
+            if (!ClickGuard.IsAlive(in guard, out reason))
+            {
+                _logService.LogWarning($"[后台点击] 安全校验未通过，已跳过本次中键点击：{reason}");
+                return;
+            }
+
+            bool downSent = false;
+            try
+            {
+                PostMessage(hWnd, WM_MBUTTONDOWN, MK_MBUTTON, lParam);
+                downSent = true;
+                Thread.Sleep(50);
+            }
+            finally
+            {
+                if (downSent && ClickGuard.TargetExists(in guard))
+                {
+                    PostMessage(hWnd, WM_MBUTTONUP, IntPtr.Zero, lParam);
+                }
+            }
         }
 
         /// <summary>
@@ -252,28 +308,47 @@ namespace TrustSP.Services.Interfaces.Implementations
         ///   v1.4.2 根治“首按灵、后续哑”：补齐全套前置，与 SendBackgroundMouseClick 完全对齐——
         ///   SetWindowPos(仅提 Z 序不抢焦点) → FakeForeground → WM_MOUSEMOVE → Sleep(20) → BUTTONDOWN。
         /// 旧实现只发一条孤零零 BUTTONDOWN：窗口不在 Z 序顶 + 引擎未收到 MOVE 时，UE5 直接忽略该消息。
+        /// 安全校验与 SendBackgroundMouseClick 一致：窗口快照/坐标范围 → MOVE 后按下前再复核存活/尺寸；不查桌面遮挡。
         /// </summary>
         public void SendLeftMouseDown(IntPtr hWnd, int x, int y)
         {
             if (hWnd == IntPtr.Zero) return;
+
+            if (!ClickGuard.TryCreate(hWnd, out var guard, out string reason)
+                || !ClickGuard.IsInsideClient(in guard, x, y, out reason))
+            {
+                _logService.LogWarning($"[后台点击] 安全校验未通过，已跳过本次按下：{reason}");
+                return;
+            }
+
             const uint SWP_NOMOVE = 0x0002;
             const uint SWP_NOSIZE = 0x0001;
             const uint SWP_NOACTIVATE = 0x0010;
             SetWindowPos(hWnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+
             IntPtr lParam = (IntPtr)((y << 16) | (x & 0xFFFF));
             FakeForeground(hWnd);
             PostMessage(hWnd, WM_MOUSEMOVE, IntPtr.Zero, lParam);
             Thread.Sleep(20);
+
+            // 发按下前复核：等待期间窗口可能关闭/最小化/改尺寸
+            if (!ClickGuard.IsAlive(in guard, out reason))
+            {
+                _logService.LogWarning($"[后台点击] 安全校验未通过，已跳过本次按下：{reason}");
+                return;
+            }
+
             PostMessage(hWnd, WM_LBUTTONDOWN, MK_LBUTTON, lParam);
         }
 
         /// <summary>
         /// 左键抬起（用于结束重击）。只发 BUTTONUP 即可：UP 消息不依赖 Z 序/MOVE 前置，
         /// 且必须与 Down 的 lParam 一致，引擎才能正确配对结束按住状态。
+        /// 窗口已销毁就不必再发；窗口还在则必须发，避免游戏卡在按下状态。
         /// </summary>
         public void SendLeftMouseUp(IntPtr hWnd, int x, int y)
         {
-            if (hWnd == IntPtr.Zero) return;
+            if (!ClickGuard.IsWindowAlive(hWnd)) return;
             IntPtr lParam = (IntPtr)((y << 16) | (x & 0xFFFF));
             PostMessage(hWnd, WM_LBUTTONUP, IntPtr.Zero, lParam);
         }

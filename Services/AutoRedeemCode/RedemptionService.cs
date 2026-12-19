@@ -71,12 +71,22 @@ namespace TrustSP.Services.AutoRedeemCode
         private const int ClearInputStrokes = 24;
 
         private readonly SemaphoreSlim _runLock = new(1, 1);
+        private readonly object _runCtsLock = new();
+        private CancellationTokenSource? _runCts;
         private readonly RedemptionTemplateService _templates;
         private readonly AutomationService _automation;    // 具体类，命名空间 TrustSP.Services
         private readonly INteInteractionService _nte;
         private readonly IConfigService _configService;
 
         public bool IsRunning => _runLock.CurrentCount == 0;
+
+        /// <summary>停止当前正在执行的一键兑换（截图引擎停止时由清场钩子调用）。</summary>
+        public void Stop()
+        {
+            CancellationTokenSource? cts;
+            lock (_runCtsLock) cts = _runCts;
+            try { cts?.Cancel(); } catch { }
+        }
 
         public RedemptionService(
             RedemptionTemplateService templates,
@@ -134,6 +144,11 @@ namespace TrustSP.Services.AutoRedeemCode
                 _runLock.Release();
                 return result;
             }
+
+            // 本次执行的取消源：与外部的 ct 联动，让引擎停止清场时能取消正在执行的兑换
+            using var runCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            lock (_runCtsLock) _runCts = runCts;
+            ct = runCts.Token;
 
             try
             {
@@ -251,6 +266,12 @@ namespace TrustSP.Services.AutoRedeemCode
                 progress.Report($"[一键兑换]任务结束：共 {result.Total}，成功 {result.Success}，失败 {result.Failed}");
                 return result;
             }
+            catch (OperationCanceledException)
+            {
+                progress.Report("[一键兑换]任务已取消（截图引擎已停止）");
+                result.Aborted = true;
+                return result;
+            }
             catch (RedemptionFlowException ex)
             {
                 progress.Report($"[一键兑换]流程中断：{ex.Message}");
@@ -258,19 +279,26 @@ namespace TrustSP.Services.AutoRedeemCode
             }
             finally
             {
+                bool cancelled = runCts.IsCancellationRequested;
+                lock (_runCtsLock) if (ReferenceEquals(_runCts, runCts)) _runCts = null;
+
                 // ---------- S8 兜底归位：ESC×2 回主界面 ----------
-                try
+                // 因截图引擎停止/外部取消而中断时不再向游戏注入任何按键，真正做到"停止即停手"。
+                if (!cancelled)
                 {
-                    // 归位用当前句柄实时读取（引擎可能已重启换句柄）；取消语义下用 None 确保执行
-                    var hwndFinally = _automation.CurrentHwnd;
-                    if (hwndFinally != IntPtr.Zero)
+                    try
                     {
-                        await PressEscAsync(hwndFinally, CancellationToken.None);
-                        await Task.Delay(800, CancellationToken.None);
-                        await PressEscAsync(hwndFinally, CancellationToken.None);
+                        // 归位用当前句柄实时读取（引擎可能已重启换句柄）；取消语义下用 None 确保执行
+                        var hwndFinally = _automation.CurrentHwnd;
+                        if (hwndFinally != IntPtr.Zero)
+                        {
+                            await PressEscAsync(hwndFinally, CancellationToken.None);
+                            await Task.Delay(800, CancellationToken.None);
+                            await PressEscAsync(hwndFinally, CancellationToken.None);
+                        }
                     }
+                    catch { /* 归位失败不抛出，避免掩盖原始异常 */ }
                 }
-                catch { /* 归位失败不抛出，避免掩盖原始异常 */ }
                 _runLock.Release();
             }
         }

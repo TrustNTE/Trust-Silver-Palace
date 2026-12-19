@@ -219,6 +219,8 @@ namespace TrustSP.ViewModels.Pages
             _hotkeyCoordinator = hotkeyCoordinator;
             _headingService = headingService;
             _positionGateAvailable = positionService is { IsRunning: true };
+            // 截图引擎停止 → 录制立即结束（否则录制会话/定时器/抓包租约还会残留）
+            _automationService.OnRunningStateChanged += OnEngineRunningChanged;
 
             // 录制模式还原（Q3：持久化用户上次选择）
             _selectedRecordMode = _config.RecordMode switch
@@ -945,9 +947,29 @@ namespace TrustSP.ViewModels.Pages
 
         public void Dispose()
         {
+            _automationService.OnRunningStateChanged -= OnEngineRunningChanged;
             _timer.Stop();
             if (IsPlaying) _macroPlayer.Stop();
             StopRecording();
+        }
+
+        /// <summary>引擎状态变化（可能来自引擎收尾线程）：引擎停止时自动结束录制。</summary>
+        private void OnEngineRunningChanged(bool isRunning)
+        {
+            if (isRunning || !IsRecording) return;
+            _log.LogInfo("[录制页] 截图引擎已停止 → 自动结束录制");
+            var app = System.Windows.Application.Current;
+            if (app != null && !app.Dispatcher.CheckAccess())
+                app.Dispatcher.BeginInvoke(new Action(AbortRecordingOnEngineStop));
+            else
+                AbortRecordingOnEngineStop();
+        }
+
+        private void AbortRecordingOnEngineStop()
+        {
+            if (!IsRecording) return;
+            StopRecording();
+            StatusText = "截图引擎已停止，录制已结束";
         }
     }
 }

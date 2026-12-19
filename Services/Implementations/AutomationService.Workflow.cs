@@ -19,6 +19,7 @@ namespace TrustSP.Services
         // 主循环进程降频检查字段
         private DateTime _lastProcCheckUtc = DateTime.MinValue;
         private bool _gameProcessAlive = true;
+        private DateTime _lastWindowRestoreWarnUtc = DateTime.MinValue;
 
         private async Task WorkflowLoopAsync(CancellationToken token)
         {
@@ -65,6 +66,14 @@ namespace TrustSP.Services
             {
                 var cfgNow = _configService.Load();
                 LogClickModeIfChanged(cfgNow.MouseDriveType);
+
+                // 运行任何依赖引擎的功能期间，游戏窗口不允许最小化/隐藏：被最小化或隐藏就立刻强制弹回。
+                if (TrustSP.Services.Game.GameWindowVisibilityGuard.EnsureRestored(CurrentHwnd)
+                    && (DateTime.UtcNow - _lastWindowRestoreWarnUtc).TotalSeconds >= 3)
+                {
+                    _lastWindowRestoreWarnUtc = DateTime.UtcNow;
+                    _logService.LogWarning("[引擎] 运行功能期间游戏窗口被最小化/隐藏 → 已强制恢复显示（运行期间不允许隐藏）");
+                }
 
                 //    进程存活检查降频：每帧枚举全进程表太贵（5~30ms），3 秒一次足够
                 if ((DateTime.UtcNow - _lastProcCheckUtc).TotalSeconds >= 3)

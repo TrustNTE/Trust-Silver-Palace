@@ -40,6 +40,9 @@ namespace TrustSP.Services.Interfaces
         /// <summary>运行中修改窗口模式开关 / 分辨率后立即生效；引擎未运行（未绑定窗口）时不做任何事。</summary>
         void UpdateWindowMode();
 
+        /// <summary>按自定义客户区宽高调整游戏窗口；截图引擎未运行时也会自动查找游戏窗口并生效。</summary>
+        bool ApplyCustomWindowSize(int width, int height);
+
         /// <summary>对指定窗口主动截一张原始帧（不改变当前绑定；调用方负责 Dispose）。</summary>
         Mat? CaptureWindowOf(IntPtr hWnd);
 

@@ -40,6 +40,24 @@ namespace TrustSP.Services.Implementations
         private static readonly IntPtr MK_RBUTTON = (IntPtr)2;
         private static readonly IntPtr MK_MBUTTON = (IntPtr)16;   //        MK_MBUTTON = 0x0010
 
+        // 时序沿用原有值，不动节奏：本次只加安全校验，避免改时间参数引入新的兼容性变量
+        private const int CursorSettleMs = 35;   // SetCursorPos 后 / 还原光标前的稳定等待
+        private const int PressHoldMs = 20;      // 按钮按下到抬起的保持时长
+
+        // 用户正在操作鼠标/键盘时最多让路这么久；超时直接放弃本次点击，宁可漏点也不抢用户鼠标
+        private const int UserIdleWaitMs = 800;
+
+        // SetCursorPos 首次落点偶尔没生效（被游戏采样/系统取整覆盖）：补挪一次并等待这么久再复核
+        private const int CursorRetryWaitMs = 25;
+
+        // 同动作、同类型拦截在该间隔内只写一条 WARN：失败后快速重试时避免成倍刷日志
+        private const int GuardAbortLogMinIntervalMs = 1500;
+        private readonly object _guardLogLock = new();
+        private string _lastGuardLogKey = string.Empty;
+        private long _lastGuardLogTickMs;
+
+        private enum ClickButton { Left, Right, Middle }
+
         private readonly ILogService _logService;
         private readonly object _inputLock = new object();
         private bool _isOperating = false;
@@ -47,52 +65,21 @@ namespace TrustSP.Services.Implementations
         //   v1.4 长按场景的光标还原：Down 时记录，Up 时还原（对齐 NteClick 的 shouldRestore 语义）
         private POINT _holdRestorePoint;
         private bool _holdCursorMoved;
+        // 长按按下时的目标屏幕点 + 窗口快照：Up 时用来判断「光标是否还停在我们按下的目标上」「窗口是否还活着」
+        private POINT _holdScreenPoint;
+        private ClickGuard.TargetGuard _holdGuard;
 
         public NteInteractionService(ILogService logService)
         {
             _logService = logService;
         }
 
-        public void NteClick(IntPtr hwnd, int clientX, int clientY, bool isLeft = true, bool restoreCursor = true)
+        public bool NteClick(IntPtr hwnd, int clientX, int clientY, bool isLeft = true, bool restoreCursor = true, bool allowWhenUserBusy = false)
         {
-            if (hwnd == IntPtr.Zero) return;
-            Win32Input.FakeForeground(hwnd);
-
+            if (hwnd == IntPtr.Zero) return false;
             lock (_inputLock)
             {
-                POINT oldPoint = default;
-                bool shouldRestore = restoreCursor && !_isOperating;
-                if (shouldRestore)
-                {
-                    GetCursorPos(out oldPoint);
-                }
-
-                POINT pt = new POINT { X = clientX, Y = clientY };
-                ClientToScreen(hwnd, ref pt);
-                SetCursorPos(pt.X, pt.Y);
-                Thread.Sleep(35);
-
-                IntPtr lParam = (IntPtr)((clientY << 16) | (clientX & 0xFFFF));
-                PostMessage(hwnd, WM_MOUSEMOVE, IntPtr.Zero, lParam);
-
-                if (isLeft)
-                {
-                    PostMessage(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, lParam);
-                    Thread.Sleep(20);
-                    PostMessage(hwnd, WM_LBUTTONUP, IntPtr.Zero, lParam);
-                }
-                else
-                {
-                    PostMessage(hwnd, WM_RBUTTONDOWN, MK_RBUTTON, lParam);
-                    Thread.Sleep(20);
-                    PostMessage(hwnd, WM_RBUTTONUP, IntPtr.Zero, lParam);
-                }
-
-                if (shouldRestore)
-                {
-                    Thread.Sleep(35);
-                    SetCursorPos(oldPoint.X, oldPoint.Y);
-                }
+                return GuardedClick(hwnd, clientX, clientY, isLeft ? ClickButton.Left : ClickButton.Right, restoreCursor, allowWhenUserBusy);
             }
         }
 
@@ -102,34 +89,128 @@ namespace TrustSP.Services.Implementations
         public void NteMiddleClick(IntPtr hwnd, int clientX, int clientY)
         {
             if (hwnd == IntPtr.Zero) return;
-            Win32Input.FakeForeground(hwnd);
-
             lock (_inputLock)
             {
-                POINT oldPoint = default;
-                bool shouldRestore = !_isOperating;
-                if (shouldRestore)
+                GuardedClick(hwnd, clientX, clientY, ClickButton.Middle, restoreCursor: true);
+            }
+        }
+
+        /// <summary>
+        /// 带安全守卫的「真光标同步 + PostMessage 按钮」点击，左/右/中键共用同一套流程。
+        ///
+        /// 为什么需要这些校验：这条通道会把系统真实光标挪到目标点再发窗口消息，
+        /// UE 的 UMG 按钮正是靠读真实光标位置来判定点中。一旦窗口已关、被最小化、改过分辨率/全屏模式，
+        /// 或者目标点被别的窗口盖住，继续按原坐标挪光标+发消息就会把点击落到错误的位置；
+        /// 用户此时正在拖窗口/按着鼠标时去挪光标，还会把用户的光标抢走。
+        ///
+        /// 校验点分三段，任何一段失败都直接放弃本次点击（由 finally 负责把已挪走的光标还回去）：
+        ///   A. 点击前：窗口快照（存活/非最小化/客户区尺寸）+ 坐标在客户区内 + 用户停手；
+        ///   B. 挪光标后：窗口仍存活且尺寸未变 + 光标确实停在目标点（没被用户或游戏拽走）；
+        ///   C. 发 MOVE 后 / 发按下前：再复核一次窗口与光标，缩小「校验通过到真正按下」之间的竞态窗口；
+        ///      抬起消息只在目标窗口仍存活时发送，避免向已销毁的句柄发消息或留下未抬起的按键。
+        ///
+        /// 刻意不检查「目标点是否被其他窗口遮挡」：PostMessage 直接投递给游戏窗口，
+        /// 游戏在后台被浏览器等窗口盖住时仍然应该能点中；在桌面层面查遮挡会让挂机切后台后全部漏点。
+        /// </summary>
+        private bool GuardedClick(IntPtr hwnd, int clientX, int clientY, ClickButton button, bool restoreCursor, bool allowWhenUserBusy = false)
+        {
+            // ── A1. 窗口快照 + 坐标范围 ──
+            if (!ClickGuard.TryCreate(hwnd, out var guard, out string reason)
+                || !ClickGuard.IsInsideClient(in guard, clientX, clientY, out reason))
+            {
+                LogGuardAbort("通用点击", reason);
+                return false;
+            }
+
+            // ── A2. 用户在操作鼠标/键盘时让路（最多等 UserIdleWaitMs）；自动剧情等已接管鼠标的场景由调用方跳过等待 ──
+            if (!allowWhenUserBusy && !ClickGuard.WaitUserIdle(UserIdleWaitMs, out reason))
+            {
+                LogGuardAbort("通用点击", reason);
+                return false;
+            }
+
+            // ── A3. 目标点换算到屏幕坐标成功即可；不做遮挡检测，游戏被其他窗口盖住时后台点击仍要生效 ──
+            POINT target = new POINT { X = clientX, Y = clientY };
+            if (!ClientToScreen(hwnd, ref target))
+            {
+                LogGuardAbort("通用点击", "ClientToScreen 失败（窗口句柄可能已失效）");
+                return false;
+            }
+
+            POINT oldPoint = default;
+            bool shouldRestore = restoreCursor && !_isOperating;
+            if (shouldRestore)
+            {
+                GetCursorPos(out oldPoint);
+            }
+
+            IntPtr lParam = (IntPtr)((clientY << 16) | (clientX & 0xFFFF));
+            (uint downMsg, uint upMsg, IntPtr downWParam) = button switch
+            {
+                ClickButton.Left => (WM_LBUTTONDOWN, WM_LBUTTONUP, MK_LBUTTON),
+                ClickButton.Right => (WM_RBUTTONDOWN, WM_RBUTTONUP, MK_RBUTTON),
+                _ => (WM_MBUTTONDOWN, WM_MBUTTONUP, MK_MBUTTON),
+            };
+
+            bool downSent = false;
+            try
+            {
+                Win32Input.FakeForeground(hwnd);
+                SetCursorPos(target.X, target.Y);
+                Thread.Sleep(CursorSettleMs);
+
+                // ── B. 挪完光标立刻复核：窗口/尺寸/光标位置 ──
+                if (!ClickGuard.IsAlive(in guard, out reason))
                 {
-                    GetCursorPos(out oldPoint);
+                    LogGuardAbort("通用点击", reason);
+                    return false;
+                }
+                if (!ClickGuard.IsCursorAt(target.X, target.Y, out reason))
+                {
+                    // 首次落点没到位（系统取整/被游戏的鼠标采样覆盖）：补挪一次短等后复核，仍不达标才放弃。
+                    // 这样 3~6px 的取整误差不会让整次点击失败；用户真把鼠标挪走时复核仍会失败，安全校验不放松。
+                    if (ClickGuard.IsAlive(in guard, out _))
+                    {
+                        SetCursorPos(target.X, target.Y);
+                        Thread.Sleep(CursorRetryWaitMs);
+                    }
+                    if (!ClickGuard.IsAlive(in guard, out reason) || !ClickGuard.IsCursorAt(target.X, target.Y, out reason))
+                    {
+                        LogGuardAbort("通用点击", reason);
+                        return false;
+                    }
                 }
 
-                POINT pt = new POINT { X = clientX, Y = clientY };
-                ClientToScreen(hwnd, ref pt);
-                SetCursorPos(pt.X, pt.Y);
-                Thread.Sleep(35);
-
-                IntPtr lParam = (IntPtr)((clientY << 16) | (clientX & 0xFFFF));
                 PostMessage(hwnd, WM_MOUSEMOVE, IntPtr.Zero, lParam);
-                PostMessage(hwnd, WM_MBUTTONDOWN, MK_MBUTTON, lParam);
-                Thread.Sleep(20);
-                PostMessage(hwnd, WM_MBUTTONUP, IntPtr.Zero, lParam);
 
-                if (shouldRestore)
+                // ── C. 发按下前再复核一次窗口与光标，缩小竞态窗口 ──
+                if (!ClickGuard.IsAlive(in guard, out reason)
+                    || !ClickGuard.IsCursorAt(target.X, target.Y, out reason))
                 {
-                    Thread.Sleep(35);
+                    LogGuardAbort("通用点击", reason);
+                    return false;
+                }
+
+                PostMessage(hwnd, downMsg, downWParam, lParam);
+                downSent = true;
+                Thread.Sleep(PressHoldMs);
+            }
+            finally
+            {
+                // 抬起只在目标窗口还活着时发：句柄失效后发消息没有意义；窗口还在就必须发，避免按键卡在按下状态
+                if (downSent && ClickGuard.TargetExists(in guard))
+                {
+                    PostMessage(hwnd, upMsg, IntPtr.Zero, lParam);
+                }
+
+                // 只有光标还停在目标点时才还原：若用户在点击途中自己把鼠标挪走，不能把用户的光标拽回去
+                if (shouldRestore && ClickGuard.IsCursorAt(target.X, target.Y, out _))
+                {
+                    Thread.Sleep(CursorSettleMs);
                     SetCursorPos(oldPoint.X, oldPoint.Y);
                 }
             }
+            return true;
         }
 
         // [保留] 原有方法，行为完全不变，其他模块继续使用
@@ -176,26 +257,77 @@ namespace TrustSP.Services.Implementations
 
         // 只发鼠标按下消息，不阻塞。配合 NteMouseUp 用于长按场景（如持续拖拽/蓄力）。
         //        首次按下时记录光标位置，抬起时还原（对齐 NteClick 的 shouldRestore 语义）。
+        //        安全校验与 GuardedClick 的按下阶段一致：快照 → 坐标范围 → 用户停手 → 挪光标后复核 → MOVE 后复核。
         public void NteMouseDown(IntPtr hwnd, int clientX, int clientY, bool isLeft = true)
         {
             if (hwnd == IntPtr.Zero) return;
-            Win32Input.FakeForeground(hwnd);
 
             lock (_inputLock)
             {
-                if (!_holdCursorMoved)
+                if (!ClickGuard.TryCreate(hwnd, out var guard, out string reason)
+                    || !ClickGuard.IsInsideClient(in guard, clientX, clientY, out reason))
                 {
-                    GetCursorPos(out _holdRestorePoint);
-                    _holdCursorMoved = true;
+                    LogGuardAbort("鼠标按下", reason);
+                    return;
                 }
 
-                POINT pt = new POINT { X = clientX, Y = clientY };
-                ClientToScreen(hwnd, ref pt);
-                SetCursorPos(pt.X, pt.Y);
-                Thread.Sleep(35);
+                if (!ClickGuard.WaitUserIdle(UserIdleWaitMs, out reason))
+                {
+                    LogGuardAbort("鼠标按下", reason);
+                    return;
+                }
+
+                POINT target = new POINT { X = clientX, Y = clientY };
+                if (!ClientToScreen(hwnd, ref target))
+                {
+                    LogGuardAbort("鼠标按下", "ClientToScreen 失败（窗口句柄可能已失效）");
+                    return;
+                }
+
+                POINT oldPoint = default;
+                if (!_holdCursorMoved)
+                {
+                    GetCursorPos(out oldPoint);
+                }
+
+                Win32Input.FakeForeground(hwnd);
+                SetCursorPos(target.X, target.Y);
+                Thread.Sleep(CursorSettleMs);
+
+                // 中途放弃时，只有本次是「新按下」才把刚挪走的光标还回去；已有长按进行中则保持原状
+                void Abort(string why)
+                {
+                    LogGuardAbort("鼠标按下", why);
+                    if (!_holdCursorMoved && ClickGuard.IsCursorAt(target.X, target.Y, out _))
+                    {
+                        SetCursorPos(oldPoint.X, oldPoint.Y);
+                    }
+                }
+
+                if (!ClickGuard.IsAlive(in guard, out reason)
+                    || !ClickGuard.IsCursorAt(target.X, target.Y, out reason))
+                {
+                    Abort(reason);
+                    return;
+                }
 
                 IntPtr lParam = (IntPtr)((clientY << 16) | (clientX & 0xFFFF));
                 PostMessage(hwnd, WM_MOUSEMOVE, IntPtr.Zero, lParam);
+
+                if (!ClickGuard.IsAlive(in guard, out reason)
+                    || !ClickGuard.IsCursorAt(target.X, target.Y, out reason))
+                {
+                    Abort(reason);
+                    return;
+                }
+
+                if (!_holdCursorMoved)
+                {
+                    _holdRestorePoint = oldPoint;
+                    _holdScreenPoint = target;
+                    _holdGuard = guard;
+                    _holdCursorMoved = true;
+                }
 
                 if (isLeft)
                     PostMessage(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, lParam);
@@ -213,16 +345,29 @@ namespace TrustSP.Services.Implementations
             {
                 IntPtr lParam = (IntPtr)((clientY << 16) | (clientX & 0xFFFF));
 
-                if (isLeft)
-                    PostMessage(hwnd, WM_LBUTTONUP, IntPtr.Zero, lParam);
-                else
-                    PostMessage(hwnd, WM_RBUTTONUP, IntPtr.Zero, lParam);
+                // 抬起只在目标窗口还活着时发：窗口已销毁就没必要发；窗口还在则必须发，避免游戏内卡在按下状态。
+                // 有长按快照时按快照校验「同进程存活」，没有快照（按下被安全校验拦掉）时退而求其次只查窗口句柄存活。
+                bool canPost = _holdGuard.Hwnd == hwnd
+                    ? ClickGuard.TargetExists(in _holdGuard)
+                    : ClickGuard.IsWindowAlive(hwnd);
+                if (canPost)
+                {
+                    if (isLeft)
+                        PostMessage(hwnd, WM_LBUTTONUP, IntPtr.Zero, lParam);
+                    else
+                        PostMessage(hwnd, WM_RBUTTONUP, IntPtr.Zero, lParam);
+                }
 
                 if (_holdCursorMoved)
                 {
-                    Thread.Sleep(35);
-                    SetCursorPos(_holdRestorePoint.X, _holdRestorePoint.Y);
+                    // 只有光标还停在按下时的目标点上才还原：用户中途自己挪走鼠标时不把光标拽回来
+                    if (ClickGuard.IsCursorAt(_holdScreenPoint.X, _holdScreenPoint.Y, out _))
+                    {
+                        Thread.Sleep(CursorSettleMs);
+                        SetCursorPos(_holdRestorePoint.X, _holdRestorePoint.Y);
+                    }
                     _holdCursorMoved = false;
+                    _holdGuard = default;
                 }
             }
         }
@@ -263,6 +408,21 @@ namespace TrustSP.Services.Implementations
                     BlockInput(false);
                 }
             }
+        }
+
+        private void LogGuardAbort(string action, string reason)
+        {
+            // 失败后调用方会更快重试，同一种拦截可能几百毫秒就重复一次：把原因中的坐标数字归一化后，
+            // 同动作 + 同类型原因在 GuardAbortLogMinIntervalMs 内只写一条 WARN，避免日志刷屏。
+            string key = action + "|" + System.Text.RegularExpressions.Regex.Replace(reason, @"-?\d+", "#");
+            long now = Environment.TickCount64;
+            lock (_guardLogLock)
+            {
+                if (key == _lastGuardLogKey && now - _lastGuardLogTickMs < GuardAbortLogMinIntervalMs) return;
+                _lastGuardLogKey = key;
+                _lastGuardLogTickMs = now;
+            }
+            _logService.LogWarning($"[{action}] 安全校验未通过，已跳过本次点击：{reason}");
         }
     }
 }

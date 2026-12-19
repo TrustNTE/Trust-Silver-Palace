@@ -11,65 +11,41 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '同时启动白银之城启动器'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
-                    <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Text="{helpers:Trans '启动截图器时，如果白银之城未运行，则自动启动'}" />
-                </StackPanel>
-                <!-- 补全了开关的双向绑定 -->
+                <ui:TextBlock Grid.Column="0" VerticalAlignment="Center"
+                              FontTypography="Body" Text="{helpers:Trans '同时启动白银之城启动器'}"
+                              Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
                 <ui:ToggleSwitch Grid.Column="1" Margin="0,0,24,0" IsChecked="{Binding StartGameTogether, Mode=TwoWay}" VerticalAlignment="Center" />
             </Grid>
         </ui:CardExpander.Header>
         <StackPanel>
             <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
 
-            <!-- 启动方式二选一：两个 RadioButton 用 StringToBoolConverter 双向绑定到字符串 LaunchMode，
-                 选中哪项就把 LaunchMode 写回 Launcher / Direct，GroupName 保证同组互斥 -->
+            <!-- 启动方式二选一：StringToBoolConverter 双向绑定到字符串 LaunchMode -->
             <StackPanel Margin="16,14,16,10">
                 <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '启动方式'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" Margin="0,0,0,8" />
-                <RadioButton GroupName="LaunchMode" Margin="0,0,0,4"
+                <RadioButton GroupName="LaunchMode" Margin="0,0,0,6"
                              Content="{helpers:Trans '启动器启动（默认）'}"
                              IsChecked="{Binding LaunchMode, Mode=TwoWay, Converter={StaticResource StringToBoolConverter}, ConverterParameter=Launcher}" />
-                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="24,0,0,8"
-                              Text="{helpers:Trans '唤醒启动器 → 识别更新/进入游戏按钮自动操作（现有流程，基础包更新交给启动器）'}" />
                 <RadioButton GroupName="LaunchMode" Margin="0,0,0,4"
                              Content="{helpers:Trans '免启动器直启'}"
                              IsChecked="{Binding LaunchMode, Mode=TwoWay, Converter={StaticResource StringToBoolConverter}, ConverterParameter=Direct}" />
-                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="24,0,0,0"
-                              Text="{helpers:Trans '直接启动游戏本体，跳过启动器窗口；游戏自带资源热更照常，失败或进程提前退出会自动回退启动器流程（含更新）'}" />
             </StackPanel>
 
             <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
 
-            <!-- 直启模式下才显示的说明：路径框仍然填启动器路径，用它自动推导游戏本体 -->
-            <ui:TextBlock Margin="16,12,16,0" FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
-                          Visibility="{Binding DirectOptionsVisibility}"
-                          Text="{helpers:Trans '启动器路径（用来自动推导游戏本体，也用于直启失败时回退启动器更新）'}" />
-
+            <!-- 启动器路径：直启时用来自动推导游戏本体；推导结果/失败原因只写日志 -->
             <Grid Margin="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <!-- 补全了路径输入框的双向绑定 -->
                 <ui:TextBox Grid.Column="0" Text="{Binding GamePath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0" PlaceholderText="{helpers:Trans '请点击右侧浏览按钮选择启动器，或直接粘贴路径...'}"/>
-                <!-- 补全了浏览按钮的命令绑定 -->
                 <ui:Button Grid.Column="1" Content="{helpers:Trans '浏览'}" Margin="0,0,36,0" Command="{Binding BrowseGamePathCommand}" />
             </Grid>
 
-            <!-- 直启模式：自动推导出的游戏本体路径（绿色）；推导失败改为黄色提示 + 手动选择本体按钮 -->
-            <Grid Margin="16,0,16,12" Visibility="{Binding DirectOptionsVisibility}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <ui:TextBlock Grid.Column="0" FontTypography="Caption" TextWrapping="Wrap" VerticalAlignment="Center"
-                              Foreground="#7FD8A0" Visibility="{Binding DirectShippingFoundVisibility}"
-                              Text="{Binding DirectShippingExePreview}" />
-                <ui:TextBlock Grid.Column="0" FontTypography="Caption" TextWrapping="Wrap" VerticalAlignment="Center"
-                              Foreground="#D8B36A" Visibility="{Binding DirectShippingMissingVisibility}"
-                              Text="{Binding DirectShippingExePreview}" />
-                <ui:Button Grid.Column="1" Margin="8,0,36,0" Content="{helpers:Trans '选择本体'}"
-                           Visibility="{Binding DirectShippingMissingVisibility}"
+            <!-- 直启模式自动推导失败时才出现的兜底入口，具体原因见日志 -->
+            <Grid Margin="16,0,16,12" Visibility="{Binding DirectShippingMissingVisibility}">
+                <ui:Button HorizontalAlignment="Right" Margin="0,0,36,0" Content="{helpers:Trans '选择本体'}"
                            Command="{Binding BrowseDirectGameExeCommand}" />
             </Grid>
 
@@ -81,25 +57,19 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '自动更新游戏'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
-                    <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                                  Text="{helpers:Trans '启动器上出现「更新游戏」按钮就自动点掉（模版 Assets\Launcher\update_btn.png），更新完成前不会去点进入游戏。'}" />
-                </StackPanel>
+                <ui:TextBlock Grid.Column="0" VerticalAlignment="Center"
+                              FontTypography="Body" Text="{helpers:Trans '自动更新游戏'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
                 <ui:ToggleSwitch Grid.Column="1" Margin="0,0,36,0" IsChecked="{Binding AutoUpdateGame, Mode=TwoWay}" VerticalAlignment="Center" />
             </Grid>
 
-            <!-- 直启失败时自动用启动器更新（直启模式）：与上面共用同一个 AutoUpdateGame 配置，只换文案 -->
+            <!-- 直启失败时自动用启动器更新（直启模式）：与上面共用同一个 AutoUpdateGame 配置 -->
             <Grid Margin="16" Visibility="{Binding DirectOptionsVisibility}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '直启失败时自动用启动器更新'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
-                    <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                                  Text="{helpers:Trans '直启后 10 秒内进程退出 / 30 秒无窗口 → 回退启动器：出现「更新游戏」按钮就自动点掉（模版 Assets\Launcher\update_btn.png），更新完成自动进入游戏。'}" />
-                </StackPanel>
+                <ui:TextBlock Grid.Column="0" VerticalAlignment="Center"
+                              FontTypography="Body" Text="{helpers:Trans '直启失败时自动用启动器更新'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
                 <ui:ToggleSwitch Grid.Column="1" Margin="0,0,36,0" IsChecked="{Binding AutoUpdateGame, Mode=TwoWay}" VerticalAlignment="Center" />
             </Grid>
 
@@ -111,11 +81,8 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '自动进入游戏'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
-                    <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                                  Text="{helpers:Trans '更新完成后自动点「进入游戏」（模版 Assets\Launcher\start_btn.png）。关闭则停在启动器界面，等你手动进。'}" />
-                </StackPanel>
+                <ui:TextBlock Grid.Column="0" VerticalAlignment="Center"
+                              FontTypography="Body" Text="{helpers:Trans '自动进入游戏'}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
                 <ui:ToggleSwitch Grid.Column="1" Margin="0,0,36,0" IsChecked="{Binding AutoEnterGame, Mode=TwoWay}" VerticalAlignment="Center" />
             </Grid>
         </StackPanel>

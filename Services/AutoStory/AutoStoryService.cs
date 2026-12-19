@@ -26,8 +26,21 @@ namespace TrustSP.Services.AutoStory
         /// <summary>轮询间隔：未命中时约 10Hz 检查一次。</summary>
         private const int PollIntervalMs = 100;
 
-        /// <summary>命中点击后的冷却：等界面响应画面刷新，避免同一处连点。</summary>
+        /// <summary>命中并成功点击后的冷却：等界面响应画面刷新，避免同一处连点。</summary>
         private const int ClickCooldownMs = 500;
+
+        /// <summary>
+        /// 点击被安全守卫放弃后的重试间隔：此时并没有真正点下去，不能套用 500ms 成功冷却，
+        /// 否则一次拦截就白等半秒、连续拦截体感延迟到 1~3 秒；隔 150ms 下一拍直接重试，
+        /// 既让按钮响应更快，又不会在极短时间内疯狂重试刷日志。
+        /// </summary>
+        private const int ClickRetryDelayMs = 150;
+
+        /// <summary>
+        /// 同一按钮「找到了」DEBUG 日志的最小间隔：命中后每 500ms 就会点一次，逐次打印会刷屏；
+        /// 限流后仍能偶尔看到匹配分数，真正的点击结果走 INFO 不受影响。
+        /// </summary>
+        private const int FoundLogMinIntervalMs = 2000;
 
         // ── 「没找到」DEBUG 限流 ──
         // 未命中时三个按钮每帧都打「没有找到（分数）」，10Hz×3 会刷出 ~20 行/秒：
@@ -37,6 +50,7 @@ namespace TrustSP.Services.AutoStory
         private const int MissLogMinIntervalMs = 3000;
         private readonly object _missLogLock = new();
         private readonly Dictionary<string, DateTime> _missLastLogUtc = new();
+        private readonly Dictionary<string, DateTime> _foundLastLogUtc = new();
         private DateTime _noFrameLastLogUtc = DateTime.MinValue;
 
         private sealed record StoryButton(string Name, string FileName, Rect Roi, string InfoText)
@@ -157,8 +171,11 @@ namespace TrustSP.Services.AutoStory
                         }
                         else
                         {
-                            bool clicked = CheckAndClick(frame);
+                            // CheckAndClick 区分「成功点击」和「命中但被守卫放弃」：
+                            // 只有成功才进入 500ms 成功冷却；被拦下说明按钮还在，下一拍立刻重试。
+                            bool clicked = CheckAndClick(frame, out bool clickBlocked);
                             if (clicked) delayMs = ClickCooldownMs;
+                            else if (clickBlocked) delayMs = ClickRetryDelayMs;
                         }
                     }
                 }
@@ -174,9 +191,13 @@ namespace TrustSP.Services.AutoStory
             }
         }
 
-        /// <summary>一帧内按顺序检查三个按钮，命中第一个即点击模板中心并返回 true。</summary>
-        private bool CheckAndClick(Mat frame)
+        /// <summary>
+        /// 一帧内按顺序检查三个按钮，命中第一个即点击模板中心。
+        /// 返回值：true = 真正点下；false = 未命中或被守卫放弃（clickBlocked 区分两者）。
+        /// </summary>
+        private bool CheckAndClick(Mat frame, out bool clickBlocked)
         {
+            clickBlocked = false;
             foreach (var b in _buttons)
             {
                 if (b.Template is not { } tpl) continue;
@@ -187,17 +208,41 @@ namespace TrustSP.Services.AutoStory
                     continue;
                 }
 
-                _log.LogDebug($"[自动剧情] {b.Name} 找到了（{score:F2}）中心 ({cx},{cy})");
+                LogFoundLimited(b.Name, score, cx, cy);
 
                 IntPtr hwnd = _automation.CurrentHwnd;
                 if (hwnd == IntPtr.Zero) return false;
 
-                // 走统一输入路由：键鼠驱动跟随启动页的选择（通用点击 / 物理点击 / 后台点击）
-                var (px, py) = _router.ClickLogical(hwnd, cx, cy);
+                // 走统一输入路由：键鼠驱动跟随启动页的选择（通用点击 / 物理点击 / 后台点击）。
+                // allowWhenUserBusy: true —— 自动剧情开启即表示已接管鼠标，玩家按着鼠标/修饰键时
+                // 不再每次白等最多 800ms；只有真正被守卫放弃时 TryClickLogical 才返回 false。
+                bool ok = _router.TryClickLogical(hwnd, cx, cy, out int px, out int py,
+                    isLeft: true, allowWhenUserBusy: true);
+                if (!ok)
+                {
+                    // 守卫已写过 WARN（已限流），这里不再重复写“点击跳过”，也不进成功冷却
+                    clickBlocked = true;
+                    return false;
+                }
+
                 _log.LogInfo($"[自动剧情] {b.InfoText} {_router.ClickTag(px, py)}");
                 return true;
             }
             return false;
+        }
+
+        /// <summary>「找到了」DEBUG 限流：同一按钮至少隔 FoundLogMinIntervalMs 才打一条，避免命中连点时 DEBUG 刷屏。</summary>
+        private void LogFoundLimited(string name, double score, int cx, int cy)
+        {
+            DateTime now = DateTime.UtcNow;
+            lock (_missLogLock)
+            {
+                if (_foundLastLogUtc.TryGetValue(name, out var last) &&
+                    (now - last).TotalMilliseconds < FoundLogMinIntervalMs)
+                    return;
+                _foundLastLogUtc[name] = now;
+            }
+            _log.LogDebug($"[自动剧情] {name} 找到了（{score:F2}）中心 ({cx},{cy})");
         }
 
         /// <summary>

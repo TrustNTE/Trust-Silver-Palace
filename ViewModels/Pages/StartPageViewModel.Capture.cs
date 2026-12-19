@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -52,7 +53,9 @@ namespace TrustSP.ViewModels.Pages
 
         // ================= 启动时窗口模式 =================
         // 启动截图引擎时把游戏切换为窗口模式并缩放到所选分辨率；停止引擎/退出软件时还原原始窗口。
-        public string[] WindowResolutionOptions { get; } = { "1280×720", "1600×900", "1920×1080", "2560×1440", "3840×2160", "7680×4320" };
+        public static readonly string[] WindowResolutionPresets = { "1280×720", "1600×900", "1920×1080", "2560×1440", "3840×2160" };
+        public ObservableCollection<string> WindowResolutionOptions { get; } = new(WindowResolutionPresets);
+        private bool _suppressWindowResolutionApply;
         public const string DefaultWindowResolution = "1920×1080";
 
         [ObservableProperty] private bool _isWindowModeEnabled = true;
@@ -80,8 +83,7 @@ namespace TrustSP.ViewModels.Pages
 
             // 启动时窗口模式：恢复开关与分辨率（非法/旧配置回退默认 1920×1080）
             IsWindowModeEnabled = _config.WindowModeOnStart;
-            SelectedWindowResolution = Array.IndexOf(WindowResolutionOptions, _config.WindowResolution) >= 0
-                ? _config.WindowResolution : DefaultWindowResolution;
+            SelectedWindowResolution = NormalizeWindowResolution(_config.WindowResolution);
             _config.WindowResolution = SelectedWindowResolution;
             _pipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             _pipTimer.Tick += (_, _) => UpdatePipVisibility();
@@ -236,13 +238,47 @@ namespace TrustSP.ViewModels.Pages
         partial void OnSelectedWindowResolutionChanged(string value)
         {
             if (_isInitializing) return;
-            if (Array.IndexOf(WindowResolutionOptions, value) < 0) value = DefaultWindowResolution;
+            if (!WindowResolutionOptions.Contains(value)) WindowResolutionOptions.Add(value);
+            if (_suppressWindowResolutionApply) return;
             if (IsRunning && IsWindowModeEnabled && _automationService.CurrentHwnd != IntPtr.Zero)
                 _logService.Log($"[设置] 窗口模式分辨率：{value}（已立即生效）");
             else
                 _logService.Log($"[设置] 窗口模式分辨率：{value}（下次启动截图引擎时生效）");
             SaveCurrentConfig();
             if (IsRunning && _automationService.CurrentHwnd != IntPtr.Zero) _automationService.UpdateWindowMode();
+        }
+
+        /// <summary>把配置中的分辨率归一化：预设/旧自定义直接沿用；已移除的 8K 档回退默认。</summary>
+        private string NormalizeWindowResolution(string? saved)
+        {
+            if (Array.IndexOf(WindowResolutionPresets, saved) >= 0) return saved!;
+            if (Services.Game.WindowMode.WindowModeManager.TryParseResolution(saved, out int w, out int h)
+                && !(w == 7680 && h == 4320))
+            {
+                string custom = $"{w}×{h}";
+                if (!WindowResolutionOptions.Contains(custom)) WindowResolutionOptions.Add(custom);
+                return custom;
+            }
+            return DefaultWindowResolution;
+        }
+
+        /// <summary>自定义窗口大小：打开 XAML 弹窗，点击应用后立即调整当前游戏窗口（不依赖截图引擎）。</summary>
+        [RelayCommand]
+        private void ShowCustomWindowSize()
+        {
+            Views.Windows.CustomWindowSizeWindow.ShowInstance(SelectedWindowResolution, (w, h) =>
+            {
+                string resolution = $"{w}×{h}";
+                if (!WindowResolutionOptions.Contains(resolution)) WindowResolutionOptions.Add(resolution);
+                _suppressWindowResolutionApply = true;
+                try { SelectedWindowResolution = resolution; }
+                finally { _suppressWindowResolutionApply = false; }
+                _config.WindowResolution = resolution;
+                SaveCurrentConfig();
+                bool ok = _automationService.ApplyCustomWindowSize(w, h);
+                if (ok) _logService.Log($"[设置] 自定义窗口大小：{resolution}（已立即生效）");
+                return ok;
+            });
         }
 
         /// <summary>「游戏窗口分辨率」行的设置（螺丝）按钮：选择停止截图引擎时是否还原游戏窗口。</summary>

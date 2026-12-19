@@ -116,17 +116,20 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="180" />
                     </Grid.ColumnDefinitions>
                     <ui:ToggleSwitch Grid.Column="0" IsChecked="{Binding IsWindowModeEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <ui:Button Grid.Column="1" Command="{Binding ShowWindowModeSettingsCommand}" Icon="{ui:SymbolIcon Settings24}"
                                ToolTip="{helpers:Trans '窗口还原设置'}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                    <ui:HyperlinkButton Grid.Column="2" Content="{helpers:Trans '文档'}" Click="OpenWindowModeDoc_Click" Icon="{ui:SymbolIcon BookQuestionMark24}" Margin="0,0,16,0" VerticalAlignment="Center"
+                    <ui:Button Grid.Column="2" Command="{Binding ShowCustomWindowSizeCommand}" Icon="{ui:SymbolIcon Resize24}"
+                               ToolTip="{helpers:Trans '自定义窗口大小'}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                    <ui:HyperlinkButton Grid.Column="3" Content="{helpers:Trans '文档'}" Click="OpenWindowModeDoc_Click" Icon="{ui:SymbolIcon BookQuestionMark24}" Margin="0,0,16,0" VerticalAlignment="Center"
                                         ToolTip="{helpers:Trans '点击查看游戏窗口分辨率说明'}" />
 
-                    <ComboBox Grid.Column="3" Width="180" VerticalAlignment="Center"
+                    <ComboBox Grid.Column="4" Width="180" VerticalAlignment="Center"
                               ItemsSource="{Binding WindowResolutionOptions}" SelectedItem="{Binding SelectedWindowResolution, Mode=TwoWay}"
-                              IsEnabled="{Binding IsWindowModeEnabled}" ToolTip="{helpers:Trans '游戏窗口客户区的分辨率（16:9）'}" />
+                              IsEnabled="{Binding IsWindowModeEnabled}" ToolTip="{helpers:Trans '游戏窗口客户区的分辨率'}" />
                 </Grid>
             </Grid>
             <!-- 截图画面预览：画中画开关 / 打开预览 / 文档 / 显示位置 -->

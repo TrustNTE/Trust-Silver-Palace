@@ -97,9 +97,9 @@ namespace TrustSP.Services.Game.WindowMode
         /// 启动截图引擎时调用：记录游戏窗口原始状态（同一窗口只记录一次），再切换成窗口模式并缩放到目标分辨率。
         /// restoreOnStop：停止截图引擎时是否还原（只影响日志文案，还原行为由 Restore/Forget 决定）。
         /// </summary>
-        public static void Apply(IntPtr hwnd, int targetW, int targetH, Action<string>? log, bool restoreOnStop = true)
+        public static bool Apply(IntPtr hwnd, int targetW, int targetH, Action<string>? log, bool restoreOnStop = true)
         {
-            if (hwnd == IntPtr.Zero || !IsWindow(hwnd) || targetW <= 0 || targetH <= 0) return;
+            if (hwnd == IntPtr.Zero || !IsWindow(hwnd) || targetW <= 0 || targetH <= 0) return false;
             lock (Gate)
             {
                 try
@@ -129,7 +129,7 @@ namespace TrustSP.Services.Game.WindowMode
                         log?.Invoke(firstRecord
                             ? $"[窗口模式] 已记录游戏原始窗口状态：{Describe(_recorded!)}；游戏窗口已是 {targetW}×{targetH}，无需调整 | {StopNote(restoreOnStop)}"
                             : $"[窗口模式] 游戏窗口已是 {targetW}×{targetH}，无需调整 | {StopNote(restoreOnStop)}");
-                        return;
+                        return true;
                     }
 
                     // 第一步：先换样式并保持位置不变，让系统按新样式重算边框
@@ -137,7 +137,7 @@ namespace TrustSP.Services.Game.WindowMode
                     SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpFrameChanged);
 
                     // 第二步：按换完样式后的实际边框，把「客户区」凑到目标分辨率
-                    if (!GetWindowRect(hwnd, out RECT wr) || !GetClientRect(hwnd, out RECT cr)) return;
+                    if (!GetWindowRect(hwnd, out RECT wr) || !GetClientRect(hwnd, out RECT cr)) return false;
                     int extraW = (wr.Right - wr.Left) - (cr.Right - cr.Left);
                     int extraH = (wr.Bottom - wr.Top) - (cr.Bottom - cr.Top);
                     int outerW = targetW + extraW;
@@ -163,10 +163,12 @@ namespace TrustSP.Services.Game.WindowMode
                         log?.Invoke($"[窗口模式] 游戏窗口已调整：{beforeW}×{beforeH} → {targetW}×{targetH} | " +
                                     $"原始状态 {Describe(_recorded!)}，{StopNote(restoreOnStop)}");
                     else log?.Invoke($"[窗口模式] 调整游戏窗口失败（Win32 错误 {Marshal.GetLastWin32Error()}），游戏可能以管理员权限运行");
+                    return ok;
                 }
                 catch (Exception ex)
                 {
                     log?.Invoke($"[窗口模式] 切换窗口模式异常：{ex.GetType().Name}: {ex.Message}");
+                    return false;
                 }
             }
         }

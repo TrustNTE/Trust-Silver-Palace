@@ -196,7 +196,8 @@ namespace TrustSP
                 services.AddTransient<VersionActivityPageViewModel>();
                 services.AddTransient<FishingCatchBattleViewModel>();
                 services.AddTransient<RoundViewModel>();
-                services.AddTransient<AutomationViewModel>();
+                // 热键「红藤秘弈」与版本活动页共用同一实例（启停状态一致）
+                services.AddSingleton<AutomationViewModel>();
 
                 // UI 视图区（Transient，与 StartPage 惯例一致）
                 services.AddTransient<VersionActivityPage>();
@@ -302,8 +303,8 @@ namespace TrustSP
                 services.AddSingleton<TrustSP.Services.Activities.CoffeeWorkshop.MilkFrothService>();
                 services.AddSingleton<TrustSP.Services.Activities.CoffeeWorkshop.WorkshopAutomationService>();
 
-                // 活动 VM（Transient）——占位 VM 在容器 VM 内直接构造，无 DI 依赖
-                services.AddTransient<CoffeeWorkshopViewModel>();
+                // 活动 VM：咖啡工坊单例（热键与页面共用同一实例）；占位 VM 在容器 VM 内直接构造，无 DI 依赖
+                services.AddSingleton<CoffeeWorkshopViewModel>();
                 services.AddTransient<UniversalTasksViewModel>();
                 services.AddTransient<UniversalTasksView>();
                 services.AddTransient<SchedulerPage>();             // 调度器页
@@ -343,8 +344,30 @@ namespace TrustSP
                 var scheduler = ServiceProvider.GetRequiredService<SchedulerService>();
 
                 laneCoordinator.Bind(scheduler);
-                //注入断线时的清场钩子
-                automationSvc.Supervisor.OnLanesStop = () => scheduler.Stop();
+
+                // 引擎停止统一清场：截图引擎一停，所有依赖它的自动化程序全部终止，不允许残留点击/按键。
+                var jsEngine = ServiceProvider.GetRequiredService<ScriptEngineService>();
+                var spearFish = ServiceProvider.GetRequiredService<SpearFishRunner>();
+                var workshop = ServiceProvider.GetRequiredService<TrustSP.Services.Activities.CoffeeWorkshop.WorkshopAutomationService>();
+                var redemption = ServiceProvider.GetService<TrustSP.Services.AutoRedeemCode.IRedemptionService>() as TrustSP.Services.AutoRedeemCode.RedemptionService;
+                var stopLog = ServiceProvider.GetRequiredService<ILogService>();
+                void StopAllRunningJobs()
+                {
+                    bool any = false;
+                    if (scheduler.IsRunning) any = true;
+                    try { scheduler.Stop(); } catch { }
+                    try { jsEngine.StopScript(); } catch { }
+                    try { spearFish.Stop(); } catch { }
+                    try { workshop.Stop(); } catch { }
+                    try { redemption?.Stop(); } catch { }
+                    // 任务账本：任务模块、自动副本、宏回放（先同步发取消信号再等待退出）
+                    if (TaskRuntimeRegistry.Count > 0) any = true;
+                    _ = Task.Run(() => TaskRuntimeRegistry.StopAllAsync(TimeSpan.FromSeconds(2)));
+                    if (any) stopLog.LogInfo("[引擎] 截图引擎已停止 → 已终止所有正在执行的自动化任务");
+                }
+                automationSvc.StopDependentJobs = StopAllRunningJobs;
+                //注入断线/崩溃重启时的清场钩子（同样清掉调度器、脚本、捕鱼、活动等全部任务）
+                automationSvc.Supervisor.OnLanesStop = StopAllRunningJobs;
 
                 // 鼠标被抢走守卫：任务运行时监测前台，超过阈值暂停任务并弹窗
                 ServiceProvider.GetRequiredService<TrustSP.Services.Game.MouseStealGuardService>().Start();

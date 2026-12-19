@@ -204,9 +204,11 @@ namespace TrustSP.Services.Activities.CoffeeWorkshop
 
         public void Stop()
         {
+            // 未在运行时（引擎停止清场可能每次都会调用）只清状态，不产生 EndSession/状态日志噪音
+            bool hadSession = _cts != null || _status == ActivityStatus.Running;
             try { _cts?.Cancel(); } catch { }
             _cts = null;
-            _heat.EndSession("用户停止自动化", Info);
+            if (hadSession) _heat.EndSession("用户停止自动化", Info);
             if (_status != ActivityStatus.Idle)
                 SetStatus(ActivityStatus.Idle, "已停止");
             _stage = WorkshopStage.Idle;

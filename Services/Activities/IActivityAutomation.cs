@@ -4,10 +4,10 @@ using System.Threading.Tasks;
 
 namespace TrustSP.Services.Activities
 {
-    /// <summary>万能事务下所有活动自动化的通用接口。4 个活动 Service 都实现它。</summary>
+    /// <summary>万能事务下所有活动自动化的通用接口。</summary>
     public interface IActivityAutomation
     {
-        string ActivityKey { get; }                 // "CoffeeWorkshop" / "RoyalRiding" ...
+        string ActivityKey { get; }                 // "CoffeeWorkshop" / "RedVineChess" ...
         ActivityStatus Status { get; }
         event Action<ActivityStatus, string>? StatusChanged;  // (状态, 日志文本)
         Task StartAsync(CancellationToken ct);

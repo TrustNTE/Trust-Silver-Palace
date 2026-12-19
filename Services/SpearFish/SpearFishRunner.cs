@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -78,10 +78,11 @@ public sealed partial class SpearFishRunner : ObservableObject
         _ = Task.Run(() => MainLoop(ct));
     }
 
-    public void Stop()
-    {
-        _cts?.Cancel();
-        _log.LogInfo("[捕鱼] 停止");
+    public void Stop()
+    {
+        bool had = IsRunning || _cts != null;
+        _cts?.Cancel();
+        if (had) _log.LogInfo("[捕鱼] 停止");
     }
 
     /// <summary>清空捕鱼次数（供 UI「清空次数」按钮调用）。</summary>

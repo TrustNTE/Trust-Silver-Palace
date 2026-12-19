@@ -36,6 +36,19 @@ namespace TrustSP.Services.Interfaces
         (int Px, int Py) ClickLogical(IntPtr hwnd, int logicalX, int logicalY, bool isLeft = true) => Click(hwnd, logicalX, logicalY, isLeft);
 
         /// <summary>
+        /// 带执行结果的逻辑点击：返回 false 表示点击被安全守卫放弃（并未真正按下），
+        /// 调用方据此避免把失败写成“已点击”并据此进入冷却。
+        /// allowWhenUserBusy = true 时跳过“等待用户停手”，供自动剧情等已接管鼠标的场景使用。
+        /// </summary>
+        bool TryClickLogical(IntPtr hwnd, int logicalX, int logicalY, out int px, out int py, bool isLeft = true, bool allowWhenUserBusy = false);
+
+        /// <summary>
+        /// 带执行结果的真实客户区坐标点击（不换算），语义同 <see cref="TryClickLogical"/>。
+        /// 物理点击 / 后台点击不走光标守卫，发出即返回 true；只有通用点击（Trick）可能返回 false。
+        /// </summary>
+        bool TryClickClient(IntPtr hwnd, int clientX, int clientY, bool isLeft = true, bool allowWhenUserBusy = false);
+
+        /// <summary>
         /// 中键单击（战斗锁定目标）。传入 1080P 逻辑坐标。
         /// 返回实际点击的客户区坐标，供调用方打日志。
         /// </summary>

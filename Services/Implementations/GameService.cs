@@ -229,6 +229,49 @@ namespace TrustSP.Services.Implementations
         }
 
         /// <summary>
+        /// 按自定义客户区大小直接调整游戏窗口。
+        /// 截图引擎运行时复用当前绑定窗口；未运行时自动查找白银之城进程窗口，不依赖截图引擎。
+        /// </summary>
+        public bool ApplyCustomWindowSize(int width, int height)
+        {
+            if (width <= 0 || height <= 0) return false;
+            IntPtr hwnd;
+            lock (_captureLock) hwnd = _currentHwnd;
+            if (hwnd == IntPtr.Zero || !NativeMethods.IsWindow(hwnd))
+                hwnd = FindGameWindowQuiet();
+            if (hwnd == IntPtr.Zero)
+            {
+                _logService.LogWarning("[窗口模式] 未找到白银之城游戏窗口，请先启动游戏后再应用自定义窗口大小");
+                return false;
+            }
+            try
+            {
+                var cfg = _configService.Load();
+                return Services.Game.WindowMode.WindowModeManager.Apply(
+                    hwnd, width, height, msg => _logService.LogInfo(msg), cfg.RestoreWindowOnStop);
+            }
+            catch (Exception ex)
+            {
+                _logService.LogWarning($"[窗口模式] 自定义窗口大小应用失败：{ex.GetType().Name}: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>不依赖截图引擎，按游戏进程查找主窗口；找不到返回 Zero。</summary>
+        private IntPtr FindGameWindowQuiet()
+        {
+            try
+            {
+                var proc = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(GameConstants.GameExe)).FirstOrDefault();
+                if (proc == null) return IntPtr.Zero;
+                var hwnd = FindWindowForProcess(proc.Id, GameConstants.GameWindowClass, GameConstants.GameWindowTitle);
+                if (hwnd != IntPtr.Zero) return hwnd;
+                return proc.MainWindowHandle;
+            }
+            catch { return IntPtr.Zero; }
+        }
+
+        /// <summary>
         /// 运行中切换截图引擎：只改模式名，下一次 CaptureFrame() 即按新引擎截图。
         /// ScreenCapturer 内部会自动停掉旧引擎会话、按新模式建新会话。
         /// </summary>

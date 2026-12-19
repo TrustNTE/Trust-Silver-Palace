@@ -40,6 +40,9 @@ namespace TrustSP.Services
         /// <summary>首屏标题 Logo（Siver_Palace.bmp），出现即说明游戏进到标题界面。</summary>
         public const string SplashKey = "Siver_Palace";
 
+        /// <summary>「正在加载编译器」提示文字（CompilerLoading.bmp）：出现时先等它消失，再做瞬时置顶抓帧。</summary>
+        public const string CompilerLoadingKey = "CompilerLoading";
+
         /// <summary>Logo 的搜索区域（1920x1080 客户区坐标，730,418 起，452x156）。</summary>
         public static readonly Rect SplashRoi = new(730, 418, 452, 156);
 

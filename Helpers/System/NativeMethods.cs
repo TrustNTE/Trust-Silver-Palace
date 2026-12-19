@@ -33,8 +33,17 @@ namespace TrustSP.Helpers
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        public const int SwShow = 5;
         public const int SwRestore = 9;
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+        public const int DwmwaCloaked = 14;
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

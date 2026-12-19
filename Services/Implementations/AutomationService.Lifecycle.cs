@@ -51,6 +51,8 @@ namespace TrustSP.Services
                 }
                 finally
                 {
+                    // 引擎因任何原因结束（手动停止/崩溃/异常）都先清场，保证不会有残留任务继续注入操作
+                    InvokeStopDependentJobs();
                     if (_engineStartUtc != DateTime.MinValue)
                     {
                         var run = DateTime.UtcNow - _engineStartUtc;
@@ -81,8 +83,20 @@ namespace TrustSP.Services
         {
             _lastUserEngineActionUtc = DateTime.UtcNow;
             _logService.Log("正在停止自动化引擎...");
+            // 先立即取消所有依赖引擎的任务（同步发取消信号），再取消引擎自身令牌；
+            // 不等引擎 finally 的 WaitForBizIdle，避免收尾空窗期里任务还在点击/按键。
+            InvokeStopDependentJobs();
             _cts?.Cancel();
             _dispatchCts?.Cancel();
+        }
+
+        /// <summary>触发全局清场钩子；钩子内部各自幂等，重复调用安全。</summary>
+        private void InvokeStopDependentJobs()
+        {
+            var hook = StopDependentJobs;
+            if (hook == null) return;
+            try { hook(); }
+            catch (Exception ex) { _logService.LogWarning($"[引擎] 停止关联任务时出错（忽略继续）: {ex.Message}"); }
         }
 
         public void ShutdownForExit()

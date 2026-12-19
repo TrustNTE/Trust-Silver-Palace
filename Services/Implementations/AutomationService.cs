@@ -65,6 +65,9 @@ namespace TrustSP.Services
         /// <summary>运行中修改「启动时窗口模式」开关或分辨率：立即缩放 / 还原游戏窗口，无需重启截图引擎。</summary>
         public void UpdateWindowMode() => _gameService.UpdateWindowMode();
 
+        /// <summary>应用自定义窗口大小：即使截图引擎未运行，也会直接查找游戏窗口并调整。</summary>
+        public bool ApplyCustomWindowSize(int width, int height) => _gameService.ApplyCustomWindowSize(width, height);
+
         // ===== 预览延迟统计：「截图时刻 → 预览窗口显示时刻」，心跳日志输出平均/最大值 =====
         private long _previewLatencySumMs;
         private long _previewLatencyMaxMs;
@@ -98,6 +101,12 @@ namespace TrustSP.Services
         }
 
         public GameSupervisorService Supervisor => _supervisor;
+        /// <summary>
+        /// 引擎停止时统一清场钩子（由 App 启动时装配）：取消/终止所有正在执行的自动化任务
+        /// （任务模块、自动副本、宏回放、录制、调度器、JS 脚本、咖啡工坊、捕鱼、一键兑换）。
+        /// 由 AutomationService 统一触发，避免各任务只依赖自己的取消令牌而引擎停止后仍在操作。
+        /// </summary>
+        public Action? StopDependentJobs { get; set; }
         public NteGameStateTemplateService GameStateTemplates => _gameStateTemplates;
         public bool IsEngineRunning => _cts is { IsCancellationRequested: false };
         public bool IsEngineBusy => _workflowLock.CurrentCount == 0;
