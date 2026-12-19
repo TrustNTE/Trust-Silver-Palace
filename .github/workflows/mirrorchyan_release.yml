@@ -1,0 +1,37 @@
+name: mirrorchyan_release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        default: ''
+        required: false
+
+jobs:
+  mirrorchyan:
+    if: github.repository_owner == 'TrustNTE'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: win
+            arch: x64
+            filename: 'TrustSP_Setup_v*.exe'
+          - os: win
+            arch: ''
+            filename: 'TrustSP_v*.zip'
+
+    steps:
+      - uses: MirrorChyan/uploading-action@v1
+        with:
+          filetype: latest-release
+          filename: ${{ matrix.filename }}
+          mirrorchyan_rid: TrustSP
+          tag: ${{ inputs.tag }}
+          os: ${{ matrix.os }}
+          arch: ${{ matrix.arch }}
+          owner: TrustNTE
+          repo: Trust-Silver-Palace
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          upload_token: ${{ secrets.MirrorChyanUploadToken }}
