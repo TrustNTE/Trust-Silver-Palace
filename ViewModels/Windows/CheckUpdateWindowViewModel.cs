@@ -155,7 +155,8 @@ namespace TrustSP.ViewModels
 
         // ===== 网盘 / QQ 群 / 跳过 / 忽略 / 取消 =====
         [RelayCommand]
-        private void OpenLanZou() => Process.Start(new ProcessStartInfo("https://www.ilanzou.com/s/xXvytm9Fz") { UseShellExecute = true });
+        // 蓝奏云分享链接更新为新版地址（https://www.ilanzou.com/s/Wu1ypoHc1），避免旧链接失效导致下载入口不可用
+        private void OpenLanZou() => Process.Start(new ProcessStartInfo("https://www.ilanzou.com/s/Wu1ypoHc1") { UseShellExecute = true });
 
         [RelayCommand]
         private void OpenQuark() => Process.Start(new ProcessStartInfo("https://pan.quark.cn/s/efefad6d7475") { UseShellExecute = true });

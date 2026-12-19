@@ -28,8 +28,18 @@ TrustSP 是一款面向 PC 端《白银之城》的图形化辅助工具，基�
 
 ## 下载与安装
 
-1. 前往 [Releases](https://github.com/TrustNTE/Trust-Silver-Palace/releases) 下载最新版本的 `TrustSP_v{版本号}.zip`
-2. 解压到任意目录，运行 `TrustSP.exe`
+**下载渠道**（任选其一）：
+
+| 渠道 | 地址 | 说明 |
+| --- | --- | --- |
+| GitHub Releases | [Trust-Silver-Palace/releases](https://github.com/TrustNTE/Trust-Silver-Palace/releases) | 开源渠道，国内下载速度较慢 |
+| Mirror酱 | [mirrorchyan.com/zh/projects?rid=TrustSP](https://mirrorchyan.com/zh/projects?rid=TrustSP) | 已有 Mirror酱 CDK？前往 Mirror酱高速下载 |
+| 蓝奏云 | [ilanzou.com/s/Wu1ypoHc1](https://www.ilanzou.com/s/Wu1ypoHc1) | 国内网盘，下载快 |
+
+**安装步骤**：
+
+1. 从上述任一渠道下载最新版本的压缩包 `TrustSP_v{版本号}.zip`（或安装包 `TrustSP_Setup_v{版本号}.exe`）
+2. 解压到任意目录（安装包直接运行安装），运行 `TrustSP.exe`
 3. 程序内「检查更新」会读取仓库根目录的 [`notice.json`](notice.json) 获取新版本信息，并在下载后校验 SHA256
 
 > 更新包内的 `TrustSP.update.exe` 由主程序启动，负责校验并替换文件；请保持压缩包内文件完整，不要只拷贝 `TrustSP.exe`。
