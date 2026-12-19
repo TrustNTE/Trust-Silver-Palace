@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "gray": 100,
-  "release_note": "当前发布版本",
+  "release_note": "v1.0.1 自动更新测试版本：用于验证客户端从 v1.0.0 自动升级到 v1.0.1 的完整流程（下载、SHA256 校验、替换文件）。",
   "download_url_template": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip",
   "download_urls": {
     "github": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip"
