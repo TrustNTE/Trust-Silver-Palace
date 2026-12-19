@@ -13,7 +13,7 @@
 		<PlatformTarget>x64</PlatformTarget>
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 		<!-- 版本信息 -->
-		<Version>1.0.2</Version>
+		<Version>1.1.0</Version>
 		<!-- WFAC010：WinForms 分析器建议「删 manifest 高 DPI 设置，改用 Application.SetHighDpiMode / ApplicationHighDpiMode」。
 		     但本项目是 WPF 主应用（UseWindowsForms 仅为剪贴板/对话框等互操作），WPF 入口不执行 WinForms 的
 		     Application.SetHighDpiMode 引导；实测即便设置 ApplicationHighDpiMode 也不会生成任何相关调用。

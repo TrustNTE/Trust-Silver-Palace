@@ -1,14 +1,13 @@
 {
-  "version": "1.0.2",
+  "version": "1.1.0",
   "gray": 100,
-  "release_note": "更新公告！测试更新，SHA256哈希值校验已生效！用于验证客户端从 v1.0.0 自动升级到 v1.0.2 的完整流程（下载、SHA256 校验、替换文件）。",
+  "release_note": "更新公告！测试更新，SHA256哈希值校验已生效！用于验证客户端从 v1.0.0 自动升级到 v1.1.0 的完整流程（下载、SHA256 校验、替换文件）。",
   "download_url_template": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip",
   "download_urls": {
     "github": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip"
   },
   "sha256": {
     "0.0.11": "4d5173d83886fb6ff90e69ccfd339631f852c615ba98831b3048831c49eac6c1",
-    "1.0.0": "1f178639c1b65066d497310094f3ebd57b0bb592663193615da27951746296e0",
-    "1.0.2": "9483c93c66f556e0ed85b41ae68e107f6795869d9cd50cdfaab384510aecfc18"
+    "1.0.0": "1f178639c1b65066d497310094f3ebd57b0bb592663193615da27951746296e0"
   }
 }

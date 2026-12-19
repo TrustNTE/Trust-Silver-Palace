@@ -129,7 +129,15 @@ namespace TrustSP.Views.Controls
                 batch = _pending.ToArray();
                 _pending.Clear();
             }
-            foreach (var entry in batch) _entries.Add(entry);
+            foreach (var entry in batch)
+            {
+                // 遮罩模式（_maskAllowedLevels != null）先按勾选级别过滤再入缓冲：
+                // 旧逻辑把 DEBUG/TRACE 也塞进 _entries，再用 MaxVisibleLines（遮罩只有 10 行）裁掉最旧的，
+                // 结果被过滤掉的刷屏日志照样把真正显示的 INFO 挤出缓冲——表现就是游戏遮罩日志几秒钟被刷没。
+                // 日志窗口实例不设置 _maskAllowedLevels，行为保持原样（仍保留全量历史供切换级别查看）。
+                if (_maskAllowedLevels != null && !_maskAllowedLevels.Contains(entry.Level)) continue;
+                _entries.Add(entry);
+            }
             while (_entries.Count > MaxVisibleLines) _entries.RemoveAt(0);
             if (_atBottom && _entries.Count > 0) LogList.ScrollIntoView(_entries[^1]);
         }

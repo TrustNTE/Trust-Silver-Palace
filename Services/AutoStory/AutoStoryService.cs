@@ -46,8 +46,8 @@ namespace TrustSP.Services.AutoStory
         // 未命中时三个按钮每帧都打「没有找到（分数）」，10Hz×3 会刷出 ~20 行/秒：
         // 分数每帧小幅波动导致连发折叠（只叠完全相同行）失效，日志文件 96% 被 DEBUG 占满，
         // 日志窗口 2000 条显示缓冲也被 DEBUG 挤爆、INFO 被挤出。这里改为每按钮至少隔
-        // MissLogMinIntervalMs 才打一条，仍保留「隔几秒看一次分数趋势」的诊断价值。
-        private const int MissLogMinIntervalMs = 3000;
+        // MissLogMinIntervalMs 才打一条；从 3 秒放宽到 10 秒，避免空闲时仍以 1 行/秒持续刷屏。
+        private const int MissLogMinIntervalMs = 10000;
         private readonly object _missLogLock = new();
         private readonly Dictionary<string, DateTime> _missLastLogUtc = new();
         private readonly Dictionary<string, DateTime> _foundLastLogUtc = new();
