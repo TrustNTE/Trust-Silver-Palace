@@ -97,6 +97,20 @@ jobs:
           }
           if (-not (Test-Path "publish\TrustSP.exe")) { throw "发布目录缺少 TrustSP.exe" }
           if (-not (Test-Path "publish\TrustSP.update.exe")) { throw "发布目录缺少 TrustSP.update.exe" }
+          # 更新器运行时无法覆盖自身：只有更新器内容相对上一版发生变化时，才额外放一份 .new 让主程序启动时替换，
+          # 既保证老用户能平滑换到新更新器，又避免每次发布都往完整包和清单里多塞几十 MB 的更新器副本
+          $needPending = $true
+          if (Test-Path "update-manifests/latest.json") {
+            $prev = Get-Content "update-manifests/latest.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+            $prevNew = $prev.files | Where-Object { $_.path -eq "TrustSP.update.exe.new" } | Select-Object -First 1
+            if ($prevNew -and $prevNew.sha256 -eq $env:UPDATER_SHA256) { $needPending = $false }
+          }
+          if ($needPending) {
+            Copy-Item "publish\TrustSP.update.exe" "publish\TrustSP.update.exe.new" -Force
+            Write-Host "更新器有变化，附加 TrustSP.update.exe.new"
+          } else {
+            Write-Host "更新器未变化，不附加 .new"
+          }
 
       # 打包为 update 器期望的 zip：TrustSP.exe 位于压缩包根目录
       - name: Pack zip
@@ -108,6 +122,67 @@ jobs:
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "ZIP_SHA256=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host "发布包: $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB) SHA256: $hash"
+
+      # 生成文件级增量清单：记录每个文件的大小/SHA256/下载地址，客户端只下载与本地哈希不同的文件。
+      # 未变化的文件复用历史清单里的资产地址，所以每次发布只上传本版新增或变化的文件内容。
+      - name: Generate file manifest
+        shell: pwsh
+        run: |
+          $version = $env:VERSION
+          $repo = "${{ github.repository }}"
+          $baseUrl = "https://github.com/$repo/releases/download/v$version"
+          $fullUrl = "$baseUrl/TrustSP_v$version.zip"
+
+          $oldUrls = @{}
+          $prev = "update-manifests/latest.json"
+          if (Test-Path $prev) {
+            $old = Get-Content $prev -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($f in $old.files) {
+              if ($f.sha256 -and $f.url) { $oldUrls[$f.sha256.ToLowerInvariant()] = $f.url }
+            }
+          }
+
+          $assetsDir = "release-assets"
+          if (Test-Path $assetsDir) { Remove-Item $assetsDir -Recurse -Force }
+          New-Item -ItemType Directory -Path $assetsDir | Out-Null
+
+          $root = (Resolve-Path publish).Path
+          $files = @()
+          $seenAssets = @{}
+          $newCount = 0
+          foreach ($f in Get-ChildItem publish -Recurse -File | Sort-Object FullName) {
+            $rel = $f.FullName.Substring($root.Length).TrimStart('\').Replace('\', '/')
+            if ($rel -eq "TrustSP.update.exe") { continue }
+            if ($f.Extension -eq ".pdb") { continue }
+            $sha = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($oldUrls.ContainsKey($sha)) {
+              $url = $oldUrls[$sha]
+            } else {
+              $assetName = "f_$sha"
+              $url = "$baseUrl/$assetName"
+              if (-not $seenAssets.ContainsKey($assetName)) {
+                Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $assetsDir $assetName) -Force
+                $seenAssets[$assetName] = $true
+                $newCount++
+              }
+            }
+            $files += [ordered]@{ path = $rel; size = $f.Length; sha256 = $sha; url = $url }
+          }
+
+          $zipSize = (Get-Item "TrustSP_v$version.zip").Length
+          $manifest = [ordered]@{
+            version = $version
+            full = [ordered]@{ url = $fullUrl; sha256 = "$env:ZIP_SHA256".ToLowerInvariant(); size = $zipSize }
+            files = @($files)
+          }
+          $json = $manifest | ConvertTo-Json -Depth 6
+          [System.IO.File]::WriteAllText((Join-Path $PWD "TrustSP_files.json"), $json, [System.Text.UTF8Encoding]::new($false))
+          $manifestHash = (Get-FileHash "TrustSP_files.json" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "MANIFEST_SHA256=$manifestHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          New-Item -ItemType Directory -Force -Path "update-manifests" | Out-Null
+          Copy-Item "TrustSP_files.json" "update-manifests/latest.json" -Force
+          Write-Host "增量清单: $($files.Count) 个文件，本版新增资产 $newCount 个，SHA256: $manifestHash"
 
       # 安装包 exe（Inno Setup，setup.iss 读取相对路径 publish\* 与 /DAppVersion）
       - name: Build installer
@@ -141,18 +216,33 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          # 上传本版新增/变化的文件资产（按内容哈希命名，后续版本复用）与增量清单本身
+          $extra = @("TrustSP_files.json")
+          if (Test-Path "release-assets") {
+            $extra += (Get-ChildItem "release-assets" -File | ForEach-Object { $_.FullName })
+          }
+          for ($i = 0; $i -lt $extra.Count; $i += 20) {
+            $chunk = $extra[$i..([Math]::Min($i + 19, $extra.Count - 1))]
+            gh release upload $tag @chunk --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
       # 更新 notice.json：版本号 + 新包 SHA256，提交回 main，客户端即可收到更新提示。
       # tag 与手动触发都要执行：手动触发会重新打包并覆盖 Release 资产，哈希必须同步刷新。
       - name: Update notice.json
         shell: pwsh
+        env:
+          REPO: ${{ github.repository }}
         run: |
           python -c @'
           import json, os
-          v, h = os.environ['VERSION'], os.environ['ZIP_SHA256']
+          v, h, mh = os.environ['VERSION'], os.environ['ZIP_SHA256'], os.environ['MANIFEST_SHA256']
           with open('notice.json', 'r', encoding='utf-8') as f:
               data = json.load(f)
           data['version'] = v
           data.setdefault('sha256', {})[v] = h
+          data['manifest_url_template'] = f"https://github.com/{os.environ['REPO']}/releases/download/v{{version}}/TrustSP_files.json"
+          data.setdefault('manifest_sha256', {})[v] = mh
           with open('notice.json', 'w', encoding='utf-8', newline='\n') as f:
               json.dump(data, f, ensure_ascii=False, indent=2)
               f.write('\n')
@@ -161,9 +251,9 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add notice.json
+          git add notice.json update-manifests/latest.json
           git diff --cached --quiet; if ($LASTEXITCODE -eq 0) { Write-Host "notice.json 无变化"; exit 0 }
-          git commit -m "chore: notice.json 更新到 v$env:VERSION"
+          git commit -m "chore: notice.json 与增量清单更新到 v$env:VERSION"
           git pull --rebase origin main
           git remote set-url origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           git push origin main

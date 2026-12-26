@@ -101,6 +101,15 @@ namespace TrustSP.Update
             return true;
         }
 
+        /// <summary>清单里的文件地址同样必须走 HTTPS 白名单域名，防止签名清单被利用指向任意下载源。</summary>
+        public static bool IsAllowedUrl(string? url)
+        {
+            return !string.IsNullOrWhiteSpace(url)
+                && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                && uri.Scheme == Uri.UriSchemeHttps
+                && IsAllowedHost(uri.Host);
+        }
+
         private static bool IsAllowedHost(string host)
         {
             foreach (var h in AllowedHosts)

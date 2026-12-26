@@ -1,4 +1,4 @@
-﻿using TrustSP.Models;
+using TrustSP.Models;
 
 namespace TrustSP.Services.Interfaces
 {

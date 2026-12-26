@@ -22,7 +22,7 @@ namespace TrustSP.Services.Scripting
     }
 
     /// <summary>
-    /// JS 视觉 API（vision 宿主对象）：截图/找图/取色/OCR/存图做模板。
+    /// JS 视觉 API（vision 宿主对象）：截图/找图/取色/存图做模板。
     /// 所有坐标均为 1080P 逻辑坐标——帧经 NteRenderContextManager 归一化，
     /// 与 automation.Click 的坐标系完全一致：找到即点中。
     /// </summary>
@@ -31,7 +31,6 @@ namespace TrustSP.Services.Scripting
         private readonly IGameService _game;
         private readonly IAutomationContext _auto;
         private readonly NteRenderContextManager _render;
-        private readonly IOcrService _ocr;
         private readonly HuanHeDetector _huanhe;   //   环合检测器(DI 注入)
 
         /// <summary>停止检查（引擎每次执行时设置）：WaitFind 轮询据此提前退出。</summary>
@@ -41,12 +40,11 @@ namespace TrustSP.Services.Scripting
         private readonly object _tplLock = new();
         private readonly Dictionary<string, Mat> _tplCache = new();
 
-        public JsVisionApi(IGameService game, IAutomationContext auto, NteRenderContextManager render, IOcrService ocr, HuanHeDetector huanhe)
+        public JsVisionApi(IGameService game, IAutomationContext auto, NteRenderContextManager render, HuanHeDetector huanhe)
         {
             _game = game;
             _auto = auto;
             _render = render;
-            _ocr = ocr;
             _huanhe = huanhe;
             // ↓ 以下原有代码不动
             _tplDir = LocateTemplateDir();   //   v1.3.1 改：锚定算法替代 BaseDirectory 硬拼
@@ -198,25 +196,6 @@ namespace TrustSP.Services.Scripting
             x = Math.Clamp(x, 0, frame.Width - 1);
             y = Math.Clamp(y, 0, frame.Height - 1);
             return ColorMatcher.PixelHex(frame, x, y);
-        }
-
-        /// <summary>OCR 整屏 → 识别文本（无文字返回空串）。</summary>
-        public string Ocr()
-        {
-            using var frame = GrabFrame();
-            return _ocr.RecognizeTextAsync(frame, System.Threading.CancellationToken.None)
-                       .GetAwaiter().GetResult();
-        }
-
-        /// <summary>区域 OCR（1080P 坐标）→ 识别文本。比整屏快，优先用这个。</summary>
-        public string OcrRegion(int x, int y, int w, int h)
-        {
-            using var frame = GrabFrame();
-            var roi = new Rect(x, y, w, h).Intersect(new Rect(0, 0, frame.Width, frame.Height));
-            if (roi.Width <= 0 || roi.Height <= 0) return "";
-            using var crop = new Mat(frame, roi);
-            return _ocr.RecognizeTextAsync(crop, System.Threading.CancellationToken.None)
-                       .GetAwaiter().GetResult();
         }
 
         // ═══════════ 血条填充比例(无数字血条方案) ═══════════

@@ -34,15 +34,66 @@
                     </StackPanel>
                 </ui:CardExpander>
 
-                <!-- 自动战斗（仅保留标签，功能待编写） -->
+                <!-- 自动领取邮件 -->
+                <ui:CardExpander Margin="0,0,0,12" ContentPadding="0" IsExpanded="False">
+                    <ui:CardExpander.Header>
+                        <controls:TaskCardHeader Title="{helpers:Trans '自动领取邮件'}"
+                                                 Description="{helpers:Trans '识别到全部领取 / 已获得 / 返回主页时自动点击'}"
+                                                 Icon="Mail24">
+                            <controls:TaskCardHeader.HeaderContent>
+                                <ui:ToggleSwitch IsChecked="{Binding AutoClaimMailEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                            </controls:TaskCardHeader.HeaderContent>
+                        </controls:TaskCardHeader>
+                    </ui:CardExpander.Header>
+                    <StackPanel Margin="16">
+                        <ui:TextBlock TextWrapping="Wrap"
+                                      Text="{helpers:Trans '抓包确认有可领邮件且主界面空闲（非战斗、非剧情）时自动进入领取，完成后返回主页；优先级低于自动兑换码与顶部一键兑换，需让路时保留邮件稍后自动重试（需先启动截图引擎，点击方式跟随启动页的键鼠驱动）'}"
+                                      Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </ui:CardExpander>
+
+                <!-- 自动兑换兑奖码 -->
+                <ui:CardExpander Margin="0,0,0,12" ContentPadding="0" IsExpanded="False">
+                    <ui:CardExpander.Header>
+                        <controls:TaskCardHeader Title="自动兑换兑奖码"
+                                                 Description="检测到 redeem-codes.json 出现新兑奖码时自动兑换"
+                                                 Icon="Gift24">
+                            <controls:TaskCardHeader.HeaderContent>
+                                <ui:ToggleSwitch IsChecked="{Binding AutoRedeemEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                            </controls:TaskCardHeader.HeaderContent>
+                        </controls:TaskCardHeader>
+                    </ui:CardExpander.Header>
+                    <StackPanel Margin="16">
+                        <ui:TextBlock TextWrapping="Wrap"
+                                      Text="开启后每 5 分钟检查新兑奖码，仅在主界面空闲（非战斗、非剧情）时执行 主界面 → ESC → 设置 → 账户 → 前往 → 输入 → 确认；识别异常会返回主界面自救重试（自动模式下不退本、不重启游戏）。优先级高于自动领取邮件，让路于顶部「一键兑换」（顶部一键兑换为最高优先级立即执行）。点击方式跟随启动页的物理 / 通用 / 后台点击选择。"
+                                      Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <ui:TextBlock Text="{Binding AutoRedeemStatusText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </ui:CardExpander>
+
+                <!-- 自动战斗 -->
                 <ui:CardExpander Margin="0,0,0,12" ContentPadding="0" IsExpanded="False">
                     <ui:CardExpander.Header>
                         <controls:TaskCardHeader Title="{helpers:Trans '自动战斗'}"
-                                                 Description="{helpers:Trans '该功能目前尚未完善，敬请期待'}"
-                                                 Icon="Bot24" />
+                                                 Description="{helpers:Trans '进入战斗自动锁定并长按普攻，识别「右键」/「Shift」提示自动按键'}"
+                                                 Icon="Bot24">
+                            <controls:TaskCardHeader.HeaderContent>
+                                <ui:ToggleSwitch IsChecked="{Binding AutoBattleEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                            </controls:TaskCardHeader.HeaderContent>
+                        </controls:TaskCardHeader>
                     </ui:CardExpander.Header>
                     <StackPanel Margin="16">
-                        <ui:TextBlock Text="{helpers:Trans '该功能目前尚未完善，敬请期待！'}" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <ui:TextBlock TextWrapping="Wrap"
+                                      Text="{helpers:Trans '开启后实时识别进入战斗信号（敌人图标或「击败所有」文字）→ 中键锁定目标 + 长按左键普攻；战斗中识别「右键」「Shift」按键提示并自动按下；识别到主界面即脱战并松开左键。技能、大招、处决和切人依赖游戏内「简化模式」的自动辅助，请先在游戏设置中开启。'}"
+                                      Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <ui:TextBlock Text="{helpers:Trans '战斗模式'}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <RadioButton GroupName="AutoBattleMode" Content="{helpers:Trans '一键战斗'}"
+                                         IsChecked="{Binding IsOneKeyMode, Mode=TwoWay}"
+                                         VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <RadioButton GroupName="AutoBattleMode" Content="{helpers:Trans '排轴战斗（后续开发）'}"
+                                         IsEnabled="False" VerticalAlignment="Center"/>
+                        </StackPanel>
                     </StackPanel>
                 </ui:CardExpander>
             </StackPanel>

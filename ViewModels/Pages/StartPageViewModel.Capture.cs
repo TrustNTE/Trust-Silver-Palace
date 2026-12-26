@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -564,11 +565,18 @@ namespace TrustSP.ViewModels.Pages
         private void ShowNetworkSettings() => OpenNetworkSettings();
 
         // ================= 抓包实时开关 =================
-        // 开关即状态：启用 → Acquire("Engine") 立刻开抓包；禁用 → Release("Engine") 立刻停抓包。
-        // 截图引擎的启动/停止不再联动抓包，抓包状态完全由本开关决定（实时生效）。
-        // 租约是所有者制且幂等：地图页/录制/路线走位等其它所有者仍持有抓包时，关闭开关不会误停它们的会话。
+        // 白银版唯一真相源：启用 → 启动 DpsSilverEngine（SilverNetService，TCP 战斗日志 + UDP 定位）；
+        // 禁用 → 停止同一条白银抓包会话。地图窗口不再单独持有抓包按钮，只订阅 CoreStateChanged 显示状态。
+        // 其它 NTE 遗留模块若仍需要旧 PositionService，会按自己的租约自行 Acquire/Release。
+        private int _captureSwitchVersion;
+
         private void ApplyCaptureWithEngineSwitch(bool enable, string reason)
+            => _ = ApplyCaptureWithEngineSwitchAsync(enable, reason);
+
+        private async Task ApplyCaptureWithEngineSwitchAsync(bool enable, string reason)
         {
+            int version = Interlocked.Increment(ref _captureSwitchVersion);
+
             if (enable)
             {
                 // Npcap 预检：把「没下载/没安装」和「装了但驱动加载失败」区分开
@@ -580,15 +588,36 @@ namespace TrustSP.ViewModels.Pages
                 }
                 try
                 {
-                    _positionService.Acquire("Engine");  // 首个租约物理启动；已有会话只计数、不打断
-                    _logService.Log($"[抓包定位] {reason}：已实时开启抓包 | 网卡={_positionService.DeviceName ?? "自动"}");
+                    string? device = null;
+                    if (!_dpsCore.IsCaptureRunning)
+                    {
+                        var detect = await _dpsCore.DetectAsync(CancellationToken.None);
+                        if (version != Volatile.Read(ref _captureSwitchVersion)) return;
+
+                        device = detect.RecommendedDevice ?? detect.Devices.FirstOrDefault()?.Name;
+                        if (string.IsNullOrWhiteSpace(device))
+                        {
+                            _logService.Log("[抓包定位] 开启失败：未找到可用网卡 → 已打开「网卡设置」引导安装");
+                            OpenNetworkSettings();
+                            return;
+                        }
+
+                        await _dpsCore.StartCaptureAsync(device, CancellationToken.None);
+                        if (version != Volatile.Read(ref _captureSwitchVersion))
+                        {
+                            // 异步启动期间开关已被切回禁用：回滚刚启动的会话，避免状态与开关不一致
+                            await _dpsCore.StopCaptureAsync(CancellationToken.None);
+                            return;
+                        }
+                    }
+                    _logService.Log($"[抓包定位] {reason}：已实时开启抓包（白银） | 网卡={device ?? "沿用当前会话"}");
                 }
-                catch (System.DllNotFoundException ex)      // 已安装但 wpcap.dll 加载失败
+                catch (DllNotFoundException ex)          // 已安装但 wpcap.dll 加载失败
                 {
                     _logService.Log($"[抓包定位] 开启失败：Npcap 驱动加载失败（{ex.Message}）→ 已打开「网卡设置」");
                     OpenNetworkSettings();
                 }
-                catch (InvalidOperationException ex)        // 无可用网卡 / 配置的网卡已不存在
+                catch (InvalidOperationException ex)     // 无可用网卡 / 配置的网卡已不存在
                 {
                     _logService.Log($"[抓包定位] 开启失败：{ex.Message} → 已打开「网卡设置」重新选择网卡");
                     OpenNetworkSettings();
@@ -600,13 +629,14 @@ namespace TrustSP.ViewModels.Pages
                 return;
             }
 
-            // 禁用：释放本开关持有的 Engine 租约；若其它模块仍持有抓包则继续运行
             try
             {
-                _positionService.Release("Engine");       // 幂等：未持有安全忽略
-                _logService.Log(_positionService.IsRunning
-                    ? $"[抓包定位] {reason}：已释放 Engine 租约（其它模块仍持有，抓包继续）"
-                    : $"[抓包定位] {reason}：已实时停止抓包");
+                bool wasRunning = _dpsCore.IsCaptureRunning;
+                if (wasRunning)
+                    await _dpsCore.StopCaptureAsync(CancellationToken.None);
+                _logService.Log(wasRunning
+                    ? $"[抓包定位] {reason}：已实时停止抓包（白银）"
+                    : $"[抓包定位] {reason}：抓包未运行，无需停止");
             }
             catch (Exception ex)
             {
@@ -614,8 +644,8 @@ namespace TrustSP.ViewModels.Pages
             }
         }
 
-        /// <summary>引擎启动时：仅在开关为「启用」时确保抓包已开（幂等）；引擎停止不再停抓包。</summary>
-        private void TryStartPositionCaptureWithEngine()
+        /// <summary>引擎启动时：仅在开关为「启用」时确保抓包已开（幂等）。</summary>
+        private void TryStartCaptureWithEngine()
         {
             if (SelectedCaptureWithEngine != "启用")
             {
@@ -624,6 +654,12 @@ namespace TrustSP.ViewModels.Pages
             }
             ApplyCaptureWithEngineSwitch(true, "引擎启动联动");
         }
+
+        /// <summary>
+        /// 引擎停止联动：无论「同时启用抓包工具」开关是什么值，都关闭 Npcap 抓包会话。
+        /// 开关值仍保留为下一次引擎启动的配置依据（启用 = 启动引擎时自动恢复抓包）。
+        /// </summary>
+        private void StopCaptureWithEngine() => ApplyCaptureWithEngineSwitch(false, "截图引擎停止联动");
         /// <summary>「网卡设置」弹窗唯一入口：齿轮按钮与失败引导共用。</summary>
         private void OpenNetworkSettings()
         {

@@ -27,12 +27,12 @@ namespace TrustSP.ViewModels.Pages
         private readonly IWindowService _windowService;
         private readonly IDispatcherService _dispatcherService;
         private readonly IFileDialogService _fileDialogService;
-        private readonly IOcrService _ocrService;
         private readonly IClipboardService _clipboardService;
-        private readonly IModelDownloadService _modelDownloadService;
 
         private readonly IShellService _shellService;
-        private readonly IPositionService _positionService;
+        // 白银版抓包统一走 IDpsCoreService（DpsSilverEngine / SilverNetService）：
+        // 定位地图、DPS 统计、抽卡分析共用同一条 Npcap 会话，不再各开各的抓包。
+        private readonly IDpsCoreService _dpsCore;
 
         private AppConfig _config;
         private bool _isInitializing = true;
@@ -80,11 +80,9 @@ namespace TrustSP.ViewModels.Pages
             IDispatcherService dispatcherService,
             IFileDialogService fileDialogService,
             INteInteractionService nteInteractionService,
-            IOcrService ocrService,
             IClipboardService clipboardService,
-            IModelDownloadService modelDownloadService,
         IShellService shellService,
-        IPositionService positionService,
+        IDpsCoreService dpsCore,
         HotkeyCoordinatorService hotkeyCoordinator)
         {
             _hotkeyCoordinator = hotkeyCoordinator;
@@ -97,11 +95,9 @@ namespace TrustSP.ViewModels.Pages
             _dispatcherService = dispatcherService;
             _fileDialogService = fileDialogService;
             _nteInteractionService = nteInteractionService;
-            _ocrService = ocrService;
             _clipboardService = clipboardService;
-            _modelDownloadService = modelDownloadService;
             _shellService = shellService;
-            _positionService = positionService;
+            _dpsCore = dpsCore;
 
             _localApiService = localApiService;
 
@@ -170,7 +166,6 @@ namespace TrustSP.ViewModels.Pages
             InitializeCarousel();
             InitializeFpsTimer();
             InitializeApi();
-            InitializeOcr();
             // 调用截图引擎的初始化
             InitializeCapture();
             InitializeHotkeyHint();
@@ -236,8 +231,9 @@ namespace TrustSP.ViewModels.Pages
                 StatusText = isRunning ? TranslationService.Instance["自动化运行中..."] : TranslationService.Instance["已停止"];
                 OnPropertyChanged(nameof(PreviewPlaceholderVisibility));
                 if (isRunning)
-                    TryStartPositionCaptureWithEngine();   // 引擎启动：开关=启用则确保抓包已开（幂等）
-                // 引擎停止不再联动停抓包：抓包状态完全由「同时启用抓包工具」开关实时决定
+                    TryStartCaptureWithEngine();   // 引擎启动：开关=启用则确保抓包已开（幂等）
+                else
+                    StopCaptureWithEngine();       // 引擎停止：自动关闭 Npcap 抓包，不保留后台抓包会话
             });
 
             if (!isRunning)

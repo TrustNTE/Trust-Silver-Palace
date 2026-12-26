@@ -53,7 +53,7 @@ namespace TrustSP.Services
                 _lastTrackedW = initialRc.Right - initialRc.Left;
                 _lastTrackedH = initialRc.Bottom - initialRc.Top;
                 _lastTrackedDpi = Win32Input.GetDpiForWindow(hwnd) / 96.0;
-                _logService.LogInfo($"[NteCore] 已绑定渲染窗口 0x{hwnd.ToInt64():X} | 视口尺寸: {_lastTrackedW}x{_lastTrackedH} | 缩放DPI: {_lastTrackedDpi:F2}");
+                _logService.LogInfo($"[白银之城分辨率归一化] 已绑定渲染窗口 0x{hwnd.ToInt64():X} | 视口尺寸: {_lastTrackedW}x{_lastTrackedH} | 缩放DPI: {_lastTrackedDpi:F2}");
             }
 
             LogClickModeIfChanged(config.MouseDriveType);
@@ -103,7 +103,7 @@ namespace TrustSP.Services
                             _lastTrackedW = rrc.Right - rrc.Left;
                             _lastTrackedH = rrc.Bottom - rrc.Top;
                             _lastTrackedDpi = Win32Input.GetDpiForWindow(nh) / 96.0;
-                            _logService.LogInfo($"[NteCore] 崩溃重启，重新绑定 0x{nh.ToInt64():X} | 视口 {_lastTrackedW}x{_lastTrackedH} | DPI {_lastTrackedDpi:F2}");
+                            _logService.LogInfo($"[白银之城分辨率归一化] 崩溃重启，重新绑定 0x{nh.ToInt64():X} | 视口 {_lastTrackedW}x{_lastTrackedH} | DPI {_lastTrackedDpi:F2}");
                         }
 
                         int restartInterval = int.TryParse(cfgNow.TriggerInterval, out int rMs) ? Math.Clamp(rMs, 10, 2000) : 50;
@@ -193,13 +193,13 @@ namespace TrustSP.Services
                         {
                             if (_lastTrackedW > 0 && (DateTime.Now - _lastResizeLogAt).TotalMilliseconds > 1000)
                             {
-                                _logService.LogInfo($"[NteCore] 检测到窗口变化: 视口 {_lastTrackedW}x{_lastTrackedH} → {w}x{h} | DPI {_lastTrackedDpi:F2} → {dpi:F2} | 归一化系数已实时同步");
+                                _logService.LogInfo($"[白银之城分辨率归一化] 检测到窗口变化: 视口 {_lastTrackedW}x{_lastTrackedH} → {w}x{h} | DPI {_lastTrackedDpi:F2} → {dpi:F2} | 归一化系数已实时同步");
                                 _lastResizeLogAt = DateTime.Now;
 
                                 double aspect = (double)w / h;
                                 if (Math.Abs(aspect - 16.0 / 9.0) > 0.05)
                                 {
-                                    _logService.LogWarning($"[NteCore] 当前视口 {w}x{h} 宽高比偏离 16:9，模板匹配可能失准，建议恢复 16:9 分辨率！");
+                                    _logService.LogWarning($"[白银之城分辨率归一化] 当前视口 {w}x{h} 宽高比偏离 16:9，模板匹配可能失准，建议恢复 16:9 分辨率！");
                                 }
                             }
                             _lastTrackedW = w;

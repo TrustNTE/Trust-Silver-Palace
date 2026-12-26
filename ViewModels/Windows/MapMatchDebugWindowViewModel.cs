@@ -80,6 +80,12 @@ namespace TrustSP.ViewModels
         private int _currentDecodeWidth = PreviewDecodeWidth;
         private bool _loading;
 
+        /// <summary>是否已收到小地图朝向：收到后 MarkerAngle 由真实角色朝向驱动，不再被坐标差分覆盖。</summary>
+        private bool _hasHeading;
+
+        /// <summary>窗口内方向箭头（XAML Path）默认指向右=90°；角色朝向约定 0°=上，故旋转角 = heading - 90°。</summary>
+        private const double MarkerArrowBaseHeadingDeg = 90.0;
+
         /// <summary>原图坐标 → 当前显示坐标的缩放系数。1:1 瓦片模式 = 1（原生像素），缩略图 = 26112/2048。</summary>
         private double FullToCurrent => IsOneToOne ? 1.0 : FullMapSize / _currentDecodeWidth;
 
@@ -183,14 +189,28 @@ namespace TrustSP.ViewModels
             MarkerMoved?.Invoke(MarkerX, MarkerY);
         }
 
+        /// <summary>
+        /// 小地图角色朝向已更新（照 TrustNTE MapMatchDebugWindowViewModel.UpdateHeading）：
+        /// 收到朝向即锁定 MarkerAngle 为真实朝向，之后 UpdateMarker 不再用相邻坐标差分改写它。
+        /// 调用方（MapTrackingPageViewModel）已在 UI 线程回调内调用。
+        /// </summary>
+        /// <param name="headingDegrees">角色朝向（0°=正上，顺时针）。</param>
+        public void UpdateHeading(double headingDegrees)
+        {
+            _hasHeading = true;
+            double angle = headingDegrees - MarkerArrowBaseHeadingDeg;
+            _dispatcher.BeginInvoke(() => MarkerAngle = angle);
+        }
+
         /// <summary>在地图上标记匹配位置。</summary>
         /// <param name="x">主城原图坐标 X（0~26112）</param>
         /// <param name="y">主城原图坐标 Y（0~26112）</param>
         public void UpdateMarker(double x, double y)
         {
-            // 运动方向：相邻两帧原图坐标差分。阈值过滤静止/量化抖动（<5px 不更新朝向）。
+            // 运动方向：只有还没收到过真实朝向时，才用相邻两帧原图坐标差分兜底。
+            // 阈值过滤静止/量化抖动（<5px 不更新朝向）。
             // 注意 x/y 是地图像素(Y 向下)，atan2(dy,dx) 正角=顺时针，恰与 WPF 旋转方向一致。
-            if (_fullMarkerX >= 0)
+            if (!_hasHeading && _fullMarkerX >= 0)
             {
                 double dx = x - _fullMarkerX;
                 double dy = y - _fullMarkerY;
@@ -212,6 +232,7 @@ namespace TrustSP.ViewModels
 
         public void ClearMarker()
         {
+            _hasHeading = false;
             _dispatcher.BeginInvoke(() =>
             {
                 IsMarkerVisible = false;

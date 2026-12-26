@@ -357,24 +357,33 @@ namespace TrustSP.Services.Interfaces.Implementations
         /// 瞬移物理点击，专门用来破解音游那种拒绝假点击的强校验 UI。
         /// [改] 入口强制置顶：失败即跳过（防止重启后旧句柄/前台锁导致乱点）。
         /// </summary>
-        public void SendPhysicalClickWithRestore(IntPtr hWnd, int clientX, int clientY, bool isLeft = true)
+        public bool SendPhysicalClickWithRestore(IntPtr hWnd, int clientX, int clientY, bool isLeft = true)
         {
-            if (hWnd == IntPtr.Zero) return;
-            if (!ForceForeground(hWnd)) return;   // 置顶失败 → 跳过，绝不盲点
+            if (hWnd == IntPtr.Zero) return false;
+            if (!ForceForeground(hWnd)) return false;   // 置顶失败 → 放弃并让调用方重试，绝不盲点
 
             POINT pt = new POINT { X = clientX, Y = clientY };
-            ClientToScreen(hWnd, ref pt);
+            if (!ClientToScreen(hWnd, ref pt))
+            {
+                _logService.LogWarning("[物理输入] ClientToScreen 失败（窗口句柄已失效），本次物理点击已跳过");
+                return false;
+            }
+
             GetCursorPos(out POINT oldPoint);
             try
             {
+                // 物理点击统一走 SendInput：先绝对移动到目标（产生真实鼠标移动，让 UE5/UMG 更新悬停目标），
+                // 再按住 50ms 后抬起。旧实现用 mouse_event(dx=0) 且只按 20ms：首屏这种需要悬停才响应、
+                // 且引擎帧率不高的界面容易漏采样；同时把返回值交给上层，抢前台失败时上层能重试而不是误报已点击。
+                Win32Input.MouseMoveAbsolute(pt.X, pt.Y);
                 SetCursorPos(pt.X, pt.Y);
                 Thread.Sleep(50);
-                uint down = isLeft ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_RIGHTDOWN;
-                uint up = isLeft ? MOUSEEVENTF_LEFTUP : MOUSEEVENTF_RIGHTUP;
-                mouse_event(down, 0, 0, 0, UIntPtr.Zero);
-                Thread.Sleep(20);
-                mouse_event(up, 0, 0, 0, UIntPtr.Zero);
+                string button = isLeft ? "Left" : "Right";
+                Win32Input.MouseClick(button, true);
                 Thread.Sleep(50);
+                Win32Input.MouseClick(button, false);
+                Thread.Sleep(50);
+                return true;
             }
             finally
             {

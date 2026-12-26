@@ -52,9 +52,9 @@
                         </Style>
                     </StackPanel.Resources>
 
-                    <!-- 礼包 -->
-                    <Button ToolTip="{helpers:Trans '查看最新兑换码'}"
-                            Command="{Binding DataContext.ManualOpenRedeemWindowCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <!-- 一键兑换：与实时触发共用 IRedemptionService -->
+                    <Button ToolTip="查看最新兑奖码 / 一键兑换"
+                            Command="{Binding ManualOpenRedeemWindowCommand}">
                         <ui:SymbolIcon Symbol="Gift24" FontSize="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </Button>
 
@@ -218,107 +218,29 @@
             </ui:NavigationView.FooterMenuItems>
         </ui:NavigationView>
 
-        <!-- ══════════ 兑换码悬浮  ══════════ -->
-        <Border x:Name="RedeemToast"
-                Grid.Row="1"
-                Margin="0,12,16,0"
-                Padding="14,12"
-                VerticalAlignment="Top"
-                HorizontalAlignment="Right"
-                Panel.ZIndex="99"
-                CornerRadius="8"
-                BorderThickness="1"
-                BorderBrush="#26FFFFFF"
-                Background="#F01E1E1E"
-                Cursor="Hand">
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="20" ShadowDepth="2" Direction="270" Opacity="0.45" Color="Black"/>
-            </Border.Effect>
-
-            <!-- 整卡可点：走原有"打开兑换码窗口"命令（点 X 不会误触发，Button 已吞掉事件） -->
-            <Border.InputBindings>
-                <MouseBinding MouseAction="LeftClick"
-                              Command="{Binding DataContext.ManualOpenRedeemWindowCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
-            </Border.InputBindings>
-
-            <!-- 显隐 + 滑入动画 + 悬停变色（全部内聚在 Style，无外部资源依赖） -->
+        <!-- 新兑奖码提示：显示/关闭均绑定 MainWindowViewModel -->
+        <Border Grid.Row="1" Margin="0,12,16,0" Padding="14,12"
+                VerticalAlignment="Top" HorizontalAlignment="Right" Panel.ZIndex="99"
+                CornerRadius="8" BorderThickness="1" BorderBrush="#26FFFFFF" Background="#F01E1E1E">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Visibility" Value="Collapsed"/>
                     <Style.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#F62A2A2A"/>
-                        </Trigger>
                         <DataTrigger Binding="{Binding IsRedeemInfoBarOpen}" Value="True">
                             <Setter Property="Visibility" Value="Visible"/>
-                            <DataTrigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.25"/>
-                                        <!--    复 MC4011：使用属性路径而非 TargetName -->
-                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="48" To="0" Duration="0:0:0.3">
-                                            <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
-                                            </DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </DataTrigger.EnterActions>
-                            <DataTrigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
-                                        <!--    使用属性路径而非 TargetName -->
-                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="48" Duration="0:0:0.18"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </DataTrigger.ExitActions>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <Border.RenderTransform>
-                <TranslateTransform x:Name="ToastSlide" X="48"/>
-            </Border.RenderTransform>
-
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- 左侧图标 -->
-                <Border Width="34" Height="34" CornerRadius="6" Background="#22FFFFFF" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Gift24" FontSize="18" Foreground="White"/>
-                </Border>
-
-                <!-- 文案 -->
-                <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center">
-                    <TextBlock Text="{helpers:Trans '有新的兑换码可用'}"
-                               FontSize="14" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock Text="{helpers:Trans '点击查看详情'}"
-                               FontSize="12" Margin="0,3,0,0" Foreground="#A0FFFFFF"/>
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="Gift24" FontSize="22" Foreground="White" VerticalAlignment="Center"/>
+                <StackPanel Margin="12,0,16,0" VerticalAlignment="Center">
+                    <TextBlock Text="有新的兑奖码可用" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="点击查看详情" FontSize="12" Margin="0,3,0,0" Foreground="#A0FFFFFF"/>
                 </StackPanel>
-
-                <!-- 关闭 X -->
-                <Button Grid.Column="2" VerticalAlignment="Center" Focusable="False"
-                        Click="RedeemToastClose_Click" ToolTip="{helpers:Trans '关闭'}">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Xbg" Background="Transparent" CornerRadius="4" Padding="4">
-                                <ui:SymbolIcon x:Name="Xicon" Symbol="Dismiss24" FontSize="14" Foreground="#80FFFFFF"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Xbg" Property="Background" Value="#22FFFFFF"/>
-                                    <Setter TargetName="Xicon" Property="Foreground" Value="White"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-            </Grid>
+                <Button Content="查看" Command="{Binding ManualOpenRedeemWindowCommand}" Margin="0,0,8,0"/>
+                <Button Content="×" Width="30" Command="{Binding CloseRedeemToastCommand}" ToolTip="关闭"/>
+            </StackPanel>
         </Border>
 
         <!-- 系统托盘图标 -->

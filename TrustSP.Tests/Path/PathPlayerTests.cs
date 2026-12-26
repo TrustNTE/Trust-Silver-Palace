@@ -124,7 +124,9 @@ namespace TrustSP.Tests.Pathing
             var sim = Task.Run(async () =>
             {
                 double x = 0, y = 0, hdg = 0;
-                while (!cts.IsCancellationRequested && player.State == PathPlayer.RunState.Running)
+                // 注意：不能在这里用 player.State == Running 当循环条件——Task.Run 可能先于 RunAsync 设置 Running 执行，
+// 导致模拟线程直接退出、位置永不更新而被卡住检测误杀。改为跑到取消为止（RunAsync 返回后测试会 Cancel）。
+                while (!cts.IsCancellationRequested)
                 {
                     foreach (var dx in act.Injects.ToArray())
                     {

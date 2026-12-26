@@ -16,7 +16,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Resource Include="Assets\titlelogo.ico" />
+		<!-- 窗口图标直接复用主项目同一份 titlelogo.ico：去掉更新程序里的独立副本，主项目换图后更新窗口自动同步，不会再出现两边图标不一致 -->
+		<Resource Include="..\Assets\titlelogo.ico" Link="Assets\titlelogo.ico" />
 	</ItemGroup>
 
 </Project>

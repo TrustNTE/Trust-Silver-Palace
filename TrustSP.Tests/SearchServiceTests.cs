@@ -45,11 +45,11 @@ namespace TrustSP.Tests
     {
         var service = CreateService();
 
-        var (items, total) = service.Search("OCR 识别");
+        var (items, total) = service.Search("按键 测试");
 
         Assert.Equal(1, total);
-        Assert.Equal("start.ocr", items[0].Id);
-        Assert.Equal(0, service.Search("OCR 钓鱼").Total);
+        Assert.Equal("start.keytest", items[0].Id);
+        Assert.Equal(0, service.Search("按键 钓鱼").Total);
     }
 
     [Fact]
@@ -57,9 +57,9 @@ namespace TrustSP.Tests
     {
         var service = CreateService();
 
-        var (items, _) = service.Search("OCR");
+        var (items, _) = service.Search("LOG");
 
-        Assert.Equal("start.ocr", items[0].Id);
+        Assert.Equal("start.log", items[0].Id);
     }
 
     [Fact]

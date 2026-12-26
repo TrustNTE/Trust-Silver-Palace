@@ -6,7 +6,7 @@ namespace TrustSP.Services.Interfaces
 {
     /// <summary>
     /// 小地图朝向服务契约（DI 单例）。其他模块需要朝向时构造注入本接口即可。
-    /// 识别方式：解包资产 YH_UI_map_location.png 旋转模板匹配（粗匹配 + 细匹配）。
+    /// 识别方式：白银之城解包资产 Assets\SilverMaps\img_map_arrow.png 旋转模板匹配（粗匹配 + 细匹配），固定箭头 ROI 内搜索。
     /// 注意：
     /// 1. 本接口故意不含 IDisposable —— 生命周期归 DI 容器，业务方只允许 Start/Stop；
     /// 2. Start/Stop 需在同一线程（UI 线程）调用，非并发安全；

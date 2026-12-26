@@ -32,6 +32,16 @@
         public string? Sha256 { get; init; }
 
         /// <summary>
+        /// 文件级增量清单地址（走增量更新时使用；为空则回退整包下载）。
+        /// </summary>
+        public string? ManifestUrl { get; init; }
+
+        /// <summary>
+        /// 增量清单的 SHA256，由签名令牌锁定，更新器下载清单后先校验它。
+        /// </summary>
+        public string? ManifestSha256 { get; init; }
+
+        /// <summary>
         /// 触发本次检查的选项。
         /// </summary>
         public UpdateOption Option { get; init; } = new();

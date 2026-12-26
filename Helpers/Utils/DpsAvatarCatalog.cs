@@ -7,7 +7,10 @@ namespace TrustSP.Helpers.Utils
 {
     /// <summary>
     /// DPS 角色头像目录:char_id → 头像 png 绝对路径(独立模块,与 CharacterCatalog 解耦)。
-    /// 数据源:Assets\AvatarDataTable\AvatarDataTable.json(游戏本体拆包头像表)。
+    /// 首选数据源:白银之城解包表 Assets\Toolbox\Silver_Dps\characters.csv 的 HeadIcon 列
+    ///   → Assets\GameResources\characters\{HeadIcon}.png。解包表直接给出头像文件名，避免按 charId 拼文件名
+    ///   的猜测（如 1001 对应 icon_character_head_1001，15011 有独立图标）。
+    /// 兜底数据源:Assets\AvatarDataTable\AvatarDataTable.json(游戏本体拆包头像表)。
     /// 键=纯数字 char_id(角色头像);Fashion_/Like_/1/2(时装/羁遇/默认头像)自动排除。
     /// AssetPathName 尾段 player_XXX_256_1 ↔ 256 目录 player_XXX_256.png(先原名,再去 _1 兜底)。
     /// 查不到返回 null,调用方用属性色首字圆环兜底。
@@ -19,7 +22,21 @@ namespace TrustSP.Helpers.Utils
         /// <summary>解析角色头像绝对路径;无表/无文件/非角色 ID 返回 null。</summary>
         public static string? Resolve(uint charId)
         {
-            // ① 先查 AvatarDataTable.json 映射（player_XXX_256 系列）
+            // ⓪ 白银之城头像优先：Toolbox\Silver_Dps\characters.csv 的 HeadIcon 列 → GameResources\characters\{HeadIcon}.png
+            //    旧 NTE 的 AvatarDataTable / Nte_Dps 已从源码 Assets 删除，这一步让白银 DPS 头像不再依赖残留文件
+            try
+            {
+                var icon = TrustSP.Services.Dps.Silver.SilverNameTable.Default.HeadIconOf((int)charId);
+                if (!string.IsNullOrEmpty(icon))
+                {
+                    var silverPath = Path.Combine(AppContext.BaseDirectory,
+                        "Assets", "GameResources", "characters", icon + ".png");
+                    if (File.Exists(silverPath)) return silverPath;
+                }
+            }
+            catch { /* 白银表不可用时继续走旧链路兜底 */ }
+
+            // ① 再查 AvatarDataTable.json 映射（player_XXX_256 系列）
             if (Map.Value.TryGetValue(charId.ToString(), out var p)) return p;
 
             // ①-b 按 charId 直查（如 1033 → player_1033_256.png，用户修正版头像）。

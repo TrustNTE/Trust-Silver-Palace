@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using TrustSP.Models.Dps;
+using TrustSP.Models.AutoBattle;
 using TrustSP.Models.TaskConfigs;
 using TrustSP.Models.Toolkit;
 using TrustSP.Models.Position;
@@ -18,7 +19,7 @@ namespace TrustSP.Models
         // ==========================================
         public AutoHuntConfig Hunt { get; set; } = new();                 // 异象追猎配置（体力、目标Boss）
         public AutoPilgrimageConfig Pilgrimage { get; set; } = new();     // 异象巡礼配置
-        public AutoRedeemConfig AutoRedeem { get; set; } = new();        // 自动兑换码配置（兑换码列表、坐标等；供兑换码窗口/一键兑换使用）
+        public AutoRedeemConfig AutoRedeem { get; set; } = new();        // 自动兑奖码流程与识别参数
         public AutoDungeonConfig Dungeon { get; set; } = new();           // 自动副本配置
         public MapMatchConfig MapMatch { get; set; } = new();             // 地图追踪配置（小地图取值圆心/半径、采样保存）
         public PositionCaptureConfig PositionCapture { get; set; } = new();
@@ -103,11 +104,20 @@ namespace TrustSP.Models
         // ==========================================
         [ObservableProperty] private string _notShowNewVersionNoticeEndVersion = string.Empty; // 忽略该版本及以下的更新提示
 
-        // ==========================================
-        // 兑换码模块
-        // ==========================================
-        public string RedeemCodeVersion { get; set; } = string.Empty;         // 上次拉取到的兑换码版本MD5
-        public bool RedeemCodeNotificationEnabled { get; set; } = true;       // 是否开启兑换码弹窗提醒
+        // 兑奖码内容指纹；实时触发只在新内容出现时执行，完成整轮后才更新。
+        public string RedeemCodeVersion { get; set; } = string.Empty;
+
+        // 按角色 UID 记录兑奖码领取进度：已输入过的码下次跳过，全部处理完记 AllClaimed。
+        // 用“空值兜底”写法，避免旧 config.json 里写成 null 时后续访问抛空引用。
+        private RedeemAccountBook _redeemAccounts = new();
+        public RedeemAccountBook RedeemAccounts
+        {
+            get => _redeemAccounts ??= new RedeemAccountBook();
+            set => _redeemAccounts = value ?? new RedeemAccountBook();
+        }
+
+        // 最近一次识别到的角色 UID（OCR 纯数字）：用于判断是否切换了账号。
+        [ObservableProperty] private string _lastRedeemUid = string.Empty;
 
         // ==========================================
         // 辅助操控模块
@@ -118,6 +128,10 @@ namespace TrustSP.Models
         // 实时触发模块
         // ==========================================
         [ObservableProperty] private bool _autoStoryEnabled = true;           // 自动剧情：实时识别剧情按钮并自动点击（默认开启；玩家关闭后写入 config 持久记录）
+        [ObservableProperty] private bool _autoClaimMailEnabled = true;       // 自动领取邮件：定时按 ESC 打开菜单→点击邮箱→全部领取（默认开启；玩家关闭后写入 config 持久记录）
+        [ObservableProperty] private bool _autoBattleEnabled = true;          // 自动战斗：进战信号→中键锁定+长按左键普攻+按 0/Shift 提示键（默认开启；玩家关闭后写入 config 持久记录）
+        [ObservableProperty] private bool _autoRedeemEnabled = true;      // 自动兑换兑奖码：检测到新兑奖码内容后执行共享兑换流程
+        [ObservableProperty] private AutoBattleMode _autoBattleMode = AutoBattleMode.OneKey; // 自动战斗模式：一键战斗（默认）/ 排轴战斗（后续开发）
 
         // ==========================================
         // 快捷键配置字典（实际生效的配置）
@@ -149,7 +163,7 @@ namespace TrustSP.Models
         [ObservableProperty] private bool _autoRestartOnCrash = true;         // 游戏闪退时，是否自动重启游戏
         [ObservableProperty] private bool _autoResumeTask = true;             // 重连/重启后，是否自动恢复之前未完成的任务
         [ObservableProperty] private bool _idleGuardEnabled = true;           // 空闲守护：引擎未启动时，是否监控掉线和进入游戏
-        [ObservableProperty] private bool _taskSelfRescueRestartGame = false; // 任务自救失败（连续 5 次 ESC 回不到主界面）时，是否重启游戏
+        [ObservableProperty] private bool _taskSelfRescueRestartGame = false; // 任务自救失败（连续 5 次返回操作仍回不到主界面）时，是否重启游戏
         [ObservableProperty] private bool _mouseStealGuardEnabled = true;     // 鼠标被抢走（游戏失去前台）时，是否暂停任务
         [ObservableProperty] private int _mouseStealPauseThreshold = 3;       // 连续被抢走超过该次数才暂停；前 N 次静默等待
 

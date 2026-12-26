@@ -64,13 +64,13 @@ namespace TrustSP.Services.Scripting
 
         // 构造参数加了 huanhe —— HuanHeDetector 在 App.xaml.cs 注册后 DI 自动注入
         public ScriptEngineService(ILogService logService, IInputRouter router, IAutomationContext autoCtx,
-            IGameService game, NteRenderContextManager render, IOcrService ocr,
+            IGameService game, NteRenderContextManager render,
             TrustSP.Services.Triggers.HuanHeDetector huanhe)
         {
             _logService = logService;
             _jsApi = new JsGameApi(router, autoCtx, logService);
             _jsApi.DriveProvider = () => router.CurrentDrive;
-            _vision = new JsVisionApi(game, autoCtx, render, ocr, huanhe);   // ← 尾部加参数
+            _vision = new JsVisionApi(game, autoCtx, render, huanhe);
             _scriptDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UserData", "Scripts");
             Directory.CreateDirectory(_scriptDir);
         }

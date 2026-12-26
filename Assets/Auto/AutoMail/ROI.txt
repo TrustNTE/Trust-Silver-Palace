@@ -1,0 +1,8 @@
+1312,299,1372,357,宽高(60,58)btu_Camera.bmp→判断邮箱界面→info找到相机btu→debug 找到了xx 没有找到xx
+
+1382,287,1457,354,宽高(75,67)btu_Mail.bmp btu_Mail_Two.bmp 2个模版任意都可以-→找到邮箱btu→点击图中心坐标→info 点击邮箱→debug 找到了xx没有找到xx
+307,956,441,1013,宽高(134,57)btu_AllClaim.bmp→找到全部领取→点击图片中心→ info 点击全部领取→debug→找到了xx没有找到xx
+895,200,1025,268,宽高(130,68)Btu_AlreadyObtained.bmp→找到了已获得→点击图片中心→ info 点击继续→debug→找到了xx没有找到xx
+307,956,441,1013,宽高(134,57)btu_AlreadyClaimed.bmp→找到已领取→找到btu_AlreadyClaimed.bmp在去判断btu_HomePage.bmp→ info 没有邮件可以领了准备返回主页→debug→找到了xx没有找到xx
+
+1739,27,1800,89,宽高(61,62)btu_HomePage.bmp→ 找到返回主页but→点击图片中心→ info返回主页→debug→找到了xx没有找到xx

@@ -1,0 +1,1243 @@
+{
+  "version": "2026-12-22",
+  "source": "C_IndoorTable / C_FloorTable / C_RegionData / C_SubRegionData + BW_BigMap 楼层图 + SystemFunctionControllerEditMode *\\*_Partition.json streamingCells[].runtimeCellData.contentBounds （现有 10 层沿用旧 AreaChecker 包围盒配置未改动；新增 14 层用 InstanceIDList 匹配 contentBounds）",
+  "note": "室内/下水道楼层图：世界坐标中心=C_IndoorTable.WorldLocation，比例=C_FloorTable.PixelSizeRate(cm/px)，画布=C_FloorTable.ImageSize（=BW_BigMap 楼层图 PNG 尺寸）；Y 同向不翻转。共 14 处室内 / 24 层：现有 10 层（数探事务所 3 层 + 下水道 7 层）原样保留；新增 9 处地面建筑 14 层，floor.png=楼层图合成白底 RGB，footprint.bin=楼层图 alpha>0 逐像素掩码（行优先 y*width+x），trigger_boxes=官方 contentBounds（未做 Z 切分）。",
+  "formula": {
+    "world_to_px": "px = canvas.width/2 + (x - center_world.x) / pixel_size_rate_cm ; py = canvas.height/2 + (y - center_world.y) / pixel_size_rate_cm",
+    "px_to_world": "x = center_world.x + (px - canvas.width/2) * pixel_size_rate_cm ; y = center_world.y + (py - canvas.height/2) * pixel_size_rate_cm",
+    "px_to_tile": "col = floor(px / tile_size) ; row = floor(py / tile_size)",
+    "y_flip": false
+  },
+  "match_rule": "① UDP MapId ∈ floor.map_ids（仅下水道世界 103~106 子区域 ID）且 (X,Y) 在楼层图矩形内 → 直接命中；② 否则 (X,Y,Z) 落在 floor.trigger_boxes 任一 [minX,minY,minZ,maxX,maxY,maxZ] 盒内 → 命中；地面室内（category=surface_indoor）map_ids 为空，必须走触发盒，并在 require_footprint=true 时校验楼层图非透明图面；同室内多层优先 default 层（一层；斜角诊所地下室/黑帮赌场为负层不在默认）；未命中显示地面子区域。新增 9 处建筑多层共用同一 contentBounds 盒（如环河警局 1F/2F、私院 2F/3F、宴会厅 1F/2F），靠 footprint 掩码区分楼层，需手动切层或实机校准。",
+  "trigger_source": "SceneManagement\\Static\\100\\SystemFunctionControllerEditMode\\<地表子区域>\\*_Partition.json streamingCells[].runtimeCellData.contentBounds（按 C_FloorTable.InstanceIDList 匹配；丰草区西侧盒官方 Z 上限 34092 与地面入口重叠，实测收敛到 32142；数探事务所 1F/2F 共用盒按实测楼梯 Z 在 32800 切分，3F 使用独立官方盒）",
+  "floors": [
+    {
+      "indoor_id": 101,
+      "floor_id": 10101,
+      "category": "surface_indoor",
+      "indoor_name": "数探事务所",
+      "floor_name": "一层",
+      "area": "临河区",
+      "display_name": "室内 · 数探事务所 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          131100,
+          30000,
+          32200,
+          134400,
+          33600,
+          32799
+        ]
+      ],
+      "trigger_note": "官方1F/2F共用cell Z[32200,33400]，实测楼梯Z 32478→32550→32706→32841→32978→33029，按32800切分",
+      "require_footprint": true,
+      "footprint_mask": "室内\\数探事务所\\10101\\footprint.bin",
+      "center_world": {
+        "x": 132886.753064,
+        "y": 31767.032856
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\数探事务所\\10101",
+      "thumbnail": "室内\\数探事务所\\10101\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 101,
+      "floor_id": 10102,
+      "category": "surface_indoor",
+      "indoor_name": "数探事务所",
+      "floor_name": "二层",
+      "area": "临河区",
+      "display_name": "室内 · 数探事务所 · 二层",
+      "name_id": 1010500154,
+      "floor_num": 2,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          131100,
+          30000,
+          32800,
+          134400,
+          33600,
+          33399
+        ]
+      ],
+      "trigger_note": "官方1F/2F共用cell Z[32200,33400]，实测楼梯Z 32478→32550→32706→32841→32978→33029，按32800切分",
+      "require_footprint": true,
+      "footprint_mask": "室内\\数探事务所\\10102\\footprint.bin",
+      "center_world": {
+        "x": 132886.753064,
+        "y": 31767.032856
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\数探事务所\\10102",
+      "thumbnail": "室内\\数探事务所\\10102\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 101,
+      "floor_id": 10103,
+      "category": "surface_indoor",
+      "indoor_name": "数探事务所",
+      "floor_name": "三层",
+      "area": "临河区",
+      "display_name": "室内 · 数探事务所 · 三层",
+      "name_id": 1010500155,
+      "floor_num": 3,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          131400,
+          30400,
+          33400,
+          134400,
+          32600,
+          34400
+        ]
+      ],
+      "trigger_note": "官方独立 cell contentBounds",
+      "require_footprint": true,
+      "footprint_mask": "室内\\数探事务所\\10103\\footprint.bin",
+      "center_world": {
+        "x": 132886.753064,
+        "y": 31767.032856
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\数探事务所\\10103",
+      "thumbnail": "室内\\数探事务所\\10103\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 116,
+      "floor_id": 11601,
+      "category": "sewer",
+      "indoor_name": "下水道",
+      "floor_name": "地下一层",
+      "area": "中心环塔",
+      "display_name": "下水道 · 地下一层",
+      "name_id": 1010500188,
+      "floor_num": -100,
+      "map_ids": [
+        103001001001,
+        103001001002,
+        103001001003,
+        103001001004
+      ],
+      "trigger_boxes": [
+        [
+          54123,
+          82642,
+          23569,
+          110057,
+          125511,
+          31989
+        ]
+      ],
+      "center_world": {
+        "x": 82480.0,
+        "y": 102710.0
+      },
+      "pixel_size_rate_cm": 20.0,
+      "canvas": {
+        "width": 3072,
+        "height": 3072
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 3,
+        "rows": 3
+      },
+      "tile_ids": [
+        [
+          100,
+          101,
+          102
+        ],
+        [
+          103,
+          1043,
+          1051
+        ],
+        [
+          -1,
+          107,
+          108
+        ]
+      ],
+      "tiles_dir": "下水道\\FourCrown\\11601",
+      "thumbnail": "下水道\\FourCrown\\11601\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 116,
+      "floor_id": 11602,
+      "category": "sewer",
+      "indoor_name": "下水道",
+      "floor_name": "地下二层",
+      "area": "中心环塔",
+      "display_name": "下水道 · 地下二层",
+      "name_id": 1010500189,
+      "floor_num": -101,
+      "map_ids": [
+        103001001001,
+        103001001002,
+        103001001003,
+        103001001004
+      ],
+      "trigger_boxes": [
+        [
+          54123,
+          82642,
+          23569,
+          110057,
+          125511,
+          31989
+        ]
+      ],
+      "center_world": {
+        "x": 82480.0,
+        "y": 102710.0
+      },
+      "pixel_size_rate_cm": 20.0,
+      "canvas": {
+        "width": 3072,
+        "height": 3072
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 3,
+        "rows": 3
+      },
+      "tile_ids": [
+        [
+          100,
+          101,
+          102
+        ],
+        [
+          103,
+          1042,
+          1051
+        ],
+        [
+          -1,
+          107,
+          108
+        ]
+      ],
+      "tiles_dir": "下水道\\FourCrown\\11602",
+      "thumbnail": "下水道\\FourCrown\\11602\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 116,
+      "floor_id": 11603,
+      "category": "sewer",
+      "indoor_name": "下水道",
+      "floor_name": "地下三层",
+      "area": "中心环塔",
+      "display_name": "下水道 · 地下三层",
+      "name_id": 1010500190,
+      "floor_num": -102,
+      "map_ids": [
+        103001001001,
+        103001001002,
+        103001001003,
+        103001001004
+      ],
+      "trigger_boxes": [
+        [
+          54123,
+          82642,
+          23569,
+          110057,
+          125511,
+          31989
+        ]
+      ],
+      "center_world": {
+        "x": 82480.0,
+        "y": 102710.0
+      },
+      "pixel_size_rate_cm": 20.0,
+      "canvas": {
+        "width": 3072,
+        "height": 3072
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 3,
+        "rows": 3
+      },
+      "tile_ids": [
+        [
+          100,
+          101,
+          102
+        ],
+        [
+          103,
+          1041,
+          105
+        ],
+        [
+          -1,
+          107,
+          108
+        ]
+      ],
+      "tiles_dir": "下水道\\FourCrown\\11603",
+      "thumbnail": "下水道\\FourCrown\\11603\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 116,
+      "floor_id": 11604,
+      "category": "sewer",
+      "indoor_name": "下水道",
+      "floor_name": "地下四层",
+      "area": "中心环塔",
+      "display_name": "下水道 · 地下四层",
+      "name_id": 1010500191,
+      "floor_num": -103,
+      "map_ids": [
+        103001001001,
+        103001001002,
+        103001001003,
+        103001001004
+      ],
+      "trigger_boxes": [
+        [
+          54123,
+          82642,
+          23569,
+          110057,
+          125511,
+          31989
+        ]
+      ],
+      "center_world": {
+        "x": 82480.0,
+        "y": 102710.0
+      },
+      "pixel_size_rate_cm": 20.0,
+      "canvas": {
+        "width": 3072,
+        "height": 3072
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 3,
+        "rows": 3
+      },
+      "tile_ids": [
+        [
+          100,
+          101,
+          102
+        ],
+        [
+          103,
+          104,
+          105
+        ],
+        [
+          -1,
+          107,
+          108
+        ]
+      ],
+      "tiles_dir": "下水道\\FourCrown\\11604",
+      "thumbnail": "下水道\\FourCrown\\11604\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 117,
+      "floor_id": 11701,
+      "category": "sewer",
+      "indoor_name": "下水道",
+      "floor_name": "地下一层",
+      "area": "教堂南区",
+      "display_name": "下水道 · 地下一层",
+      "name_id": 1010500188,
+      "floor_num": -100,
+      "map_ids": [
+        104001001001
+      ],
+      "trigger_boxes": [
+        [
+          127191,
+          83472,
+          27756,
+          148098,
+          96893,
+          30756
+        ]
+      ],
+      "center_world": {
+        "x": 137400.0,
+        "y": 90000.0
+      },
+      "pixel_size_rate_cm": 20.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "下水道\\ChurchSouth\\11701",
+      "thumbnail": "下水道\\ChurchSouth\\11701\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 118,
+      "floor_id": 11801,
+      "category": "sewer",
+      "indoor_name": "下水道",
+      "floor_name": "地下一层",
+      "area": "教堂北区",
+      "display_name": "下水道 · 地下一层",
+      "name_id": 1010500188,
+      "floor_num": -100,
+      "map_ids": [
+        105001001001
+      ],
+      "trigger_boxes": [
+        [
+          154853,
+          16920,
+          27478,
+          168481,
+          48665,
+          31478
+        ]
+      ],
+      "center_world": {
+        "x": 161840.0,
+        "y": 32280.0
+      },
+      "pixel_size_rate_cm": 20.0,
+      "canvas": {
+        "width": 1024,
+        "height": 3072
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 3
+      },
+      "tile_ids": [
+        [
+          100
+        ],
+        [
+          101
+        ],
+        [
+          102
+        ]
+      ],
+      "tiles_dir": "下水道\\ChurchNorth\\11801",
+      "thumbnail": "下水道\\ChurchNorth\\11801\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 119,
+      "floor_id": 11901,
+      "category": "sewer",
+      "indoor_name": "下水道",
+      "floor_name": "地下一层",
+      "area": "丰草区",
+      "display_name": "下水道 · 地下一层",
+      "name_id": 1010500188,
+      "floor_num": -100,
+      "map_ids": [
+        106001001001
+      ],
+      "trigger_boxes": [
+        [
+          56766,
+          17296,
+          25755,
+          93477,
+          35636,
+          32142
+        ],
+        [
+          93178,
+          18018,
+          26342,
+          112012,
+          34771,
+          32142
+        ]
+      ],
+      "center_world": {
+        "x": 88440.0,
+        "y": 24910.0
+      },
+      "pixel_size_rate_cm": 20.0,
+      "canvas": {
+        "width": 3072,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 3,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100,
+          101,
+          102
+        ]
+      ],
+      "tiles_dir": "下水道\\Park\\11901",
+      "thumbnail": "下水道\\Park\\11901\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 102,
+      "floor_id": 10201,
+      "category": "surface_indoor",
+      "indoor_name": "环河警局",
+      "floor_name": "一层",
+      "area": "哨区",
+      "display_name": "室内 · 环河警局 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          124900,
+          95400,
+          32500,
+          131600,
+          100000,
+          34580
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[100043] 匹配 100001002002\\5_3_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\环河警局\\10201\\footprint.bin",
+      "center_world": {
+        "x": 127943.25274,
+        "y": 97421.360796
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 2048,
+        "height": 2048
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 2,
+        "rows": 2
+      },
+      "tile_ids": [
+        [
+          100,
+          101
+        ],
+        [
+          102,
+          103
+        ]
+      ],
+      "tiles_dir": "室内\\环河警局\\10201",
+      "thumbnail": "室内\\环河警局\\10201\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 102,
+      "floor_id": 10202,
+      "category": "surface_indoor",
+      "indoor_name": "环河警局",
+      "floor_name": "二层",
+      "area": "哨区",
+      "display_name": "室内 · 环河警局 · 二层",
+      "name_id": 1010500154,
+      "floor_num": 2,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          124900,
+          95400,
+          32500,
+          131600,
+          100000,
+          34580
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[100044] 匹配 100001002002\\5_3_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\环河警局\\10202\\footprint.bin",
+      "center_world": {
+        "x": 127943.25274,
+        "y": 97421.360796
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 2048,
+        "height": 2048
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 2,
+        "rows": 2
+      },
+      "tile_ids": [
+        [
+          100,
+          101
+        ],
+        [
+          102,
+          103
+        ]
+      ],
+      "tiles_dir": "室内\\环河警局\\10202",
+      "thumbnail": "室内\\环河警局\\10202\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 103,
+      "floor_id": 10301,
+      "category": "surface_indoor",
+      "indoor_name": "斜角诊所",
+      "floor_name": "一层",
+      "area": "教堂南区",
+      "display_name": "室内 · 斜角诊所 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          138246,
+          81947,
+          32030,
+          141500,
+          84655,
+          32830
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[100032] 匹配 100001004002\\5_3_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\斜角诊所\\10301\\footprint.bin",
+      "center_world": {
+        "x": 141237.652881,
+        "y": 83107.746158
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1536,
+        "height": 1536
+      },
+      "tile_size": 1536,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\斜角诊所\\10301",
+      "thumbnail": "室内\\斜角诊所\\10301\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 103,
+      "floor_id": 10302,
+      "category": "surface_indoor",
+      "indoor_name": "斜角诊所",
+      "floor_name": "地下室",
+      "area": "教堂南区",
+      "display_name": "室内 · 斜角诊所 · 地下室",
+      "name_id": 1010500172,
+      "floor_num": -1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          140351,
+          81281,
+          31230,
+          143953,
+          84315,
+          32030
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[100031] 匹配 100001004002\\5_3_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\斜角诊所\\10302\\footprint.bin",
+      "center_world": {
+        "x": 141237.652881,
+        "y": 83107.746158
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1536,
+        "height": 1536
+      },
+      "tile_size": 1536,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\斜角诊所\\10302",
+      "thumbnail": "室内\\斜角诊所\\10302\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 105,
+      "floor_id": 10501,
+      "category": "surface_indoor",
+      "indoor_name": "西基亚私人医院",
+      "floor_name": "一层",
+      "area": "丰草区",
+      "display_name": "室内 · 西基亚私人医院 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          94400,
+          56600,
+          33380,
+          97200,
+          58500,
+          35180
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11134801] 匹配 100001001003\\3_2_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\西基亚私人医院\\10501\\footprint.bin",
+      "center_world": {
+        "x": 95832.0,
+        "y": 57623.0
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\西基亚私人医院\\10501",
+      "thumbnail": "室内\\西基亚私人医院\\10501\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 105,
+      "floor_id": 10502,
+      "category": "surface_indoor",
+      "indoor_name": "西基亚私人医院",
+      "floor_name": "二层",
+      "area": "丰草区",
+      "display_name": "室内 · 西基亚私人医院 · 二层",
+      "name_id": 1010500154,
+      "floor_num": 2,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          94325,
+          56608,
+          33977,
+          97256,
+          58502,
+          34950
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11134806] 匹配 100001001003\\3_2_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\西基亚私人医院\\10502\\footprint.bin",
+      "center_world": {
+        "x": 95832.0,
+        "y": 57623.0
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\西基亚私人医院\\10502",
+      "thumbnail": "室内\\西基亚私人医院\\10502\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 105,
+      "floor_id": 10503,
+      "category": "surface_indoor",
+      "indoor_name": "西基亚私人医院",
+      "floor_name": "三层",
+      "area": "丰草区",
+      "display_name": "室内 · 西基亚私人医院 · 三层",
+      "name_id": 1010500155,
+      "floor_num": 3,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          94325,
+          56608,
+          33977,
+          97256,
+          58502,
+          34950
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11134807] 匹配 100001001003\\3_2_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\西基亚私人医院\\10503\\footprint.bin",
+      "center_world": {
+        "x": 95832.0,
+        "y": 57623.0
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\西基亚私人医院\\10503",
+      "thumbnail": "室内\\西基亚私人医院\\10503\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 106,
+      "floor_id": 10601,
+      "category": "surface_indoor",
+      "indoor_name": "仲夏夜宴会厅",
+      "floor_name": "一层",
+      "area": "布客区",
+      "display_name": "室内 · 仲夏夜宴会厅 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          117220,
+          82355,
+          31594,
+          120906,
+          87749,
+          33873
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11214802] 匹配 100001002001\\4_3_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\仲夏夜宴会厅\\10601\\footprint.bin",
+      "center_world": {
+        "x": 118962.0,
+        "y": 85031.0
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1536,
+        "height": 1536
+      },
+      "tile_size": 1536,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\仲夏夜宴会厅\\10601",
+      "thumbnail": "室内\\仲夏夜宴会厅\\10601\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 106,
+      "floor_id": 10602,
+      "category": "surface_indoor",
+      "indoor_name": "仲夏夜宴会厅",
+      "floor_name": "二层",
+      "area": "布客区",
+      "display_name": "室内 · 仲夏夜宴会厅 · 二层",
+      "name_id": 1010500154,
+      "floor_num": 2,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          117220,
+          82355,
+          31594,
+          120906,
+          87749,
+          33873
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11214804] 匹配 100001002001\\4_3_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\仲夏夜宴会厅\\10602\\footprint.bin",
+      "center_world": {
+        "x": 118962.0,
+        "y": 85031.0
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1536,
+        "height": 1536
+      },
+      "tile_size": 1536,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\仲夏夜宴会厅\\10602",
+      "thumbnail": "室内\\仲夏夜宴会厅\\10602\\floor.png",
+      "default": false
+    },
+    {
+      "indoor_id": 107,
+      "floor_id": 10701,
+      "category": "surface_indoor",
+      "indoor_name": "新星侦探办公室",
+      "floor_name": "一层",
+      "area": "桥前区",
+      "display_name": "室内 · 新星侦探办公室 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          52900,
+          34400,
+          38000,
+          54300,
+          35900,
+          38400
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11144807] 匹配 100001001004\\2_1_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\新星侦探办公室\\10701\\footprint.bin",
+      "center_world": {
+        "x": 53656.66429,
+        "y": 34903.957459
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "tile_size": 512,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\新星侦探办公室\\10701",
+      "thumbnail": "室内\\新星侦探办公室\\10701\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 108,
+      "floor_id": 10801,
+      "category": "surface_indoor",
+      "indoor_name": "桥前区公司仓库",
+      "floor_name": "一层",
+      "area": "桥前区",
+      "display_name": "室内 · 桥前区公司仓库 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          63800,
+          16300,
+          36100,
+          67800,
+          20000,
+          37500
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11144806] 匹配 100001001004\\2_0_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\桥前区公司仓库\\10801\\footprint.bin",
+      "center_world": {
+        "x": 65741.0,
+        "y": 18333.0
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\桥前区公司仓库\\10801",
+      "thumbnail": "室内\\桥前区公司仓库\\10801\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 111,
+      "floor_id": 11101,
+      "category": "surface_indoor",
+      "indoor_name": "皇家银行",
+      "floor_name": "一层",
+      "area": "金融区",
+      "display_name": "室内 · 皇家银行 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          44200,
+          112489,
+          32373,
+          55305,
+          122579,
+          35590
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11234807] 匹配 100001002003\\1_4_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\皇家银行\\11101\\footprint.bin",
+      "center_world": {
+        "x": 46515.694514,
+        "y": 119048.218809
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1280,
+        "height": 1280
+      },
+      "tile_size": 1280,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\皇家银行\\11101",
+      "thumbnail": "室内\\皇家银行\\11101\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 113,
+      "floor_id": 11301,
+      "category": "surface_indoor",
+      "indoor_name": "公司仓库",
+      "floor_name": "一层",
+      "area": "公司分部",
+      "display_name": "室内 · 公司仓库 · 一层",
+      "name_id": 1010500153,
+      "floor_num": 1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          80400,
+          64200,
+          32130,
+          84800,
+          68300,
+          33630
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11254802] 匹配 100001002005\\3_2_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\公司仓库\\11301\\footprint.bin",
+      "center_world": {
+        "x": 82618.797423,
+        "y": 66199.367162
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "tile_size": 1024,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\公司仓库\\11301",
+      "thumbnail": "室内\\公司仓库\\11301\\floor.png",
+      "default": true
+    },
+    {
+      "indoor_id": 114,
+      "floor_id": 11401,
+      "category": "surface_indoor",
+      "indoor_name": "黑帮赌场",
+      "floor_name": "地下室",
+      "area": "桥前区",
+      "display_name": "室内 · 黑帮赌场 · 地下室",
+      "name_id": 1010500172,
+      "floor_num": -1,
+      "map_ids": [],
+      "trigger_boxes": [
+        [
+          48000,
+          44800,
+          34000,
+          53600,
+          51200,
+          35580
+        ]
+      ],
+      "trigger_note": "官方 contentBounds（InstanceIDList=[11144812] 匹配 100001001004\\1_1_1_0_Partition.json）；未做 Z 切分，同室内多层共用盒时靠 footprint 掩码 + default 层（一层）区分，需实机回归",
+      "require_footprint": true,
+      "footprint_mask": "室内\\黑帮赌场\\11401\\footprint.bin",
+      "center_world": {
+        "x": 50956.0,
+        "y": 48171.0
+      },
+      "pixel_size_rate_cm": 5.0,
+      "canvas": {
+        "width": 1280,
+        "height": 1280
+      },
+      "tile_size": 1280,
+      "grid": {
+        "cols": 1,
+        "rows": 1
+      },
+      "tile_ids": [
+        [
+          100
+        ]
+      ],
+      "tiles_dir": "室内\\黑帮赌场\\11401",
+      "thumbnail": "室内\\黑帮赌场\\11401\\floor.png",
+      "default": true
+    }
+  ],
+  "coverage": {
+    "indoors_total": 14,
+    "floors_total": 24,
+    "surface_indoors": 10,
+    "surface_floors": 17,
+    "sewer_indoors": 4,
+    "sewer_floors": 7,
+    "kept_existing_floors": 10,
+    "added_floors": 14,
+    "added_indoors": [
+      "仲夏夜宴会厅",
+      "公司仓库",
+      "斜角诊所",
+      "新星侦探办公室",
+      "桥前区公司仓库",
+      "环河警局",
+      "皇家银行",
+      "西基亚私人医院",
+      "黑帮赌场"
+    ]
+  }
+}

@@ -1,0 +1,2885 @@
+{
+ "jokers": [
+  {
+   "category": "小丑牌",
+   "id": 1,
+   "type": 1,
+   "type_name": "GreedJoker",
+   "class": "lc_B_SuitJoker",
+   "name": "霜雪之冠",
+   "desc": "雪花花色传闻计分时\n+3可信度",
+   "desc_raw": "<Snow>雪花</>花色传闻计分时\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "3"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_GreedJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 2,
+   "type": 2,
+   "type_name": "LustJoker",
+   "class": "lc_B_SuitJoker",
+   "name": "血蔷之冠",
+   "desc": "蔷薇花色传闻计分时\n+3可信度",
+   "desc_raw": "<Flower>蔷薇</>花色传闻计分时\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "3"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_LustJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 3,
+   "type": 3,
+   "type_name": "WrathJoker",
+   "class": "lc_B_SuitJoker",
+   "name": "金月之冠",
+   "desc": "月牙花色传闻计分时\n+3可信度",
+   "desc_raw": "<Moon>月牙</>花色传闻计分时\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "3"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_WrathJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 4,
+   "type": 4,
+   "type_name": "GluttonyJoker",
+   "class": "lc_B_SuitJoker",
+   "name": "长风之冠",
+   "desc": "羽毛花色传闻计分时\n+3可信度",
+   "desc_raw": "<Wind>羽毛</>花色传闻计分时\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "3"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_GluttonyJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 5,
+   "type": 5,
+   "type_name": "JoyousJoker",
+   "class": "lc_B_HandMultJoker",
+   "name": "双子之冠",
+   "desc": "打出的传闻包含成对类型\n+8可信度",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>成对</>类型\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "8"
+   ],
+   "quality": "普通",
+   "buy": 3,
+   "sell": 1,
+   "buy_all": [
+    3,
+    5,
+    6,
+    8,
+    8
+   ],
+   "sell_all": [
+    1,
+    2,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_JoyousJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 6,
+   "type": 6,
+   "type_name": "EccentricJoker",
+   "class": "lc_B_HandMultJoker",
+   "name": "众者之冠",
+   "desc": "打出的传闻包含三方类型\n+12可信度",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>三方</>类型\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "12"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_EccentricJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 7,
+   "type": 7,
+   "type_name": "LunaticJoker",
+   "class": "lc_B_HandMultJoker",
+   "name": "镜中之冠",
+   "desc": "打出的传闻包含双发类型\n+10可信度",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>双发</>类型\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "10"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_LunaticJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 8,
+   "type": 8,
+   "type_name": "WildJoker",
+   "class": "lc_B_HandMultJoker",
+   "name": "流淌之冠",
+   "desc": "打出的传闻包含连环类型\n+12可信度",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>连环</>类型\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "12"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_WildJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 9,
+   "type": 9,
+   "type_name": "ZanyJoker",
+   "class": "lc_B_HandMultJoker",
+   "name": "同乐之冠",
+   "desc": "打出的传闻包含同族类型\n+10可信度",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>同族</>类型\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "10"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_ZanyJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 10,
+   "type": 10,
+   "type_name": "TreacherousJoker",
+   "class": "lc_B_HandChipJoker",
+   "name": "孪生之冠",
+   "desc": "打出的传闻包含成对类型\n+50传闻",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>成对</>类型\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "50"
+   ],
+   "quality": "普通",
+   "buy": 3,
+   "sell": 1,
+   "buy_all": [
+    3,
+    5,
+    6,
+    8,
+    8
+   ],
+   "sell_all": [
+    1,
+    2,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_TreacherousJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 11,
+   "type": 11,
+   "type_name": "CunningJoker",
+   "class": "lc_B_HandChipJoker",
+   "name": "三位之冠",
+   "desc": "打出的传闻包含三方类型\n+80传闻",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>三方</>类型\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "80"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_CunningJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 12,
+   "type": 12,
+   "type_name": "CleverJoker",
+   "class": "lc_B_HandChipJoker",
+   "name": "默契之冠",
+   "desc": "打出的传闻包含双发类型\n+60传闻",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>双发</>类型\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "60"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_CleverJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 13,
+   "type": 13,
+   "type_name": "InsidiousJoker",
+   "class": "lc_B_HandChipJoker",
+   "name": "承继之冠",
+   "desc": "打出的传闻包含连环类型\n+60传闻",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>连环</>类型\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "60"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_InsidiousJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 14,
+   "type": 14,
+   "type_name": "ShrewdJoker",
+   "class": "lc_B_HandChipJoker",
+   "name": "血亲之冠",
+   "desc": "打出的传闻包含同族类型\n+60传闻",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>同族</>类型\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "60"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_ShrewdJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 15,
+   "type": 15,
+   "type_name": "Splash",
+   "class": "lc_B_SplashJoker",
+   "name": "辐射",
+   "desc": "每张打出的传闻都会被计分",
+   "desc_raw": "每张打出的传闻都会被计分",
+   "params": [],
+   "quality": "普通",
+   "buy": 3,
+   "sell": 1,
+   "buy_all": [
+    3,
+    5,
+    6,
+    8,
+    8
+   ],
+   "sell_all": [
+    1,
+    2,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_Splash"
+  },
+  {
+   "category": "小丑牌",
+   "id": 16,
+   "type": 50,
+   "type_name": "UseItem",
+   "class": "lc_B_UseItemJoker",
+   "name": "火漆收藏家",
+   "desc": "每使用1枚火漆印章，这名知情者获得x0.1可信度",
+   "desc_raw": "每使用<H_Yellow_30_A>{0}</>枚<TarotColor><hyperlink id=\"310\">火漆印章</></>，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{1}</>可信度",
+   "params": [
+    "1",
+    "0.1"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_UseItem"
+  },
+  {
+   "category": "小丑牌",
+   "id": 17,
+   "type": 17,
+   "type_name": "GoldenJoker",
+   "class": "lc_B_GoldenJoker",
+   "name": "白银生长",
+   "desc": "回合结束时获得4则秘密线索。",
+   "desc_raw": "回合结束时获得<H_Yellow_30_A>{0}</>则<hyperlink id=\"312\">秘密线索</>。",
+   "params": [
+    "4"
+   ],
+   "quality": "普通",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_GoldenJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 18,
+   "type": 18,
+   "type_name": "FourFinger",
+   "class": "lc_B_FourFingerJoker",
+   "name": "宽容",
+   "desc": "同族类型和连环类型可以由4张传闻组成",
+   "desc_raw": "<H_Yellow_30_A>同族</>类型和<H_Yellow_30_A>连环</>类型可以由<H_Yellow_30_A>4</>张传闻组成",
+   "params": [],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_FourFinger"
+  },
+  {
+   "category": "小丑牌",
+   "id": 19,
+   "type": 19,
+   "type_name": "Tribe",
+   "class": "lc_B_TribeJoker",
+   "name": "亲与爱",
+   "desc": "如果打出的传闻包含同族类型，则给予x2可信度",
+   "desc_raw": "如果打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>同族</>类型，则给予<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "2"
+   ],
+   "quality": "稀有",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Tribe"
+  },
+  {
+   "category": "小丑牌",
+   "id": 20,
+   "type": 20,
+   "type_name": "BlurredJoker",
+   "class": "lc_B_BlurredJoker",
+   "name": "同盟",
+   "desc": "月牙和蔷薇视为同一花色，雪花和羽毛视为同一花色。",
+   "desc_raw": "<Moon>月牙</>和<Flower>蔷薇</>视为同一花色，<Snow>雪花</>和<Wind>羽毛</>视为同一花色。",
+   "params": [],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_BlurredJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 21,
+   "type": 21,
+   "type_name": "HappyAndy",
+   "class": "lc_B_HappyAndyJoker",
+   "name": "交易",
+   "desc": "手牌上限-1，弃牌次数+3",
+   "desc_raw": "<hyperlink id=\"315\">手牌</>上限<H_Yellow_30_A>-{0}</>，弃牌次数<H_Yellow_30_A>+{1}</>",
+   "params": [
+    "1",
+    "3"
+   ],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_HappyAndy"
+  },
+  {
+   "category": "小丑牌",
+   "id": 22,
+   "type": 51,
+   "type_name": "King",
+   "class": "lc_B_KingJoker",
+   "name": "背叛者",
+   "desc": "每弃掉1张人物传闻，这名知情者获得+5传闻",
+   "desc_raw": "每弃掉<H_Yellow_30_A>{0}</>张<hyperlink id=\"313\">人物传闻</>，这名<hyperlink id=\"309\">知情者</>获得<H_Blue_30_A>+{1}</>传闻",
+   "params": [
+    "1",
+    "5",
+    "0"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_King"
+  },
+  {
+   "category": "小丑牌",
+   "id": 23,
+   "type": 52,
+   "type_name": "DiscordGrow",
+   "class": "lc_B_DiscordGrowJoker",
+   "name": "苦修",
+   "desc": "回合结束时，若剩余弃牌次数大于等于3次，这名知情者获得x0.3可信度",
+   "desc_raw": "回合结束时，若剩余弃牌次数大于等于<H_Yellow_30_A>{0}</>次，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{1}</>可信度",
+   "params": [
+    "3",
+    "0.3",
+    "1"
+   ],
+   "quality": "至高",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_DiscordGrow"
+  },
+  {
+   "category": "小丑牌",
+   "id": 24,
+   "type": 24,
+   "type_name": "TheBanner",
+   "class": "lc_B_TheBannerJoker",
+   "name": "节俭",
+   "desc": "每有1次剩余弃牌次数，这名知情者获得+25传闻",
+   "desc_raw": "每有<H_Yellow_30_A>1</>次剩余弃牌次数，这名<hyperlink id=\"309\">知情者</>获得<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "25"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_TheBanner"
+  },
+  {
+   "category": "小丑牌",
+   "id": 25,
+   "type": 53,
+   "type_name": "DiscordMoney",
+   "class": "lc_B_DiscordMoneyJoker",
+   "name": "平民史观",
+   "desc": "若在一次弃牌中舍弃2张及以上的印记传闻，获得5则秘密线索",
+   "desc_raw": "若在一次弃牌中舍弃<H_Yellow_30_A>{0}</>张及以上的<EnhancementColor><hyperlink id=\"300\">印记传闻</></>，获得<H_Yellow_30_A>{1}</>则<H_Yellow_30_A><hyperlink id=\"312\">秘密线索</></>",
+   "params": [
+    "2",
+    "5"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_DiscordMoney"
+  },
+  {
+   "category": "小丑牌",
+   "id": 26,
+   "type": 27,
+   "type_name": "FailedStandUp",
+   "class": "lc_B_FailedStandUpJoker",
+   "name": "奇数至上",
+   "desc": "计分时，打出的奇数传闻（A、9、7、5、3）将额外触发1次",
+   "desc_raw": "计分时，打出的奇数传闻（A、9、7、5、3）将额外触发<H_Yellow_30_A>{0}</>次",
+   "params": [
+    "1"
+   ],
+   "quality": "罕见",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_FailedStandUp"
+  },
+  {
+   "category": "小丑牌",
+   "id": 27,
+   "type": 27,
+   "type_name": "FailedStandUp",
+   "class": "lc_B_FailedStandUpJoker",
+   "name": "偶数至上",
+   "desc": "计分时，打出的偶数传闻（10、8、6、4、2）将额外触发1次",
+   "desc_raw": "计分时，打出的偶数传闻（10、8、6、4、2）将额外触发<H_Yellow_30_A>{0}</>次",
+   "params": [
+    "1"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_FailedStandUp1"
+  },
+  {
+   "category": "小丑牌",
+   "id": 28,
+   "type": 28,
+   "type_name": "TheRunner",
+   "class": "lc_B_TheRunnerJoker",
+   "name": "节律之冠",
+   "desc": "若打出的传闻包含连环类型，这名知情者获得+15传闻",
+   "desc_raw": "若打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>连环</>类型，这名<hyperlink id=\"309\">知情者</>获得<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "15",
+    "8"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_TheRunner"
+  },
+  {
+   "category": "小丑牌",
+   "id": 29,
+   "type": 29,
+   "type_name": "Shortcut",
+   "class": "lc_B_ShortcutJoker",
+   "name": "跳跃",
+   "desc": "连环类型可以相隔一个点数组成",
+   "desc_raw": "<H_Yellow_30_A>连环</>类型可以相隔一个点数组成",
+   "params": [],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Shortcut"
+  },
+  {
+   "category": "小丑牌",
+   "id": 30,
+   "type": 30,
+   "type_name": "Order",
+   "class": "lc_B_OrderJoker",
+   "name": "顺与从",
+   "desc": "打出的传闻包含连环类型\nx3可信度",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>连环</>类型\n<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "3"
+   ],
+   "quality": "稀有",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Order"
+  },
+  {
+   "category": "小丑牌",
+   "id": 31,
+   "type": 31,
+   "type_name": "Vision",
+   "class": "lc_B_VisionJoker",
+   "name": "群像",
+   "desc": "所有传闻均视为人物传闻",
+   "desc_raw": "所有传闻均视为<H_Yellow_30_A><hyperlink id=\"313\">人物传闻</></>",
+   "params": [],
+   "quality": "稀有",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_Vision"
+  },
+  {
+   "category": "小丑牌",
+   "id": 32,
+   "type": 32,
+   "type_name": "HorrorFace",
+   "class": "lc_B_HorrorFaceJoker",
+   "name": "上流阶层",
+   "desc": "计分时，人物传闻\n+30传闻",
+   "desc_raw": "计分时，<H_Yellow_30_A><hyperlink id=\"313\">人物传闻</></>\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "30"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_HorrorFace"
+  },
+  {
+   "category": "小丑牌",
+   "id": 33,
+   "type": 54,
+   "type_name": "JQKMult",
+   "class": "lc_B_JQKMultJoker",
+   "name": "首秀",
+   "desc": "计分时，人物传闻\n+6可信度",
+   "desc_raw": "计分时，<H_Yellow_30_A><hyperlink id=\"313\">人物传闻</></>\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "6"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_JQKMult"
+  },
+  {
+   "category": "小丑牌",
+   "id": 34,
+   "type": 34,
+   "type_name": "ComedyAndTragedy",
+   "class": "lc_B_ComedyAndTragedyJoker",
+   "name": "安可",
+   "desc": "计分时，人物传闻将额外触发1次",
+   "desc_raw": "计分时，<H_Yellow_30_A><hyperlink id=\"313\">人物传闻</></>将额外触发<H_Yellow_30_A>{0}</>次",
+   "params": [
+    "1"
+   ],
+   "quality": "稀有",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_ComedyAndTragedy"
+  },
+  {
+   "category": "小丑牌",
+   "id": 35,
+   "type": 35,
+   "type_name": "Triboulet",
+   "class": "lc_B_TribouletJoker",
+   "name": "加冕",
+   "desc": "计分时，K与Q\nx2可信度",
+   "desc_raw": "计分时，<H_Yellow_30_A>K</>与<H_Yellow_30_A>Q</>\n<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "2"
+   ],
+   "quality": "至高",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Triboulet"
+  },
+  {
+   "category": "小丑牌",
+   "id": 36,
+   "type": 55,
+   "type_name": "DiscordMult",
+   "class": "lc_B_DiscordMultJoker",
+   "name": "穷途之冠",
+   "desc": "剩余弃牌次数大于等于2时\n+15可信度",
+   "desc_raw": "剩余弃牌次数大于等于<H_Yellow_30_A>{0}</>时\n<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "2",
+    "15"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_DiscordMult"
+  },
+  {
+   "category": "小丑牌",
+   "id": 37,
+   "type": 37,
+   "type_name": "StoneJoker",
+   "class": "lc_B_StoneJoker",
+   "name": "混沌之冠",
+   "desc": "牌组中每有1张混沌印记传闻\n+25传闻",
+   "desc_raw": "牌组中每有<H_Yellow_30_A>1</>张<H_Yellow_30_A><EnhancementColor><hyperlink id=\"308\">混沌印记</></></>传闻\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "25"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_StoneJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 38,
+   "type": 38,
+   "type_name": "Hologram",
+   "class": "lc_B_HologramJoker",
+   "name": "博爱",
+   "desc": "每向牌组中添加1张传闻，这名知情者获得x0.2可信度",
+   "desc_raw": "每向牌组中添加<H_Yellow_30_A>1</>张传闻，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "0.2",
+    "1"
+   ],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Hologram"
+  },
+  {
+   "category": "小丑牌",
+   "id": 39,
+   "type": 39,
+   "type_name": "MarbleJoker",
+   "class": "lc_B_MarbleJoker",
+   "name": "混沌召唤",
+   "desc": "回合开始时，增加1张混沌印记传闻到牌组中",
+   "desc_raw": "回合开始时，增加<H_Yellow_30_A>{0}</>张<H_Yellow_30_A><EnhancementColor><hyperlink id=\"308\">混沌印记</></></>传闻到牌组中",
+   "params": [
+    "1"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_MarbleJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 40,
+   "type": 40,
+   "type_name": "AbstractJoker",
+   "class": "lc_B_AbstractJoker",
+   "name": "同谋",
+   "desc": "每有1名知情者，这名知情者获得+3可信度",
+   "desc_raw": "每有<H_Yellow_30_A>1</>名<hyperlink id=\"309\">知情者</>，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "3",
+    "0"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_AbstractJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 41,
+   "type": 41,
+   "type_name": "SpaceJoker",
+   "class": "lc_B_SpaceJoker",
+   "name": "幸运之冠",
+   "desc": "有25%概率提升打出的传闻类型等级",
+   "desc_raw": "有<H_Yellow_30_A>{0}%</>概率提升打出的传闻类型等级",
+   "params": [
+    "25"
+   ],
+   "quality": "罕见",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_SpaceJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 42,
+   "type": 42,
+   "type_name": "Acrobat",
+   "class": "lc_B_AcrobatJoker",
+   "name": "最后一战",
+   "desc": "每回合的最后一次出牌\nx3可信度",
+   "desc_raw": "每回合的最后一次出牌\n<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "3"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_Acrobat"
+  },
+  {
+   "category": "小丑牌",
+   "id": 43,
+   "type": 43,
+   "type_name": "Satellite",
+   "class": "lc_B_SatelliteJoker",
+   "name": "职业酒客",
+   "desc": "本局每饮用过1瓶拉格汽水，回合结束时获得1则秘密线索",
+   "desc_raw": "本局每饮用过<H_Yellow_30_A>1</>瓶<PlanetColor><hyperlink id=\"311\">拉格汽水</></>，回合结束时获得<H_Yellow_30_A>{0}</>则<hyperlink id=\"312\">秘密线索</>",
+   "params": [
+    "1",
+    "0"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_Satellite"
+  },
+  {
+   "category": "小丑牌",
+   "id": 44,
+   "type": 44,
+   "type_name": "SteelJoker",
+   "class": "lc_B_SteelJoker",
+   "name": "蛰伏者",
+   "desc": "牌组中每有2张印记传闻\nx0.15可信度",
+   "desc_raw": "牌组中每有<H_Yellow_30_A>{0}</>张<H_Yellow_30_A><EnhancementColor><hyperlink id=\"300\">印记传闻</></></>\n<H_Red_30_A>x{1}</>可信度",
+   "params": [
+    "2",
+    "0.15",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_SteelJoker"
+  },
+  {
+   "category": "小丑牌",
+   "id": 45,
+   "type": 45,
+   "type_name": "EvenSteven",
+   "class": "lc_B_EvenStevenJoker",
+   "name": "偶合之冠",
+   "desc": "偶数传闻（10、8、6、4、2）计分时\n+4可信度",
+   "desc_raw": "偶数传闻（10、8、6、4、2）计分时\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "4"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_EvenSteven"
+  },
+  {
+   "category": "小丑牌",
+   "id": 46,
+   "type": 46,
+   "type_name": "OddTodd",
+   "class": "lc_B_OddToddJoker",
+   "name": "奇巧之冠",
+   "desc": "奇数传闻（A、9、7、5、3）计分时\n+31传闻",
+   "desc_raw": "奇数传闻（A、9、7、5、3）计分时\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "31"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_OddTodd"
+  },
+  {
+   "category": "小丑牌",
+   "id": 47,
+   "type": 47,
+   "type_name": "Vampire",
+   "class": "lc_B_VampireJoker",
+   "name": "吞噬之冠",
+   "desc": "计分时，每打出1张印记传闻，移除该传闻的印记效果\n这名知情者获得x0.1可信度",
+   "desc_raw": "计分时，每打出<H_Yellow_30_A>{0}</>张<H_Yellow_30_A><EnhancementColor><hyperlink id=\"300\">印记传闻</></></>，移除该传闻的印记效果\n这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{1}</>可信度",
+   "params": [
+    "1",
+    "0.1",
+    "1"
+   ],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Vampire"
+  },
+  {
+   "category": "小丑牌",
+   "id": 48,
+   "type": 48,
+   "type_name": "Juggler",
+   "class": "lc_B_JugglerJoker",
+   "name": "特权",
+   "desc": "手牌上限+1",
+   "desc_raw": "<hyperlink id=\"315\">手牌</>上限<H_Yellow_30_A>+{0}</>",
+   "params": [
+    "1"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_Juggler"
+  },
+  {
+   "category": "小丑牌",
+   "id": 49,
+   "type": 49,
+   "type_name": "Drunkard",
+   "class": "lc_B_DrunkardJoker",
+   "name": "挑剔",
+   "desc": "弃牌次数+1",
+   "desc_raw": "弃牌次数<H_Yellow_30_A>+{0}</>",
+   "params": [
+    "1"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_Drunkard"
+  },
+  {
+   "category": "小丑牌",
+   "id": 50,
+   "type": 56,
+   "type_name": "Doctor1",
+   "class": "lc_B_Doctor1Joker",
+   "name": "衔尾之冠",
+   "desc": "本回合内，每累计打出2张印记传闻\n 剩余弃牌次数+1",
+   "desc_raw": "本回合内，每累计打出<H_Yellow_30_A>{0}</>张<H_Yellow_30_A><EnhancementColor><hyperlink id=\"300\">印记传闻</></></>\n 剩余弃牌次数<H_Yellow_30_A>+{1}</>",
+   "params": [
+    "2",
+    "1"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_Doctor1"
+  },
+  {
+   "category": "小丑牌",
+   "id": 51,
+   "type": 61,
+   "type_name": "HandAllLevelMult",
+   "class": "lc_B_HandAllLevelMultJoker",
+   "name": "公信之冠",
+   "desc": "将当前传闻类型等级总和x2增加至可信度",
+   "desc_raw": "将当前传闻类型等级总和<H_Yellow_30_A>x{0}</>增加至可信度",
+   "params": [
+    "2"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_HandAllLevelMult"
+  },
+  {
+   "category": "小丑牌",
+   "id": 52,
+   "type": 62,
+   "type_name": "HandLevelUp",
+   "class": "lc_B_HandLevelUpJoker",
+   "name": "偏爱之冠",
+   "desc": "每打出4次双发类型传闻，提升1次双发类型等级",
+   "desc_raw": "每打出<H_Yellow_30_A>{0}</>次<H_Yellow_30_A>双发</>类型传闻，提升<H_Yellow_30_A>1</>次双发类型等级",
+   "params": [
+    "4",
+    "10",
+    "10"
+   ],
+   "quality": "罕见",
+   "buy": 7,
+   "sell": 3,
+   "buy_all": [
+    7,
+    9,
+    10,
+    12,
+    12
+   ],
+   "sell_all": [
+    3,
+    4,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_HandLevelUp"
+  },
+  {
+   "category": "小丑牌",
+   "id": 53,
+   "type": 63,
+   "type_name": "SameHand",
+   "class": "lc_B_SameHandJoker",
+   "name": "初衷之冠",
+   "desc": "若连续打出散证类型传闻，获得7则秘密线索",
+   "desc_raw": "若连续打出<H_Yellow_30_A>散证</>类型传闻，获得<H_Yellow_30_A>{0}</>则<H_Yellow_30_A><hyperlink id=\"312\">秘密线索</></>",
+   "params": [
+    "7"
+   ],
+   "quality": "罕见",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_SameHand"
+  },
+  {
+   "category": "小丑牌",
+   "id": 54,
+   "type": 65,
+   "type_name": "HandGrow",
+   "class": "lc_B_HandGrowJoker",
+   "name": "双射之冠",
+   "desc": "打出的传闻包含成对类型，这名知情者获得+8可信度",
+   "desc_raw": "打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>成对</>类型，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "8",
+    "0"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_HandGrow"
+  },
+  {
+   "category": "小丑牌",
+   "id": 55,
+   "type": 66,
+   "type_name": "OneTurnKill",
+   "class": "lc_B_OneTurnKillJoker",
+   "name": "两面派",
+   "desc": "若1次出牌即获得胜利，这名知情者获得x0.1可信度\n否则，获得3则秘密线索",
+   "desc_raw": "若<H_Yellow_30_A>{0}</>次出牌即获得胜利，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{1}</>可信度\n否则，获得<H_Yellow_30_A>{2}</>则<H_Yellow_30_A><hyperlink id=\"312\">秘密线索</></>",
+   "params": [
+    "1",
+    "0.1",
+    "3",
+    "1"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_OneTurnKill"
+  },
+  {
+   "category": "小丑牌",
+   "id": 56,
+   "type": 68,
+   "type_name": "Poor2",
+   "class": "lc_B_Poor2Joker",
+   "name": "孤行之冠",
+   "desc": "每打出1张未被计分的传闻，这名知情者获得+4可信度",
+   "desc_raw": "每打出<H_Yellow_30_A>{0}</>张未被计分的传闻，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "1",
+    "4",
+    "5"
+   ],
+   "quality": "稀有",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Poor1"
+  },
+  {
+   "category": "小丑牌",
+   "id": 57,
+   "type": 69,
+   "type_name": "Magic",
+   "class": "lc_B_MagicJoker",
+   "name": "独角之冠",
+   "desc": "若打出散证类型，为计分传闻添加随机印记效果\n（不覆盖当前已存在印记）",
+   "desc_raw": "若打出<H_Yellow_30_A>散证</>类型，为计分传闻添加<H_Yellow_30_A>随机印记</>效果\n（不覆盖当前已存在印记）",
+   "params": [
+    "12",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "quality": "稀有",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_Magic"
+  },
+  {
+   "category": "小丑牌",
+   "id": 58,
+   "type": 71,
+   "type_name": "RefreshStronger2",
+   "class": "lc_B_RefreshStronger2Joker",
+   "name": "好事之徒",
+   "desc": "每在桌边服务中更换一次商品，这名知情者获得\n+20传闻\nx0.1可信度",
+   "desc_raw": "每在桌边服务中更换一次商品，这名<hyperlink id=\"309\">知情者</>获得\n<H_Blue_30_A>+{0}</>传闻\n<H_Red_30_A>x{1}</>可信度",
+   "params": [
+    "20",
+    "0.1",
+    "20",
+    "1"
+   ],
+   "quality": "至高",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_RefreshStronger2"
+  },
+  {
+   "category": "小丑牌",
+   "id": 59,
+   "type": 72,
+   "type_name": "HandLevelChips",
+   "class": "lc_B_HandLevelChipsJoker",
+   "name": "高等教育",
+   "desc": "打出的传闻类型每有1级，这名知情者\n+15传闻",
+   "desc_raw": "打出的传闻类型每有<H_Yellow_30_A>1</>级，这名<hyperlink id=\"309\">知情者</>\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "15",
+    "0"
+   ],
+   "quality": "罕见",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_HandLevelChips"
+  },
+  {
+   "category": "小丑牌",
+   "id": 60,
+   "type": 73,
+   "type_name": "UniqueRanks",
+   "class": "lc_B_UniqueRanksJoker",
+   "name": "互斥集",
+   "desc": "若打出的可计分传闻不少于2张且点数各不相同时\n+60传闻",
+   "desc_raw": "若打出的可计分传闻不少于2张且点数各不相同时\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "60"
+   ],
+   "quality": "普通",
+   "buy": 3,
+   "sell": 1,
+   "buy_all": [
+    3,
+    5,
+    6,
+    8,
+    8
+   ],
+   "sell_all": [
+    1,
+    2,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_UniqueRanks"
+  },
+  {
+   "category": "小丑牌",
+   "id": 61,
+   "type": 74,
+   "type_name": "SuitStraight",
+   "class": "lc_B_SuitStraightJoker",
+   "name": "笼络",
+   "desc": "若打出的传闻包含连环类型且有3张相同族色的传闻时，这名知情者获得+50传闻",
+   "desc_raw": "若打出的传闻<hyperlink id=\"314\">包含</><H_Yellow_30_A>连环</>类型且有<H_Yellow_30_A>{0}</>张相同族色的传闻时，这名<hyperlink id=\"309\">知情者</>获得<H_Blue_30_A>+{1}</>传闻",
+   "params": [
+    "3",
+    "50"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_SuitStraight"
+  },
+  {
+   "category": "小丑牌",
+   "id": 62,
+   "type": 75,
+   "type_name": "FullHand",
+   "class": "lc_B_FullHandJoker",
+   "name": "饱和集",
+   "desc": "若打出的5张传闻均参与计分获得\n+4可信度",
+   "desc_raw": "若打出的<H_Yellow_30_A>{0}</>张传闻均参与计分获得\n<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "5",
+    "4"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_FullHand"
+  },
+  {
+   "category": "小丑牌",
+   "id": 63,
+   "type": 76,
+   "type_name": "TwoCrads",
+   "class": "lc_B_TwoCradsJoker",
+   "name": "二进之冠",
+   "desc": "若打出的传闻只有2张参与计分\n+15可信度",
+   "desc_raw": "若打出的传闻只有<H_Yellow_30_A>{0}</>张参与计分\n<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "2",
+    "15"
+   ],
+   "quality": "普通",
+   "buy": 4,
+   "sell": 2,
+   "buy_all": [
+    4,
+    6,
+    7,
+    9,
+    9
+   ],
+   "sell_all": [
+    2,
+    3,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_TwoCrads"
+  },
+  {
+   "category": "小丑牌",
+   "id": 64,
+   "type": 77,
+   "type_name": "SpareCards",
+   "class": "lc_B_SpareCardsJoker",
+   "name": "弃子之冠",
+   "desc": "计分时，每有1张不计分的传闻\n+20传闻",
+   "desc_raw": "计分时，每有<H_Yellow_30_A>1</>张不计分的传闻\n<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "20"
+   ],
+   "quality": "普通",
+   "buy": 3,
+   "sell": 1,
+   "buy_all": [
+    3,
+    5,
+    6,
+    8,
+    8
+   ],
+   "sell_all": [
+    1,
+    2,
+    3,
+    4,
+    4
+   ],
+   "icon": "T_JokerCards_SpareCards"
+  },
+  {
+   "category": "小丑牌",
+   "id": 65,
+   "type": 78,
+   "type_name": "CardDestruction",
+   "class": "lc_B_CardDestructionJoker",
+   "name": "强盗",
+   "desc": "每摧毁一张传闻，该知情者获得+20传闻",
+   "desc_raw": "每摧毁一张传闻，该<hyperlink id=\"309\">知情者</>获得<H_Blue_30_A>+{0}</>传闻",
+   "params": [
+    "20"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_CardDestruction"
+  },
+  {
+   "category": "小丑牌",
+   "id": 66,
+   "type": 79,
+   "type_name": "FaceDestruction",
+   "class": "lc_B_FaceDestructionJoker",
+   "name": "奸细",
+   "desc": "每摧毁一张人物传闻，该知情者获得x0.3可信度",
+   "desc_raw": "每摧毁一张<hyperlink id=\"313\">人物传闻</>，该<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "0.3"
+   ],
+   "quality": "至高",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_FaceDestruction"
+  },
+  {
+   "category": "小丑牌",
+   "id": 67,
+   "type": 80,
+   "type_name": "ThinDeck",
+   "class": "lc_B_ThinDeckJoker",
+   "name": "刺客",
+   "desc": "当前牌组每比完整牌组少1张\n+10可信度",
+   "desc_raw": "当前牌组每比完整牌组少<H_Yellow_30_A>1</>张\n<H_Red_30_A>+{0}</>可信度",
+   "params": [
+    "10"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_ThinDeck"
+  },
+  {
+   "category": "小丑牌",
+   "id": 68,
+   "type": 81,
+   "type_name": "LuckyTrigger",
+   "class": "lc_B_LuckyTriggerJoker",
+   "name": "投机者",
+   "desc": "每成功触发1次契机印记，这名知情者获得x0.2可信度",
+   "desc_raw": "每成功触发<H_Yellow_30_A>1</>次<EnhancementColor><hyperlink id=\"307\">契机印记</></>，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "0.2"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_LuckyTrigger"
+  },
+  {
+   "category": "小丑牌",
+   "id": 69,
+   "type": 82,
+   "type_name": "MarkVariety",
+   "class": "lc_B_MarkVarietyJoker",
+   "name": "全成就者",
+   "desc": "初始完整牌组中每有一种不同的印记传闻类型，这名知情者获得x0.3可信度",
+   "desc_raw": "初始完整牌组中每有一种不同的<H_Yellow_30_A><EnhancementColor><hyperlink id=\"300\">印记传闻</></></>类型，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>x{0}</>可信度",
+   "params": [
+    "0.3"
+   ],
+   "quality": "稀有",
+   "buy": 8,
+   "sell": 4,
+   "buy_all": [
+    8,
+    10,
+    11,
+    13,
+    13
+   ],
+   "sell_all": [
+    4,
+    5,
+    5,
+    6,
+    6
+   ],
+   "icon": "T_JokerCards_MarkVariety"
+  },
+  {
+   "category": "小丑牌",
+   "id": 70,
+   "type": 83,
+   "type_name": "LagreHand",
+   "class": "lc_B_LagreHandJoker",
+   "name": "守财奴",
+   "desc": "手牌上限+2，每回合出牌次数-1",
+   "desc_raw": "<hyperlink id=\"315\">手牌</>上限<H_Yellow_30_A>+{0}</>，每回合出牌次数<H_Yellow_30_A>-{1}</>",
+   "params": [
+    "2",
+    "1"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_LagreHand"
+  },
+  {
+   "category": "小丑牌",
+   "id": 71,
+   "type": 84,
+   "type_name": "SparePair",
+   "class": "lc_B_SparePairJoker",
+   "name": "稳定结构",
+   "desc": "计分时，若恰好仅有2张传闻不参与计分，这名知情者获得+10可信度",
+   "desc_raw": "计分时，若恰好仅有<H_Yellow_30_A>{0}</>张传闻不参与计分，这名<hyperlink id=\"309\">知情者</>获得<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "2",
+    "10"
+   ],
+   "quality": "罕见",
+   "buy": 6,
+   "sell": 3,
+   "buy_all": [
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "sell_all": [
+    3,
+    4,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_SparePair"
+  },
+  {
+   "category": "小丑牌",
+   "id": 72,
+   "type": 85,
+   "type_name": "PlainCards",
+   "class": "lc_B_PlainCardsJoker",
+   "name": "储君之冠",
+   "desc": "计分时，每有1张未强化的传闻\n+3传闻\n+2可信度",
+   "desc_raw": "计分时，每有<H_Yellow_30_A>1</>张未强化的传闻\n<H_Blue_30_A>+{0}</>传闻\n<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "3",
+    "2"
+   ],
+   "quality": "普通",
+   "buy": 5,
+   "sell": 2,
+   "buy_all": [
+    5,
+    7,
+    8,
+    10,
+    10
+   ],
+   "sell_all": [
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "icon": "T_JokerCards_PlainCards"
+  }
+ ],
+ "tarots": [
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 1,
+   "type": 1,
+   "name": "赋权",
+   "desc": "为2张选定传闻添加重啸印记\n（重啸印记：+4可信度）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>重啸印记</>\n（重啸印记：<H_Red_30_A>+4</>可信度）",
+   "params": [
+    "2"
+   ],
+   "use_count": 2,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheEmpress"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 2,
+   "type": 2,
+   "name": "升格",
+   "desc": "为2张选定传闻添加劫夺印记\n（劫夺印记：+30传闻）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>劫夺印记</>\n（劫夺印记：<H_Blue_30_A>+30</>传闻）",
+   "params": [
+    "2"
+   ],
+   "use_count": 2,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheHierophant"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 3,
+   "type": 3,
+   "name": "炼金",
+   "desc": "为1张选定传闻添加形变印记\n（形变印记：可被视作任意花色）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>形变印记</>\n（形变印记：可被视作任意花色）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheLovers"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 4,
+   "type": 4,
+   "name": "溢流",
+   "desc": "秘密线索数量加倍，最高0",
+   "desc_raw": "<H_Yellow_30_A>秘密线索</>数量加倍，最高<H_Yellow_30_A>{0}</>",
+   "params": [
+    "0"
+   ],
+   "use_count": null,
+   "param": null,
+   "quality": "稀有",
+   "buy": 4,
+   "sell": 3,
+   "icon": "T_TarotCards_TheHermit"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 5,
+   "type": 5,
+   "name": "结晶",
+   "desc": "将最多3张选定传闻转换为雪花花色",
+   "desc_raw": "将最多<H_Yellow_30_A>{0}</>张选定传闻转换为<Snow>雪花</>花色",
+   "params": [
+    "3"
+   ],
+   "use_count": 3,
+   "param": null,
+   "quality": "稀有",
+   "buy": 2,
+   "sell": 1,
+   "icon": "T_TarotCards_TheStar"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 6,
+   "type": 6,
+   "name": "振翅",
+   "desc": "将最多3张选定传闻转换为羽毛花色",
+   "desc_raw": "将最多<H_Yellow_30_A>{0}</>张选定传闻转换为<Wind>羽毛</>花色",
+   "params": [
+    "3"
+   ],
+   "use_count": 3,
+   "param": null,
+   "quality": "稀有",
+   "buy": 2,
+   "sell": 1,
+   "icon": "T_TarotCards_TheMoon"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 7,
+   "type": 7,
+   "name": "生息",
+   "desc": "将最多3张选定传闻转换为蔷薇花色",
+   "desc_raw": "将最多<H_Yellow_30_A>{0}</>张选定传闻转换为<Flower>蔷薇</>花色",
+   "params": [
+    "3"
+   ],
+   "use_count": 3,
+   "param": null,
+   "quality": "稀有",
+   "buy": 2,
+   "sell": 1,
+   "icon": "T_TarotCards_TheSun"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 8,
+   "type": 8,
+   "name": "趋光",
+   "desc": "将最多3张选定传闻转换为月牙花色",
+   "desc_raw": "将最多<H_Yellow_30_A>{0}</>张选定传闻转换为<Moon>月牙</>花色",
+   "params": [
+    "3"
+   ],
+   "use_count": 3,
+   "param": null,
+   "quality": "稀有",
+   "buy": 2,
+   "sell": 1,
+   "icon": "T_TarotCards_TheWorld"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 9,
+   "type": 9,
+   "name": "嬗变",
+   "desc": "为1张选定传闻添加混沌印记\n（混沌印记：+50传闻，无点数无花色）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>混沌印记</>\n（混沌印记：<H_Blue_30_A>+50</>传闻，无点数无花色）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheTower"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 10,
+   "type": 10,
+   "name": "熄迹",
+   "desc": "为1张选定传闻添加蛰伏印记\n（蛰伏印记：此传闻留在手牌中时，x1.5可信度）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>蛰伏印记</>\n（蛰伏印记：此传闻留在手牌中时，<H_Red_30_A>x1.5</>可信度）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheChariot"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 11,
+   "type": 11,
+   "name": "献礼",
+   "desc": "为1张选定传闻添加献身印记\n（献身印记：x2可信度，此传闻被打出时有25%概率被摧毁）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>献身印记</>\n（献身印记：<H_Red_30_A>x2</>可信度，此传闻被打出时有<H_Yellow_30_A>25%</>概率被摧毁）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheJustice"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 12,
+   "type": 12,
+   "name": "枷锁",
+   "desc": "为1张选定传闻添加挟持印记\n（挟持印记：回合结束时，此传闻还在手牌之中，获得3则秘密线索）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>挟持印记</>\n（挟持印记：回合结束时，此传闻还在手牌之中，获得<H_Yellow_30_A>3</>则秘密线索）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_Devil"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 13,
+   "type": 14,
+   "name": "威慑",
+   "desc": "为1张选定传闻添加恐惧效果\n（恐惧：+50传闻）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<Colorful>恐惧</>效果\n（恐惧：<H_Blue_30_A>+50</>传闻）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": 2,
+   "quality": "稀有",
+   "buy": 5,
+   "sell": 2,
+   "icon": "T_TarotCards_TheFoil"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 14,
+   "type": 15,
+   "name": "矫饰",
+   "desc": "为1张选定传闻添加狡猾效果\n（狡猾：+10可信度）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<Colorful>狡猾</>效果\n（狡猾：<H_Red_30_A>+10</>可信度）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": 3,
+   "quality": "稀有",
+   "buy": 6,
+   "sell": 3,
+   "icon": "T_TarotCards_TheHolographic"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 15,
+   "type": 16,
+   "name": "取悦",
+   "desc": "为1张选定传闻添加愉悦效果\n（愉悦：x1.5可信度）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<Colorful>愉悦</>效果\n（愉悦：<H_Red_30_A>x1.5</>可信度）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": 4,
+   "quality": "稀有",
+   "buy": 7,
+   "sell": 3,
+   "icon": "T_TarotCards_ThePolychrome"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 16,
+   "type": 17,
+   "name": "裂变",
+   "desc": "复制1张选定传闻",
+   "desc_raw": "复制<H_Yellow_30_A>{0}</>张选定传闻",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": null,
+   "quality": "稀有",
+   "buy": 5,
+   "sell": 2,
+   "icon": "T_TarotCards_TheCopy"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 17,
+   "type": 13,
+   "name": "机遇",
+   "desc": "为1张选定传闻添加契机印记\n（契机印记：20%概率+20可信度；7%概率获得20则秘密线索）",
+   "desc_raw": "为<H_Yellow_30_A>{0}</>张选定传闻添加<H_Yellow_30_A>契机印记</>\n（契机印记：<H_Yellow_30_A>20%</>概率<H_Red_30_A>+20</>可信度；<H_Yellow_30_A>7%</>概率获得<H_Yellow_30_A>20</>则秘密线索）",
+   "params": [
+    "1"
+   ],
+   "use_count": 1,
+   "param": 7,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheMagic"
+  },
+  {
+   "category": "塔罗牌(火漆印)",
+   "id": 18,
+   "type": 19,
+   "name": "衰变",
+   "desc": "摧毁最多2张选定传闻",
+   "desc_raw": "摧毁最多<H_Yellow_30_A>{0}</>张选定传闻",
+   "params": [
+    "2"
+   ],
+   "use_count": 2,
+   "param": null,
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_TarotCards_TheDestruct"
+  }
+ ],
+ "planets": [
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 1,
+   "type": 1,
+   "name": "琥珀拉格",
+   "desc": "提升成对等级，+15传闻+2可信度",
+   "desc_raw": "提升<H_Yellow_30_A>成对</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "15",
+    "2"
+   ],
+   "target_hand": "成对",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Mercury"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 2,
+   "type": 2,
+   "name": "三花拉格",
+   "desc": "提升三方等级，+20传闻+2可信度",
+   "desc_raw": "提升<H_Yellow_30_A>三方</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "20",
+    "2"
+   ],
+   "target_hand": "三方",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Venus"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 3,
+   "type": 3,
+   "name": "烟熏拉格",
+   "desc": "提升三二互证等级，+25传闻+3可信度",
+   "desc_raw": "提升<H_Yellow_30_A>三二互证</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "25",
+    "3"
+   ],
+   "target_hand": "三二互证",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Earth"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 4,
+   "type": 4,
+   "name": "四彩拉格",
+   "desc": "提升四家族等级，+40传闻+4可信度",
+   "desc_raw": "提升<H_Yellow_30_A>四家族</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "40",
+    "4"
+   ],
+   "target_hand": "四家族",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Mars"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 5,
+   "type": 5,
+   "name": "同心拉格",
+   "desc": "提升同族等级，+15传闻+3可信度",
+   "desc_raw": "提升<H_Yellow_30_A>同族</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "15",
+    "3"
+   ],
+   "target_hand": "同族",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Jupiter"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 6,
+   "type": 6,
+   "name": "五月拉格",
+   "desc": "提升连环等级，+30传闻+3可信度",
+   "desc_raw": "提升<H_Yellow_30_A>连环</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "30",
+    "3"
+   ],
+   "target_hand": "连环",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Saturn"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 7,
+   "type": 7,
+   "name": "双料拉格",
+   "desc": "提升双发等级，+20传闻+2可信度",
+   "desc_raw": "提升<H_Yellow_30_A>双发</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "20",
+    "2"
+   ],
+   "target_hand": "双发",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Uranus"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 8,
+   "type": 8,
+   "name": "完美拉格",
+   "desc": "提升族中秘闻等级，+40传闻+5可信度",
+   "desc_raw": "提升<H_Yellow_30_A>族中秘闻</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "40",
+    "5"
+   ],
+   "target_hand": "族中秘闻",
+   "quality": "至高",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Neptune"
+  },
+  {
+   "category": "行星牌(拉格汽水)",
+   "id": 9,
+   "type": 9,
+   "name": "孤独拉格",
+   "desc": "提升散证等级，+10传闻+2可信度",
+   "desc_raw": "提升<H_Yellow_30_A>散证</>等级，<H_Blue_30_A>+{0}</>传闻<H_Red_30_A>+{1}</>可信度",
+   "params": [
+    "10",
+    "2"
+   ],
+   "target_hand": "散证",
+   "quality": "稀有",
+   "buy": 3,
+   "sell": 1,
+   "icon": "T_PlanetCards_Pluto"
+  }
+ ],
+ "poker_buffs": [
+  {
+   "category": "牌面强化",
+   "id": 1,
+   "type": 2,
+   "name": "劫夺",
+   "desc": "劫夺：+30传闻",
+   "desc_raw": "<Lucky>劫夺</>：<H_Blue_30_A>+{0}</>传闻",
+   "desc_alt": null,
+   "params": [
+    "30"
+   ],
+   "icon": "T_Buff_BonusCard"
+  },
+  {
+   "category": "牌面强化",
+   "id": 2,
+   "type": 1,
+   "name": "重啸",
+   "desc": "重啸：+4可信度",
+   "desc_raw": "<Lucky>重啸</>：<H_Red_30_A>+{0}</>可信度",
+   "desc_alt": null,
+   "params": [
+    "4"
+   ],
+   "icon": "T_Buff_MultCard"
+  },
+  {
+   "category": "牌面强化",
+   "id": 3,
+   "type": 3,
+   "name": "形变",
+   "desc": "形变：可被视作任意花色",
+   "desc_raw": "<Lucky>形变</>：可被视作任意花色",
+   "desc_alt": null,
+   "params": [],
+   "icon": "T_Buff_WildCard"
+  },
+  {
+   "category": "牌面强化",
+   "id": 4,
+   "type": 4,
+   "name": "献身",
+   "desc": "献身：x2可信度；此传闻被打出时，有25%概率被摧毁",
+   "desc_raw": "<Lucky>献身</>：<H_Red_30_A>x{0}</>可信度；此传闻被打出时，有<H_Yellow_30_A>{1}%</>概率被摧毁",
+   "desc_alt": null,
+   "params": [
+    "2",
+    "25"
+   ],
+   "icon": "T_Buff_GlassCard"
+  },
+  {
+   "category": "牌面强化",
+   "id": 5,
+   "type": 5,
+   "name": "蛰伏",
+   "desc": "蛰伏：此传闻留在手牌中x1.5可信度",
+   "desc_raw": "<Lucky>蛰伏</>：此传闻留在手牌中<H_Red_30_A>x{0}</>可信度",
+   "desc_alt": null,
+   "params": [
+    "1.5"
+   ],
+   "icon": "T_Buff_SteelCard"
+  },
+  {
+   "category": "牌面强化",
+   "id": 6,
+   "type": 6,
+   "name": "挟持",
+   "desc": "挟持：回合结束时，此传闻还在手牌之中获得3则秘密线索",
+   "desc_raw": "<Lucky>挟持</>：回合结束时，此传闻还在手牌之中获得<H_Yellow_30_A>{0}</>则秘密线索",
+   "desc_alt": null,
+   "params": [
+    "3"
+   ],
+   "icon": "T_Buff_GoldCard"
+  },
+  {
+   "category": "牌面强化",
+   "id": 7,
+   "type": 7,
+   "name": "契机",
+   "desc": "契机：20%概率+20可信度,7%概率获得20则秘密线索",
+   "desc_raw": "<Lucky>契机</>：<H_Yellow_30_A>{0}%</>概率<H_Red_30_A>+{1}</>可信度,<H_Yellow_30_A>{2}%</>概率获得<H_Yellow_30_A>{3}</>则秘密线索",
+   "desc_alt": null,
+   "params": [
+    "20",
+    "20",
+    "7",
+    "20"
+   ],
+   "icon": "T_Buff_LuckyCard"
+  },
+  {
+   "category": "牌面强化",
+   "id": 8,
+   "type": 8,
+   "name": "混沌",
+   "desc": "混沌：无点数无花色+50传闻",
+   "desc_raw": "<Lucky>混沌</>：无点数无花色<H_Blue_30_A>+{0}</>传闻",
+   "desc_alt": null,
+   "params": [
+    "50"
+   ],
+   "icon": null,
+   "material": "/Game/UI/VX/Icon/BalatroSpecial/Material/SilverLiquid/MI_UI_Balatro_SilverLiquid_V_01"
+  }
+ ],
+ "editions": [
+  {
+   "key": "FoilPath",
+   "label": "闪箔",
+   "text_id": 1695000011,
+   "desc": "恐惧",
+   "desc2": "恐惧：传闻+{0}"
+  },
+  {
+   "key": "HolographicPath",
+   "label": "全息",
+   "text_id": 1695000021,
+   "desc": "狡猾",
+   "desc2": "狡猾：可信度+{0}"
+  },
+  {
+   "key": "PolychromePath",
+   "label": "多彩",
+   "text_id": 1695000031,
+   "desc": "愉悦",
+   "desc2": "愉悦：可信度x{0}"
+  },
+  {
+   "key": "NegativePath",
+   "label": "负片",
+   "text_id": 1695000041,
+   "desc": "狂热",
+   "desc2": "狂热：知情者上限+{0}"
+  },
+  {
+   "key": "EternalPath",
+   "label": "永恒",
+   "text_id": 1696000011,
+   "desc": "宿命",
+   "desc2": "宿命：无法卖出或摧毁"
+  }
+ ]
+}

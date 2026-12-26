@@ -1,0 +1,139 @@
+{
+ "说明": "《白银之城》SilverPalace 解包数据清单与统计；坐标单位为厘米，世界变换 t=[x,y,z,qx,qy,qz,qw,sx,sy,sz]",
+ "数据集": [
+  {
+   "文件": "01_静态网格_包围盒与简单碰撞.jsonl.gz",
+   "记录": {
+    "总行数": 4354,
+    "成功": 4311,
+    "含简单碰撞": 3610,
+    "无简单碰撞或失败": 744
+   }
+  },
+  {
+   "文件": "02_关卡摆放_SP_OW_Main持久.jsonl.gz",
+   "记录": {
+    "ism": 1019,
+    "instances": 2284,
+    "li": 33,
+    "smc": 1837
+   }
+  },
+  {
+   "文件": "03_关卡摆放_主城SP_OW_P单元.jsonl.gz",
+   "记录": {
+    "ism": 462,
+    "instances": 2923,
+    "smc": 10438,
+    "fginfo": 253,
+    "li": 1
+   }
+  },
+  {
+   "文件": "04_关卡摆放_SP_OW_Main单元.jsonl.gz",
+   "记录": {
+    "fginfo": 7254,
+    "dmc": 134,
+    "smc": 10901,
+    "ism": 417,
+    "instances": 1918,
+    "pkgerr": 23,
+    "li": 1
+   }
+  },
+  {
+   "文件": "05_关卡摆放_独立副本.jsonl.gz",
+   "记录": {
+    "smc": 103607,
+    "dmc": 550,
+    "ism": 14117,
+    "instances": 70285,
+    "li": 34
+   }
+  },
+  {
+   "文件": "06_FastGeo_主城SP_OW_P单元.jsonl.gz",
+   "记录": {
+    "fgism": 5640,
+    "instances": 73022
+   },
+   "涉及单元或关卡数": 204,
+   "碰撞配置分布": {
+    "LevelBuilding": 3514,
+    "LevelBuildingWithIK": 975,
+    "LevelLargeDecoration": 648,
+    "BlockAll": 317,
+    "LevelVegetation": 87,
+    "NoCollision": 50,
+    "LevelSmallDecoration": 25,
+    "Custom": 24
+   },
+   "碰撞启用分布": {
+    "QueryAndPhysics": 5503,
+    "QueryOnly": 87,
+    "NoCollision": 50
+   },
+   "唯一网格数": 166,
+   "无网格名记录数": 261,
+   "世界包围盒范围": {
+    "最小": [
+     -101275.8,
+     -126062.8,
+     0.0
+    ],
+    "最大": [
+     36828.8,
+     111245.8,
+     5439.6
+    ]
+   }
+  },
+  {
+   "文件": "07_FastGeo_SP_OW_Main单元.jsonl.gz",
+   "记录": {
+    "fgsmc": 130595,
+    "fgism": 149598,
+    "instances": 1636838,
+    "fgerr": 23
+   },
+   "涉及单元或关卡数": 7244,
+   "碰撞配置分布": {
+    "LevelBuilding": 136226,
+    "NoCollision": 43892,
+    "LevelLargeDecoration": 40679,
+    "LevelVegetation": 27043,
+    "BlockAll": 18460,
+    "InteriorNoClimbable": 5862,
+    "BlockAllDynamic": 3792,
+    "Custom": 1740,
+    "LevelTree": 1308,
+    "BlockVehicle": 943,
+    "AirWall": 167,
+    "LevelSmallDecoration": 69,
+    "Pawn": 6,
+    "Spectator": 4,
+    "Liquid": 1,
+    "PhysicsActor": 1
+   },
+   "碰撞启用分布": {
+    "QueryAndPhysics": 204143,
+    "NoCollision": 49006,
+    "QueryOnly": 27044
+   },
+   "唯一网格数": 21258,
+   "无网格名记录数": 13219,
+   "世界包围盒范围": {
+    "最小": [
+     -79374.1,
+     -101925.5,
+     -115.7
+    ],
+    "最大": [
+     246852.9,
+     224199.2,
+     75475.0
+    ]
+   }
+  }
+ ]
+}

@@ -47,6 +47,7 @@ namespace TrustSP.Services.Interfaces
         /// 专门用于破解 UE 引擎（如音游按钮）。
         /// isLeft：支持右键物理点击（战斗锁定目标场景），默认左键，存量调用零改动。
         /// </summary>
-        void SendPhysicalClickWithRestore(IntPtr hWnd, int clientX, int clientY, bool isLeft = true);
+        /// 返回 true 表示窗口已在前台且真实鼠标事件已发出；false 表示抢占前台/坐标换算失败，本次点击被放弃（调用方应重试）。
+        bool SendPhysicalClickWithRestore(IntPtr hWnd, int clientX, int clientY, bool isLeft = true);
     }
 }

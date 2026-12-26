@@ -8,13 +8,18 @@ namespace TrustSP.Views.Pages.VersionActivity.ScarletGambit
     /// </summary>
     public partial class ScarletGambitView : UserControl
     {
-        public AutomationViewModel ViewModel { get; }
+        public AutomationViewModel? ViewModel { get; }
 
-        public ScarletGambitView(AutomationViewModel viewModel)
+        // XAML DataTemplate 实例化需要无参构造；此时 DataContext 从父级 ContentControl 继承。
+        public ScarletGambitView()
+        {
+            InitializeComponent();
+        }
+
+        public ScarletGambitView(AutomationViewModel viewModel) : this()
         {
             ViewModel = viewModel;
             DataContext = ViewModel;
-            InitializeComponent();
         }
     }
 }

@@ -31,7 +31,8 @@ PrivilegesRequired=admin
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加图标:"
 
 [Files]
-Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; 安装包已经直接带上最新更新器，不需要自更新占位文件 TrustSP.update.exe.new，排除掉避免安装包白胖几十 MB
+Source: "publish\*"; DestDir: "{app}"; Excludes: "TrustSP.update.exe.new"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

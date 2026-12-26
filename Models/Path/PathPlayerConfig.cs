@@ -41,5 +41,16 @@ namespace TrustSP.Models.Pathing
 
         /// <summary>定位陈旧超过此毫秒硬中止（一直保直行没意义）。</summary>
         public int PositionStaleAbortMs { get; set; } = 8000;
+
+        // ── 抗干扰：按真实朝向决定"先转后走"（参考 TrustNTE PathPlayer）──
+
+        /// <summary>朝向与目标方位偏差超过此角度就先松 W 原地转向，转到位再前进。</summary>
+        public double TurnFirstDeg { get; set; } = 25;
+
+        /// <summary>转向阶段偏差回落到此角度以内才重新按 W（滞回，避免在阈值附近抖动）。</summary>
+        public double TurnResumeDeg { get; set; } = 10;
+
+        /// <summary>连续转向超过此毫秒且偏差没有收敛（朝向不可信/注入无效）时降级为直行试探。</summary>
+        public int TurnNoProgressMs { get; set; } = 2500;
     }
 }

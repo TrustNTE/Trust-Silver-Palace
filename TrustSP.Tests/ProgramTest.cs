@@ -29,6 +29,13 @@ namespace TrustSP.Tests
             // 强制控制台使用 UTF-8 编码，解决 Emoji 和状态字符乱码
             Console.OutputEncoding = Encoding.UTF8;
 
+            // 独立校验白银之城协议栈：抓包 dump → 解密 → 业务分发 → DPS 汇总（不依赖游戏进程/网卡）
+            if (args.Length > 0 && string.Equals(args[0], "--silver-replay", StringComparison.OrdinalIgnoreCase))
+            {
+                Environment.ExitCode = TrustSP.Tests.DebugTools.SilverReplayTool.Run(args);
+                return;
+            }
+
             // 离线回放回归：dotnet run --project TrustSP.Tests -- --replay [pcap目录]
             // 不依赖截图无人机/游戏，逐包喂解码器跑四断言 + 两用例。
             if (args.Length > 0 && string.Equals(args[0], "--replay", StringComparison.OrdinalIgnoreCase))

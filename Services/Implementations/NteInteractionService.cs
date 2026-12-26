@@ -50,6 +50,11 @@ namespace TrustSP.Services.Implementations
         // SetCursorPos 首次落点偶尔没生效（被游戏采样/系统取整覆盖）：补挪一次并等待这么久再复核
         private const int CursorRetryWaitMs = 25;
 
+        // 光标落点原地归位等待（见 EnsureCursorAtTarget）：总等待上限，超时才放弃本次点击交给调用方重试
+        private const int CursorAlignMaxWaitMs = 800;
+        // allowWhenUserBusy=true（自动剧情等高频点击）只做很短重试，不为了等用户停手拖慢剧情响应
+        private const int CursorAlignAllowBusyMaxWaitMs = 60;
+
         // 同动作、同类型拦截在该间隔内只写一条 WARN：失败后快速重试时避免成倍刷日志
         private const int GuardAbortLogMinIntervalMs = 1500;
         private readonly object _guardLogLock = new();
@@ -159,26 +164,11 @@ namespace TrustSP.Services.Implementations
                 SetCursorPos(target.X, target.Y);
                 Thread.Sleep(CursorSettleMs);
 
-                // ── B. 挪完光标立刻复核：窗口/尺寸/光标位置 ──
-                if (!ClickGuard.IsAlive(in guard, out reason))
+                // ── B. 挪完光标复核：没落到位时原地等用户停手并重新挪回目标点（不立即放弃整次点击） ──
+                if (!EnsureCursorAtTarget(in guard, target.X, target.Y, allowWhenUserBusy, out reason))
                 {
                     LogGuardAbort("通用点击", reason);
                     return false;
-                }
-                if (!ClickGuard.IsCursorAt(target.X, target.Y, out reason))
-                {
-                    // 首次落点没到位（系统取整/被游戏的鼠标采样覆盖）：补挪一次短等后复核，仍不达标才放弃。
-                    // 这样 3~6px 的取整误差不会让整次点击失败；用户真把鼠标挪走时复核仍会失败，安全校验不放松。
-                    if (ClickGuard.IsAlive(in guard, out _))
-                    {
-                        SetCursorPos(target.X, target.Y);
-                        Thread.Sleep(CursorRetryWaitMs);
-                    }
-                    if (!ClickGuard.IsAlive(in guard, out reason) || !ClickGuard.IsCursorAt(target.X, target.Y, out reason))
-                    {
-                        LogGuardAbort("通用点击", reason);
-                        return false;
-                    }
                 }
 
                 PostMessage(hwnd, WM_MOUSEMOVE, IntPtr.Zero, lParam);
@@ -211,6 +201,47 @@ namespace TrustSP.Services.Implementations
                 }
             }
             return true;
+        }
+
+        /// <summary>
+        /// 光标落到目标点复核：没到位时不立即放弃整次点击，而是原地等待用户停手（用户在移动鼠标/按键时先让路）
+        /// 并重新 SetCursorPos 反复复核，落点达标后再继续发点击；整个过程有等待上限，超时才返回 false 交给调用方重试。
+        /// allowWhenUserBusy=true（自动剧情高频点击）不等用户，只用很短预算重试，避免拖慢剧情响应。
+        /// </summary>
+        private bool EnsureCursorAtTarget(in ClickGuard.TargetGuard guard, int screenX, int screenY, bool allowWhenUserBusy, out string reason)
+        {
+            reason = string.Empty;
+            if (!ClickGuard.IsAlive(in guard, out reason)) return false;
+            if (ClickGuard.IsCursorAt(screenX, screenY, out _)) return true;
+
+            int budgetMs = allowWhenUserBusy ? CursorAlignAllowBusyMaxWaitMs : CursorAlignMaxWaitMs;
+            long startMs = Environment.TickCount64;
+            int retryCount = 0;
+
+            while (true)
+            {
+                if (!ClickGuard.IsAlive(in guard, out reason)) return false;
+                if (ClickGuard.IsCursorAt(screenX, screenY, out _)) return true;
+
+                int elapsed = (int)(Environment.TickCount64 - startMs);
+                if (elapsed >= budgetMs)
+                {
+                    ClickGuard.IsCursorAt(screenX, screenY, out reason);
+                    reason += $"（原地归位等待 {elapsed}ms、补挪 {retryCount} 次后仍不到位）";
+                    return false;
+                }
+
+                // 用户正在按键/移动鼠标时先让路等停手，别和用户抢光标；allowWhenUserBusy 的调用不等用户
+                if (!allowWhenUserBusy)
+                {
+                    int waitMs = Math.Max(0, Math.Min(UserIdleWaitMs, budgetMs - elapsed));
+                    if (waitMs > 0 && !ClickGuard.WaitUserIdle(waitMs, out _)) continue;
+                }
+
+                SetCursorPos(screenX, screenY);
+                retryCount++;
+                Thread.Sleep(CursorRetryWaitMs);
+            }
         }
 
         // [保留] 原有方法，行为完全不变，其他模块继续使用

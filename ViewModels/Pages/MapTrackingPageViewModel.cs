@@ -14,7 +14,7 @@ namespace TrustSP.ViewModels.Pages
     /// <summary>
     /// 地图追踪页 ViewModel：抓包定位 / 小地图朝向识别 / 小地图取值预览。
     /// 本轮按方案将"小地图匹配大地图"替换为"小地图朝向"（IHeadingService 注入）；
-    /// IMapMatchService 保留，仅用于裁剪小地图取值区（ExtractMinimapSample）。
+    /// IMapMatchService 保留，仅用于按矩形 ROI 裁剪小地图画面（ExtractRegion）。
     /// </summary>
     public partial class MapTrackingPageViewModel : ObservableObject, IDisposable
     {
@@ -102,7 +102,19 @@ namespace TrustSP.ViewModels.Pages
                     _windowService.ShowMapMatchDebugWindow(_positionMapVm);
                 }
                 _positionMapVm.UpdateMarker(sample.MapPx, sample.MapPy);
+                PushLatestHeadingToMap();
             });
+        }
+
+        /// <summary>
+        /// 把最近一次小地图朝向推给地图窗口（照 TrustNTE MapTrackingPageViewModel.PushLatestHeading）。
+        /// 收到定位帧或刚打开窗口时补推一次，窗口无需等下一拍 HeadingChanged 才摆正箭头。
+        /// </summary>
+        private void PushLatestHeadingToMap()
+        {
+            var latest = _headingService.Latest;
+            if (latest != null)
+                _positionMapVm?.UpdateHeading(latest.HeadingDegrees);
         }
 
         partial void OnIsPositionCaptureEnabledChanged(bool value)
@@ -139,6 +151,7 @@ namespace TrustSP.ViewModels.Pages
             var latest = _positionService.Latest;
             if (latest != null)
                 _positionMapVm.UpdateMarker(latest.MapPx, latest.MapPy);
+            PushLatestHeadingToMap();   // 打开即用最近朝向初始化镜头标记，无需等下一帧
         }
 
         // ========= 小地图朝向 =========
@@ -149,6 +162,9 @@ namespace TrustSP.ViewModels.Pages
                 HeadingDegreesText = $"{r.HeadingDegrees:F1}°";
                 HeadingConfidenceText = $"置信度 {r.Confidence:F2}";
                 HeadingStatus = "实时识别中";
+
+                // 把小地图朝向推给大地图镜头标记（窗口打开时才推，VM 内部自行换算旋转角）。
+                _positionMapVm?.UpdateHeading(r.HeadingDegrees);
 
                 // 「查看朝向」实时预览：朝向服务每帧识别成功时，同步取一帧画框推给预览窗口。
                 if (_minimapPreviewVm is { IsWindowOpen: true, IsLivePreview: true })
@@ -165,11 +181,13 @@ namespace TrustSP.ViewModels.Pages
             var cfg = Config.MapMatch;
             using var frame = _automationService.GetLatestFrame();
             if (frame == null || frame.Empty()) return;
-            using var minimap = _mapMatchService.ExtractMinimapSample(
-                frame, cfg.MinimapCenterX, cfg.MinimapCenterY, cfg.MinimapRadius, false);
+            using var minimap = _mapMatchService.ExtractRegion(
+                frame, cfg.MinimapRoiX, cfg.MinimapRoiY, cfg.MinimapRoiWidth, cfg.MinimapRoiHeight, false);
             if (minimap == null || minimap.Empty()) return;
 
             using var annotated = minimap.Clone();
+            annotated.Rectangle(new Rect(cfg.ArrowRoiX - cfg.MinimapRoiX, cfg.ArrowRoiY - cfg.MinimapRoiY,
+                cfg.ArrowRoiWidth, cfg.ArrowRoiHeight), Scalar.Yellow, 1);
             annotated.Rectangle(r.ArrowBounds, Scalar.Red, 2);
             var rad = r.HeadingDegrees * Math.PI / 180.0;
             var len = Math.Max(30, r.ArrowBounds.Width);
@@ -246,11 +264,11 @@ namespace TrustSP.ViewModels.Pages
                 _logService.LogWarning("[小地图朝向] 查看朝向失败: 统一帧槽无可用帧");
                 return;
             }
-            using var firstMinimap = _mapMatchService.ExtractMinimapSample(
-                firstFrame, cfg.MinimapCenterX, cfg.MinimapCenterY, cfg.MinimapRadius, false);
+            using var firstMinimap = _mapMatchService.ExtractRegion(
+                firstFrame, cfg.MinimapRoiX, cfg.MinimapRoiY, cfg.MinimapRoiWidth, cfg.MinimapRoiHeight, false);
             if (firstMinimap == null || firstMinimap.Empty())
             {
-                HeadingStatus = "失败: 取值区越界，请检查圆心/半径";
+                HeadingStatus = "失败: 小地图 ROI 参数非法或越界";
                 return;
             }
             var latest = _headingService.Latest;
@@ -266,7 +284,7 @@ namespace TrustSP.ViewModels.Pages
             else
             {
                 _minimapPreviewVm.UpdateSample(firstMinimap,
-                    $"等待首次识别…｜圆心 ({cfg.MinimapCenterX},{cfg.MinimapCenterY}) 半径 {cfg.MinimapRadius}", cfg.PreviewZoom);
+                    $"等待首次识别…｜小地图 ROI ({cfg.MinimapRoiX},{cfg.MinimapRoiY},{cfg.MinimapRoiWidth}×{cfg.MinimapRoiHeight})｜箭头 ROI ({cfg.ArrowRoiX},{cfg.ArrowRoiY},{cfg.ArrowRoiWidth}×{cfg.ArrowRoiHeight})", cfg.PreviewZoom);
                 HeadingStatus = "检测中，等待首次识别…";
             }
         }
@@ -290,7 +308,7 @@ namespace TrustSP.ViewModels.Pages
             var cfg = Config.MapMatch;
             // 「小地图预览」是静态单图：若实时跟随开着则停掉，避免下一帧把静态图冲掉。
             if (_minimapPreviewVm != null) _minimapPreviewVm.IsLivePreview = false;
-            _logService.LogInfo($"[地图追踪] 小地图预览 | 圆心=({cfg.MinimapCenterX},{cfg.MinimapCenterY}) 半径={cfg.MinimapRadius} | 保存采样={cfg.SaveMinimapSamples}");
+            _logService.LogInfo($"[地图追踪] 小地图预览 | 小地图ROI=({cfg.MinimapRoiX},{cfg.MinimapRoiY},{cfg.MinimapRoiWidth}×{cfg.MinimapRoiHeight}) 箭头ROI=({cfg.ArrowRoiX},{cfg.ArrowRoiY},{cfg.ArrowRoiWidth}×{cfg.ArrowRoiHeight}) | 保存采样={cfg.SaveMinimapSamples}");
             if (_automationService.CurrentHwnd == IntPtr.Zero)
             {
                 HeadingStatus = "失败: 请先开启截图器";
@@ -304,15 +322,15 @@ namespace TrustSP.ViewModels.Pages
                 _logService.LogWarning("[地图追踪] 小地图预览失败: 统一帧槽无可用帧（引擎未就绪或画面为空）");
                 return;
             }
-            using var sample = _mapMatchService.ExtractMinimapSample(
-                frame, cfg.MinimapCenterX, cfg.MinimapCenterY, cfg.MinimapRadius, cfg.SaveMinimapSamples);
+            using var sample = _mapMatchService.ExtractRegion(
+                frame, cfg.MinimapRoiX, cfg.MinimapRoiY, cfg.MinimapRoiWidth, cfg.MinimapRoiHeight, cfg.SaveMinimapSamples);
             if (sample == null || sample.Empty())
             {
-                HeadingStatus = "失败: 取值区越界，请检查圆心/半径";
+                HeadingStatus = "失败: 小地图 ROI 参数非法或越界";
                 return;
             }
             _minimapPreviewVm ??= new MinimapPreviewWindowViewModel(_dispatcherService);
-            _minimapPreviewVm.UpdateSample(sample, $"圆心 ({cfg.MinimapCenterX},{cfg.MinimapCenterY})｜半径 {cfg.MinimapRadius}｜尺寸 {sample.Width}x{sample.Height}｜缩放 {cfg.PreviewZoom}x", cfg.PreviewZoom);
+            _minimapPreviewVm.UpdateSample(sample, $"小地图 ROI ({cfg.MinimapRoiX},{cfg.MinimapRoiY},{cfg.MinimapRoiWidth}×{cfg.MinimapRoiHeight})｜尺寸 {sample.Width}x{sample.Height}｜缩放 {cfg.PreviewZoom}x", cfg.PreviewZoom);
             _windowService.ShowMinimapPreviewWindow(_minimapPreviewVm);
             HeadingStatus = "已取值（详见预览窗口）";
         }

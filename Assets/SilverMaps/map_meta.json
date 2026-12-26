@@ -1,0 +1,677 @@
+{
+  "version": "2026-12-22",
+  "game": "SilverPalace",
+  "map": "XL_map_bigworld (M键2D大地图)",
+  "map_cfg_id": 1,
+  "source_pak_path": "SilverPalace/Content/UI/Common/Atlas/Sprites/CommonSubModule/MapUI/CBT2_Map/SP_WP_%d",
+  "tile_size": 1024,
+  "grid": {
+    "cols": 6,
+    "rows": 4,
+    "sheet_rows": 8,
+    "sheet_cols": 10,
+    "logic_row_offset": 2,
+    "logic_col_offset": 2,
+    "note": "有效区为官方 8x10 逻辑网格的 Row 2..5 x Col 2..7；tile_{row}_{col} 的 row/col 从 0 起算"
+  },
+  "canvas": {
+    "width": 6144,
+    "height": 4096
+  },
+  "pixel_size_rate_cm": 39.0625,
+  "center_world": {
+    "x": 95852.190247,
+    "y": 75424.949745,
+    "z": 0.0
+  },
+  "origin_world": {
+    "x": -24147.809753,
+    "y": -4575.050255
+  },
+  "world_range": {
+    "x": [
+      -24147.8098,
+      215852.1902
+    ],
+    "y": [
+      -4575.0503,
+      155424.9497
+    ]
+  },
+  "formula": {
+    "world_to_px": "px = canvas.width/2 + (x - center_world.x) / pixel_size_rate_cm ; py = canvas.height/2 + (y - center_world.y) / pixel_size_rate_cm",
+    "px_to_world": "x = center_world.x + (px - canvas.width/2) * pixel_size_rate_cm ; y = center_world.y + (py - canvas.height/2) * pixel_size_rate_cm",
+    "px_to_tile": "col = floor(px / tile_size) ; row = floor(py / tile_size)",
+    "tile_to_px": "x0 = col * tile_size ; y0 = row * tile_size",
+    "local_px": "lx = px - col * tile_size ; ly = py - row * tile_size",
+    "tile_id": "TileID = 1000 + row * 20 + col",
+    "y_flip": false
+  },
+  "tiles": {
+    "dir": "主城瓦片",
+    "naming": "tile_{row}_{col}.png",
+    "sheet": [
+      [
+        1000,
+        1001,
+        1002,
+        1003,
+        1004,
+        1005
+      ],
+      [
+        1020,
+        1021,
+        1022,
+        1023,
+        1024,
+        1025
+      ],
+      [
+        1040,
+        1041,
+        1042,
+        1043,
+        1044,
+        1045
+      ],
+      [
+        1060,
+        1061,
+        1062,
+        1063,
+        1064,
+        1065
+      ]
+    ]
+  },
+  "thumbnail": "主城_世界地图_6144x4096.png",
+  "overlays": {
+    "block_boundary": "主城边界线/SP_WP_Block_Boundary_Line.png",
+    "sub_region_boundary": "主城边界线/SP_WP_Sub_Regions_Boundary_Line.png",
+    "boundary_source_size": [
+      5120,
+      2560
+    ],
+    "boundary_display_size": [
+      6144,
+      4096
+    ]
+  },
+  "udp_map_id_is": "SubRegionID（C_MapRegionInfo_SP.ID，官方中文名来自 C_SubRegionData）",
+  "subregions": [
+    {
+      "id": 100001001001,
+      "unlock_channel": 3,
+      "tiles": [
+        1003,
+        1004,
+        1023,
+        1024
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        3072,
+        0,
+        5120,
+        2048
+      ],
+      "name": "临河区",
+      "region_id": 100001001,
+      "region_name": "莫戈街",
+      "center_world": {
+        "x": 142917.51,
+        "y": 32612.49,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001001002,
+      "unlock_channel": 2,
+      "tiles": [
+        1003,
+        1004,
+        1023,
+        1024,
+        1043,
+        1044
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        3072,
+        0,
+        5120,
+        3072
+      ],
+      "name": "福荣区",
+      "region_id": 100001001,
+      "region_name": "莫戈街",
+      "center_world": {
+        "x": 128296.19,
+        "y": 49672.58,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001001003,
+      "unlock_channel": 1,
+      "tiles": [
+        1002,
+        1003,
+        1022,
+        1023
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        2048,
+        0,
+        4096,
+        2048
+      ],
+      "name": "丰草区",
+      "region_id": 100001001,
+      "region_name": "莫戈街",
+      "center_world": {
+        "x": 86182.59,
+        "y": 47012.62,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001001004,
+      "unlock_channel": 3,
+      "tiles": [
+        1001,
+        1002,
+        1021,
+        1022
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        1024,
+        0,
+        3072,
+        2048
+      ],
+      "name": "桥前区",
+      "region_id": 100001001,
+      "region_name": "莫戈街",
+      "center_world": {
+        "x": 55187.19,
+        "y": 43736.57,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001002001,
+      "unlock_channel": 3,
+      "tiles": [
+        1023,
+        1024,
+        1043,
+        1044
+      ],
+      "extra_tiles": [
+        1023,
+        1024,
+        1043,
+        1044
+      ],
+      "box_px": [
+        3072,
+        1024,
+        5120,
+        3072
+      ],
+      "name": "布客区",
+      "region_id": 100001002,
+      "region_name": "四冠街",
+      "center_world": {
+        "x": 123760.86,
+        "y": 80057.47,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001002002,
+      "unlock_channel": 4,
+      "tiles": [
+        1043,
+        1044,
+        1062,
+        1063,
+        1064
+      ],
+      "extra_tiles": [
+        1044
+      ],
+      "box_px": [
+        2048,
+        2048,
+        5120,
+        4096
+      ],
+      "name": "哨区",
+      "region_id": 100001002,
+      "region_name": "四冠街",
+      "center_world": {
+        "x": 122969.58,
+        "y": 120408.92,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001002003,
+      "unlock_channel": 3,
+      "tiles": [
+        1041,
+        1042,
+        1043,
+        1061,
+        1062,
+        1063
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        1024,
+        2048,
+        4096,
+        4096
+      ],
+      "name": "金融区",
+      "region_id": 100001002,
+      "region_name": "四冠街",
+      "center_world": {
+        "x": 69626.79,
+        "y": 127618.06,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001002004,
+      "unlock_channel": 2,
+      "tiles": [
+        1021,
+        1022,
+        1041,
+        1042,
+        1061
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        1024,
+        1024,
+        3072,
+        4096
+      ],
+      "name": "首冠区",
+      "region_id": 100001002,
+      "region_name": "四冠街",
+      "center_world": {
+        "x": 47818.96,
+        "y": 93620.72,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001002005,
+      "unlock_channel": 4,
+      "tiles": [
+        1021,
+        1022,
+        1023,
+        1042,
+        1043
+      ],
+      "extra_tiles": [
+        1043
+      ],
+      "box_px": [
+        1024,
+        1024,
+        4096,
+        3072
+      ],
+      "name": "公司分部",
+      "region_id": 100001002,
+      "region_name": "四冠街",
+      "center_world": {
+        "x": 82101.84,
+        "y": 69943.32,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001002006,
+      "unlock_channel": 1,
+      "tiles": [
+        1042,
+        1043,
+        1062,
+        1063
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        2048,
+        2048,
+        4096,
+        4096
+      ],
+      "name": "中心环塔",
+      "region_id": 100001002,
+      "region_name": "四冠街",
+      "center_world": {
+        "x": 84700.72,
+        "y": 106396.22,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001004001,
+      "unlock_channel": 4,
+      "tiles": [
+        1004,
+        1005,
+        1024,
+        1025,
+        1044,
+        1045
+      ],
+      "extra_tiles": [],
+      "box_px": [
+        4096,
+        0,
+        6144,
+        3072
+      ],
+      "name": "教堂北区",
+      "region_id": 100001004,
+      "region_name": "白日大道",
+      "center_world": {
+        "x": 164456.34,
+        "y": 36781.3,
+        "z": 0.0
+      }
+    },
+    {
+      "id": 100001004002,
+      "unlock_channel": 1,
+      "tiles": [
+        1024,
+        1025,
+        1043,
+        1044,
+        1045,
+        1063,
+        1064
+      ],
+      "extra_tiles": [
+        1043,
+        1063
+      ],
+      "box_px": [
+        3072,
+        1024,
+        6144,
+        4096
+      ],
+      "name": "教堂南区",
+      "region_id": 100001004,
+      "region_name": "白日大道",
+      "center_world": {
+        "x": 151552.89,
+        "y": 86012.9,
+        "z": 0.0
+      }
+    }
+  ],
+  "landmarks": [
+    {
+      "id": 1,
+      "map_id": 100001001001,
+      "tag_type": 34,
+      "world": {
+        "x": 133375.0,
+        "y": 30282.0,
+        "z": 0.0
+      },
+      "px": 4032.58,
+      "py": 892.34,
+      "name": "数探事务所"
+    },
+    {
+      "id": 2,
+      "map_id": 100001002002,
+      "tag_type": 34,
+      "world": {
+        "x": 128035.0,
+        "y": 99796.0,
+        "z": 0.0
+      },
+      "px": 3895.88,
+      "py": 2671.9,
+      "name": "环河警局"
+    },
+    {
+      "id": 3,
+      "map_id": 100001004002,
+      "tag_type": 34,
+      "world": {
+        "x": 138695.0,
+        "y": 84473.0,
+        "z": 0.0
+      },
+      "px": 4168.78,
+      "py": 2279.63,
+      "name": "斜角诊所"
+    },
+    {
+      "id": 4,
+      "map_id": 100001004001,
+      "tag_type": 34,
+      "world": {
+        "x": 166223.0,
+        "y": 39846.0,
+        "z": 0.0
+      },
+      "px": 4873.49,
+      "py": 1137.18,
+      "name": "自由人广场"
+    },
+    {
+      "id": 5,
+      "map_id": 100001002003,
+      "tag_type": 34,
+      "world": {
+        "x": 46062.0,
+        "y": 119463.0,
+        "z": 0.0
+      },
+      "px": 1797.37,
+      "py": 3175.37,
+      "name": "皇家银行"
+    },
+    {
+      "id": 6,
+      "map_id": 100001002004,
+      "tag_type": 34,
+      "world": {
+        "x": 50516.0,
+        "y": 79645.0,
+        "z": 0.0
+      },
+      "px": 1911.39,
+      "py": 2156.03,
+      "name": "二次曲商业百货"
+    },
+    {
+      "id": 7,
+      "map_id": 100001002006,
+      "tag_type": 34,
+      "world": {
+        "x": 84213.0,
+        "y": 96468.0,
+        "z": 0.0
+      },
+      "px": 2774.04,
+      "py": 2586.7,
+      "name": "环塔"
+    },
+    {
+      "id": 8,
+      "map_id": 100001001003,
+      "tag_type": 34,
+      "world": {
+        "x": 95813.342537,
+        "y": 57443.558583,
+        "z": 0.0
+      },
+      "px": 3071.01,
+      "py": 1587.68,
+      "name": "西基亚私人医院"
+    },
+    {
+      "id": 9,
+      "map_id": 100001002001,
+      "tag_type": 34,
+      "world": {
+        "x": 119247.0,
+        "y": 84369.0,
+        "z": 0.0
+      },
+      "px": 3670.91,
+      "py": 2276.97,
+      "name": "仲夏夜宴会厅"
+    },
+    {
+      "id": 10,
+      "map_id": 100001002005,
+      "tag_type": 34,
+      "world": {
+        "x": 87507.233155,
+        "y": 75270.755536,
+        "z": 0.0
+      },
+      "px": 2858.37,
+      "py": 2044.05,
+      "name": "雀鸟邮政处"
+    },
+    {
+      "id": 11,
+      "map_id": 100001001002,
+      "tag_type": 34,
+      "world": {
+        "x": 119872.0,
+        "y": 48827.0,
+        "z": 0.0
+      },
+      "px": 3686.91,
+      "py": 1367.09,
+      "name": "许普诺斯花房"
+    },
+    {
+      "id": 12,
+      "map_id": 100001001003,
+      "tag_type": 34,
+      "world": {
+        "x": 99222.0,
+        "y": 29734.0,
+        "z": 0.0
+      },
+      "px": 3158.27,
+      "py": 878.31,
+      "name": "滨河公园"
+    },
+    {
+      "id": 13,
+      "map_id": 100001001002,
+      "tag_type": 34,
+      "world": {
+        "x": 144907.0,
+        "y": 60913.0,
+        "z": 0.0
+      },
+      "px": 4327.8,
+      "py": 1676.49,
+      "name": "古塔"
+    },
+    {
+      "id": 14,
+      "map_id": 100001002005,
+      "tag_type": 34,
+      "world": {
+        "x": 66680.0,
+        "y": 66868.0,
+        "z": 0.0
+      },
+      "px": 2325.19,
+      "py": 1828.94,
+      "name": "联合矿物大厦"
+    },
+    {
+      "id": 15,
+      "map_id": 100001001004,
+      "tag_type": 34,
+      "world": {
+        "x": 64717.0,
+        "y": 48368.0,
+        "z": 0.0
+      },
+      "px": 2274.94,
+      "py": 1355.34,
+      "name": "布匪街"
+    },
+    {
+      "id": 16,
+      "map_id": 100001001004,
+      "tag_type": 34,
+      "world": {
+        "x": 51211.0,
+        "y": 34720.0,
+        "z": 0.0
+      },
+      "px": 1929.19,
+      "py": 1005.95,
+      "name": "桥前街"
+    },
+    {
+      "id": 17,
+      "map_id": 100001001002,
+      "tag_type": 34,
+      "world": {
+        "x": 133047.0,
+        "y": 42228.0,
+        "z": 0.0
+      },
+      "px": 4024.19,
+      "py": 1198.16,
+      "name": "美食广场"
+    },
+    {
+      "id": 18,
+      "map_id": 100001002001,
+      "tag_type": 34,
+      "world": {
+        "x": 123924.0,
+        "y": 72189.0,
+        "z": 0.0
+      },
+      "px": 3790.64,
+      "py": 1965.16,
+      "name": "时尚步行街"
+    },
+    {
+      "id": 19,
+      "map_id": 100001001002,
+      "tag_type": 34,
+      "world": {
+        "x": 127022.0,
+        "y": 36980.0,
+        "z": 0.0
+      },
+      "px": 3869.95,
+      "py": 1063.81,
+      "name": "及时报亭"
+    }
+  ]
+}

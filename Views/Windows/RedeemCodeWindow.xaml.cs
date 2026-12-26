@@ -1,15 +1,10 @@
-﻿using System;
 using System.Windows;
+using Wpf.Ui.Controls;
 
-namespace TrustSP.Views
+namespace TrustSP.Views.Windows
 {
-    public partial class RedeemCodeWindow : Wpf.Ui.Controls.FluentWindow
+    public partial class RedeemCodeWindow : FluentWindow
     {
-        public RedeemCodeWindow()
-        {
-            InitializeComponent();
-
-            this.Closed += (s, e) => (DataContext as IDisposable)?.Dispose();
-        }
+        public RedeemCodeWindow() => InitializeComponent();
     }
 }

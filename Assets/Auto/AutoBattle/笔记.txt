@@ -1,0 +1,6 @@
+34,248,72,292,宽高(38,44) 识别到了Image_DungeonEnemy.bmp→进入战斗→实时识别
+72,260,170,290,宽高(98,30)识别到了Text_DungeonEnemy.bmp→进入战斗→实时识别
+
+941,681,983,728识别到了Image_Resolve.bmp或者btu_Resolve.bmp 按键右键→进入战斗后才开始实时识别
+922,679,1006,726,宽高(84,47)btu_Shift.bmp→按键shift→进入战斗后才开始实时识别
+

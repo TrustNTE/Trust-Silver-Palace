@@ -15,6 +15,7 @@ using TrustSP.Models.Pathing;
 using TrustSP.Services.Implementations;
 using TrustSP.Services.Interfaces;
 using TrustSP.Services.Pathing;
+using TrustSP.Services.Position.Silver;
 
 namespace TrustSP.ViewModels.Pages
 {
@@ -22,6 +23,7 @@ namespace TrustSP.ViewModels.Pages
     public partial class PathPlayerPageViewModel : ObservableObject
     {
         private readonly IPositionService _positionService;
+        private readonly SilverLocationTracker _silverTracker;
         private readonly IHeadingService _headingService;
         private readonly IConfigService _configService;
         private readonly IFileDialogService _fileDialogService;
@@ -51,12 +53,14 @@ namespace TrustSP.ViewModels.Pages
 
         public PathPlayerPageViewModel(
             IPositionService positionService,
+            SilverLocationTracker silverTracker,
             IHeadingService headingService,
             IConfigService configService,
             IFileDialogService fileDialogService,
             ILogService log)
         {
             _positionService = positionService;
+            _silverTracker = silverTracker;
             _headingService = headingService;
             _configService = configService;
             _fileDialogService = fileDialogService;
@@ -73,6 +77,29 @@ namespace TrustSP.ViewModels.Pages
                 if (p is null || r is null) { ProgressText = string.Empty; return; }
                 ProgressText = $"路点 {Math.Min(p.WaypointIndex + 1, r.Waypoints.Count)}/{r.Waypoints.Count} · 距目标 {p.DistanceToTargetCm:F0}cm";
             };
+        }
+
+        // ── 定位来源（白银抓包优先，旧协议作为兜底）──
+
+        /// <summary>取最新定位姿态：白银与旧协议都可用时取时间戳更新的一路。</summary>
+        private PathPose? GetLatestPose()
+        {
+            var silver = _silverTracker.Last;
+            var silverTicks = _silverTracker.LastUpdatedTicks;
+            var silverTs = silverTicks > 0 ? new DateTime(silverTicks) : DateTime.MinValue;
+            var legacy = _positionService.Latest;
+            if (silver != null && (legacy == null || silverTs >= legacy.Timestamp))
+                return new PathPose(silver.X, silver.Y, silverTs);
+            return legacy != null ? new PathPose(legacy.X, legacy.Y, legacy.Timestamp) : null;
+        }
+
+        /// <summary>是否有可用的实时定位源：白银抓包最近 2 秒内有帧，或旧协议定位服务在跑。</summary>
+        private bool HasLivePositionSource()
+        {
+            var ticks = _silverTracker.LastUpdatedTicks;
+            bool silverFresh = _silverTracker.Last != null && ticks > 0 &&
+                               DateTime.Now.Ticks - ticks <= TimeSpan.FromSeconds(2).Ticks;
+            return silverFresh || _positionService.IsRunning;
         }
 
         // ── 路线列表 ──
@@ -137,7 +164,7 @@ namespace TrustSP.ViewModels.Pages
         {
             if (IsRunning) return;
             if (SelectedRoute is null) { StatusText = "请先选择一条路线"; return; }
-            if (!_positionService.IsRunning) { StatusText = "请先开启抓包定位（启动页打开截图引擎+抓包）"; return; }
+            if (!HasLivePositionSource()) { StatusText = "请先开启抓包定位（启动页打开抓包，或先打开定位地图自动开启）"; return; }
 
             // 参数解析
             if (!double.TryParse(DegPerCountText, out var dpc) || dpc <= 0) { StatusText = "每计数角度必须是正数"; return; }
@@ -161,12 +188,18 @@ namespace TrustSP.ViewModels.Pages
             // 朝向：wasRunning 护栏（与录制页同一纪律）
             _headingWasRunning = _headingService?.IsRunning == true;
             if (!_headingWasRunning) _headingService.Start();
-            _positionService.Acquire("PathPlayer");
+            // 旧协议定位服务若在跑才加租约；白银只跑 IDpsCoreService 时不拉起旧抓包。
+            bool legacyLeaseHeld = false;
+            if (_positionService.IsRunning)
+            {
+                _positionService.Acquire("PathPlayer");
+                legacyLeaseHeld = true;
+            }
 
             IsRunning = true;
             StatusText = $"走位中：{route.Name}";
             _runningRoute = route;
-            _player = new PathPlayer(_positionService, _headingService, new Win32PathActuator(),
+            _player = new PathPlayer(GetLatestPose, _headingService, new Win32PathActuator(),
                 msg => _log.LogInfo(msg));
             _cts = new CancellationTokenSource();
             _progressTimer.Start();
@@ -187,7 +220,7 @@ namespace TrustSP.ViewModels.Pages
             {
                 _progressTimer.Stop();
                 ProgressText = string.Empty;
-                _positionService.Release("PathPlayer");
+                if (legacyLeaseHeld) _positionService.Release("PathPlayer");
                 if (!_headingWasRunning) _headingService.Stop();
                 IsRunning = false;
                 _cts?.Dispose();

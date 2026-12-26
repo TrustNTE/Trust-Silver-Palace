@@ -3,8 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:helpers="clr-namespace:TrustSP.Helpers"
+             xmlns:controls="clr-namespace:TrustSP.Views.Controls"
              xmlns:vm="clr-namespace:TrustSP.ViewModels.Activities"
              xmlns:vmroot="clr-namespace:TrustSP.ViewModels"
+             xmlns:scvm="clr-namespace:TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit"
+             xmlns:scview="clr-namespace:TrustSP.Views.Pages.VersionActivity.ScarletGambit"
              xmlns:act="clr-namespace:TrustSP.Views.Activities"
              Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}">
 
@@ -12,6 +15,16 @@
         <!-- VM → View 自动匹配（DataTemplate 按 VM 类型选中，ListBox 项直接是子 VM） -->
         <DataTemplate DataType="{x:Type vmroot:CoffeeWorkshopViewModel}">
             <act:CoffeeWorkshopView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type scvm:AutomationViewModel}">
+            <ui:CardExpander Margin="0,0,0,12" ContentPadding="0" IsExpanded="False">
+                <ui:CardExpander.Header>
+                    <controls:TaskCardHeader Title="{helpers:Trans '红藤秘弈'}"
+                                             Description="{helpers:Trans '自动出牌：识别手牌后由策略选择得分最高的合法组合'}"
+                                             Icon="Games24" />
+                </ui:CardExpander.Header>
+                <scview:ScarletGambitView />
+            </ui:CardExpander>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:PlaceholderActivityViewModel}">
             <act:PlaceholderActivityView />

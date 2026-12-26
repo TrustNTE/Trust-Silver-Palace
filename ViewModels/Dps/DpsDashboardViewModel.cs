@@ -182,7 +182,11 @@ namespace TrustSP.ViewModels.Dps
             for (var i = 0; i < ordered.Count; i++)
             {
                 var c = ordered[i];
-                var attr = TrustSP.Services.Dps.DpsCharacterTable.GetAttribute(c.CharId) ?? string.Empty;
+                // 属性优先取白银解包表 characters.csv 的 元素 列（重力/辐射/燃烧…），再退回旧 NTE 属性表；
+                // 旧表对 1001/1501 等白银角色 ID 查不到，会导致“属性”列空白
+                var attr = TrustSP.Services.Dps.Silver.SilverNameTable.Default.ElementOf((int)c.CharId)
+                           ?? TrustSP.Services.Dps.DpsCharacterTable.GetAttribute(c.CharId)
+                           ?? string.Empty;
                 Characters.Add(new DpsCharacterRowVm
                 {
                     Rank = i + 1,

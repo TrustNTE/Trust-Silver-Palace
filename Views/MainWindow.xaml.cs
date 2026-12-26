@@ -122,15 +122,6 @@ namespace TrustSP.Views
             Application.Current.Shutdown();
         }
 
-        // ═══ 兑换码 Toast 关闭 ═══
-        private void RedeemToastClose_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainWindowViewModel vm)
-            {
-                vm.IsRedeemInfoBarOpen = false;
-            }
-        }
-
         private void OnNotifyIconLeftDoubleClick(object sender, RoutedEventArgs e) => ShowWindow();
 
         private void OnShowWindowClick(object sender, RoutedEventArgs e) => ShowWindow();

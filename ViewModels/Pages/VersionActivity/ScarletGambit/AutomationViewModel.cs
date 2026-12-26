@@ -18,6 +18,7 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
     public partial class AutomationViewModel : ObservableObject, IDisposable
     {
         private readonly RoundCoordinator _coordinator;
+        private readonly ScarletMainFlow? _mainFlow;
         private readonly ILogService? _logService;
         private CancellationTokenSource? _cts;
         private bool _disposed;
@@ -30,7 +31,7 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
         [ObservableProperty] private string _statusText = "空闲";
         [ObservableProperty] private string _lastDecisionText = "尚无决策";
         [ObservableProperty] private string _lastTraceText = string.Empty;
-        [ObservableProperty] private string _engineLabel = "策略已接入 · 模拟识别/点击（M3）";
+        [ObservableProperty] private string _engineLabel = "实机识别/点击 · 策略已接入";
 
         public bool CanStart => !IsRunning;
         public bool CanPause => IsRunning || IsPaused;
@@ -38,9 +39,10 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
         public bool CanStep => !IsRunning && !IsPaused;
         public string PauseButtonText => IsPaused ? "继续" : "暂停";
 
-        public AutomationViewModel(RoundCoordinator coordinator, ILogService? logService = null)
+        public AutomationViewModel(RoundCoordinator coordinator, ScarletMainFlow? mainFlow = null, ILogService? logService = null)
         {
             _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
+            _mainFlow = mainFlow;
             _logService = logService;
 
             _coordinator.StateChanged += OnCoordinatorStateChanged;
@@ -48,6 +50,8 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
             _coordinator.DecisionMade += OnDecisionMade;
             _coordinator.DecisionCompleted += OnDecisionCompleted;
             _coordinator.RoundUpdated += OnRoundUpdated;
+            if (_mainFlow != null)
+                _mainFlow.LogEmitted += OnMainFlowLog;
 
             ApplyRound(_coordinator.BuildSnapshot());
             StatusText = StateToText(_coordinator.State);
@@ -85,10 +89,13 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
             IsRunning = true;
             IsPaused = false;
 
-            AppendLog("INFO", "开始自动出牌（策略=目标约束下最高分；基础设施=模拟识别/点击）");
+            AppendLog("INFO", "开始自动出牌（策略=目标约束下最高分；实机截图/模板识别/OCR/输入驱动）");
             try
             {
-                await Task.Run(() => _coordinator.RunAsync(token), token);
+                if (_mainFlow != null)
+                    await Task.Run(() => _mainFlow.RunAsync(token), token);
+                else
+                    await Task.Run(() => _coordinator.RunAsync(token), token);
             }
             catch (OperationCanceledException)
             {
@@ -208,6 +215,13 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
                 _logService?.LogWarning($"[红藤秘弈] {entry.Message}");
         }
 
+        private void OnMainFlowLog(string level, string message)
+        {
+            AppendLog(level, message);
+            if (level == "ERROR")
+                _logService?.LogWarning($"[红藤秘弈] {message}");
+        }
+
         private void OnDecisionMade(PlayDecision decision)
         {
             Dispatch(() =>
@@ -284,6 +298,8 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
             _coordinator.DecisionMade -= OnDecisionMade;
             _coordinator.DecisionCompleted -= OnDecisionCompleted;
             _coordinator.RoundUpdated -= OnRoundUpdated;
+            if (_mainFlow != null)
+                _mainFlow.LogEmitted -= OnMainFlowLog;
         }
     }
 }

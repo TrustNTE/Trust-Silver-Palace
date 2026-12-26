@@ -22,7 +22,7 @@ namespace TrustSP.Services.Pathing
 
         public enum RunState { Idle, Running, Finished, Aborted }
 
-        private readonly IPositionService _positionService;
+        private readonly Func<PathPose?> _poseProvider;
         private readonly IHeadingService _headingService;
         private readonly IPathActuator _actuator;
         private readonly Action<string>? _log;
@@ -42,8 +42,16 @@ namespace TrustSP.Services.Pathing
 
         public PathPlayer(IPositionService positionService, IHeadingService headingService,
                           IPathActuator actuator, Action<string>? log = null)
+            : this(() => positionService.Latest is { } s ? new PathPose(s.X, s.Y, s.Timestamp) : null,
+                   headingService, actuator, log)
         {
-            _positionService = positionService;
+        }
+
+        /// <summary>通用定位来源入口：白银抓包定位等可直接传入最新姿态（X/Y 厘米 + 时间戳）。</summary>
+        public PathPlayer(Func<PathPose?> poseProvider, IHeadingService headingService,
+                          IPathActuator actuator, Action<string>? log = null)
+        {
+            _poseProvider = poseProvider;
             _headingService = headingService;
             _actuator = actuator;
             _log = log;
@@ -103,28 +111,31 @@ namespace TrustSP.Services.Pathing
                 Say($"[PathPlayer] 开跑：{route.Name}，{route.Waypoints.Count} 个路点");
 
                 // 起点门限：离首路点太远说明起点不对，硬拒绝
-                var p0 = _positionService.Latest;
-                if (p0 == null) { Abort("无定位数据：请先开启抓包定位"); return; }
-                var d0 = DistCm(p0.X, p0.Y, route.Waypoints[0]);
+                var p0 = _poseProvider();
+                if (p0 is not { } start) { Abort("无定位数据：请先开启抓包定位"); return; }
+                var d0 = DistCm(start.X, start.Y, route.Waypoints[0]);
                 if (d0 > cfg.StartGateRadiusCm) { Abort($"起点偏离首路点 {d0:F0}cm，超过门限 {cfg.StartGateRadiusCm}cm"); return; }
 
-                var stuckAnchor = p0;
+                var stuckAnchor = start;
                 var stuckAnchorMs = NowMs();
                 var staleSinceMs = 0L;
                 var hasStaleAnchor = false;
-                long lastInjectMs = long.MinValue;
-
-                _actuator.KeyDown(VkW);
-                wDown = true;
+                long lastInjectMs = 0; // 不能写 long.MinValue：now - long.MinValue 会溢出成负数，转向注入永远不触发
+                // 先转后走状态：朝向偏差大时先松 W 原地转，进入滞回角再按 W；转不动则临时降级直行。
+                var wasTurning = false;
+                var turnSinceMs = 0L;
+                var turnStartErr = 0.0;
+                var noProgressWarned = false;
+                var forceWalkUntilMs = 0L;
 
                 while (true)
                 {
                     ct.ThrowIfCancellationRequested();
                     var now = NowMs();
-                    var pos = _positionService.Latest;
+                    var posOpt = _poseProvider();
 
                     // ── 定位新鲜度 ──
-                    if (pos == null || now - pos.Timestamp.Ticks / TimeSpan.TicksPerMillisecond > cfg.PositionStaleMs)
+                    if (posOpt is not { } pos || now - pos.Timestamp.Ticks / TimeSpan.TicksPerMillisecond > cfg.PositionStaleMs)
                     {
                         if (!hasStaleAnchor) { staleSinceMs = now; hasStaleAnchor = true; }
                         if (now - staleSinceMs > cfg.PositionStaleAbortMs)
@@ -154,14 +165,62 @@ namespace TrustSP.Services.Pathing
                     var target = route.Waypoints[_waypointIndex];
                     var bearing = BearingDeg(target.X - pos.X, target.Y - pos.Y);
 
-                    // ── 转向修正（朝向新鲜才用，否则保直行）──
+                    // ── 朝向：角色当前朝哪边，决定现在是先转还是直接走（参考 TrustNTE PathPlayer）──
                     var h = _headingService.Latest;
                     var headingFresh = h != null &&
                         now - h.Timestamp.Ticks / TimeSpan.TicksPerMillisecond <= cfg.HeadingStaleMs &&
                         h.Confidence >= cfg.MinHeadingConfidence;
+                    var err = headingFresh ? Wrap180(bearing - h!.HeadingDegrees) : 0.0;
+                    var absErr = Math.Abs(err);
+
+                    bool turning;
+                    if (!headingFresh) turning = false;                 // 朝向不可用：只能直行兜底（有卡住检测）
+                    else if (now < forceWalkUntilMs) turning = false;   // 刚判定转向无效，先直行试探一段
+                    else if (wasTurning) turning = absErr > cfg.TurnResumeDeg;   // 滞回：转到滞回角内才起步
+                    else turning = absErr > cfg.TurnFirstDeg;
+
+                    // 转向无效（朝向卡住/注入没生效）→ 降级直行试探，避免原地死转
+                    if (turning)
+                    {
+                        if (!wasTurning) { turnSinceMs = now; turnStartErr = absErr; }
+                        else if (now - turnSinceMs > cfg.TurnNoProgressMs && absErr > turnStartErr - 5)
+                        {
+                            if (!noProgressWarned)
+                            {
+                                noProgressWarned = true;
+                                Say($"[PathPlayer] 转向 {cfg.TurnNoProgressMs / 1000}s 偏差没收敛（{absErr:F0}°），降级直行试探");
+                            }
+                            turning = false;
+                            forceWalkUntilMs = now + cfg.TurnNoProgressMs;
+                            turnSinceMs = 0;
+                        }
+                    }
+                    else if (now >= forceWalkUntilMs)
+                    {
+                        turnSinceMs = 0;
+                        noProgressWarned = false;
+                    }
+                    wasTurning = turning;
+
+                    // ── W 控制：朝向没对准时松开，对准后才按 W 前进 ──
+                    if (!turning)
+                    {
+                        if (!wDown)
+                        {
+                            _actuator.KeyDown(VkW);
+                            wDown = true;
+                            stuckAnchorMs = now; // 重新起步，卡住窗口从头计时
+                        }
+                    }
+                    else if (wDown)
+                    {
+                        _actuator.KeyUp(VkW);
+                        wDown = false;
+                    }
+
+                    // ── 转向注入：偏差按 (目标方位 - 角色朝向) 计算，小步鼠标修正 ──
                     if (headingFresh && now - lastInjectMs >= cfg.TurnCooldownMs)
                     {
-                        var err = Wrap180(bearing - h!.HeadingDegrees);
                         var counts = SteerCounts(err, cfg.DegPerCount, cfg.MaxCountsPerTick, cfg.DeadbandDeg);
                         if (counts != 0)
                         {
@@ -170,8 +229,13 @@ namespace TrustSP.Services.Pathing
                         }
                     }
 
-                    // ── 卡住检测 ──
-                    if (now - stuckAnchorMs >= cfg.StuckWindowMs)
+                    // ── 卡住检测（只在按住 W 推进时检查；原地转向不算卡住）──
+                    if (!wDown)
+                    {
+                        stuckAnchor = pos;
+                        stuckAnchorMs = now;
+                    }
+                    else if (now - stuckAnchorMs >= cfg.StuckWindowMs)
                     {
                         var mdx = pos.X - stuckAnchor.X; var mdy = pos.Y - stuckAnchor.Y;
                         var moved = Math.Sqrt(mdx * mdx + mdy * mdy);

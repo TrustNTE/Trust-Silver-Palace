@@ -1,147 +1,106 @@
-﻿using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using OpenCvSharp;
-// 项目全局引入 System.Drawing，Size/Rect 有二义性，显式别名锁定 OpenCvSharp
-using Size = OpenCvSharp.Size;
-using Rect = OpenCvSharp.Rect;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TrustSP.Services.Interfaces;
 
 namespace TrustSP.Services.AutoRedeemCode
 {
+    /// <summary>一张图集中模板在指定 ROI 内的最佳匹配结果。</summary>
+    public sealed record RedemptionTemplateMatch(
+        string Name,
+        double Score,
+        int CenterX,
+        int CenterY,
+        bool IsMatch);
+
     /// <summary>
-    /// 一键兑换图集模板服务。
-    /// 资源：Assets\Ntes_OneClickRdmCode\Ntes_OneClickRdmCode.png + 同名 .json
-    /// 分组规则与通用图集模板服务一致：去掉 Nte_ 前缀后，按 [_]?\d+$ 归一化组键，
-    /// 例如 Nte_GoToRedemptionCode1~4 → 组 GoToRedemptionCode（4 变体）。
-    /// 匹配阈值 0.8（与 Fishing 同源常量）。
+    /// Assets\Auto\AutoRedemptionCode 图集的唯一访问入口。
+    /// 灰度模板只加载一次；匹配仅在传入 ROI 内进行，中心坐标返回 1080P 逻辑像素。
     /// </summary>
     public sealed class RedemptionTemplateService
     {
-        private const string AssetDir = "Assets/Ntes_OneClickRdmCode";
-        private const string AtlasPng = "Ntes_OneClickRdmCode.png";
-        private const string AtlasJson = "Ntes_OneClickRdmCode.json";
-        private const double MatchThreshold = 0.8;
-
-        private readonly object _initLock = new();
-        private readonly Dictionary<string, Mat> _templates = new();
-        private readonly Dictionary<string, List<string>> _groups = new();
-        private bool _initialized;
-
-        /// <summary>JSON 中单个切片的几何信息（键与 JSON 原文小写 x/y/w/h 一致）</summary>
-        private sealed class AtlasItem
+        private const string ResourceDirectory = @"Assets\Auto\AutoRedemptionCode";
+        private static readonly string[] TemplateNames =
         {
-            public int x { get; set; }
-            public int y { get; set; }
-            public int w { get; set; }
-            public int h { get; set; }
+            "btu_Settings_1.bmp", "btu_Settings.bmp",
+            "btu_SettingsAccount1.png", "btu_SettingsAccount2.png", "btu_SettingsAccount3.png",
+            "btu_Goto.png", "Image_RedeemCode.png", "btu_EnterRedeemCode.png",
+            "btu_Confirm.png", "btu_Confirm_Yes.png", "Image_RedeemSuccess.png",
+            "Image_Invalid.png", "Image_DuplicateRedemption.png", "Image_NotEligible.png", "btu_Cancel.png"
+        };
+
+        private readonly ILogService _log;
+        private readonly Dictionary<string, Mat> _templates = new(StringComparer.OrdinalIgnoreCase);
+        private readonly object _loadLock = new();
+        private bool _loaded;
+
+        public RedemptionTemplateService(ILogService log)
+        {
+            _log = log;
         }
 
-        /// <summary>
-        /// 组键归一化：Nte_GoToRedemptionCode1 → GoToRedemptionCode
-        /// 与通用图集模板服务同规则 [_]?\d+$。
-        /// </summary>
-        private static string NormalizeGroupKey(string rawKey)
-        {
-            var stem = rawKey.StartsWith("Nte_") ? rawKey.Substring(4) : rawKey;
-            return Regex.Replace(stem, @"[_]?\d+$", string.Empty);
-        }
-
-        /// <summary>懒加载图集：首次使用时切图并缓存（双检锁）</summary>
         public void EnsureLoaded()
         {
-            if (_initialized) return;
-            lock (_initLock)
+            if (_loaded) return;
+            lock (_loadLock)
             {
-                if (_initialized) return;
-
-                var baseDir = Path.Combine(AppContext.BaseDirectory, AssetDir);
-                var pngPath = Path.Combine(baseDir, AtlasPng);
-                var jsonPath = Path.Combine(baseDir, AtlasJson);
-
-                if (!File.Exists(pngPath) || !File.Exists(jsonPath))
-                    throw new FileNotFoundException($"一键兑换图集缺失：{pngPath} / {jsonPath}");
-
-                using var atlas = Cv2.ImRead(pngPath, ImreadModes.Color);
-                if (atlas.Empty())
-                    throw new InvalidDataException($"一键兑换图集读取失败：{pngPath}");
-
-                var dict = JsonSerializer.Deserialize<Dictionary<string, AtlasItem>>(File.ReadAllText(jsonPath));
-                if (dict == null || dict.Count == 0)
-                    throw new InvalidDataException($"一键兑换图集 JSON 为空：{jsonPath}");
-
-                foreach (var kv in dict)
+                if (_loaded) return;
+                foreach (string name in TemplateNames)
                 {
-                    var it = kv.Value;
-                    if (it.w <= 0 || it.h <= 0) continue;
-                    var rect = new Rect(it.x, it.y, it.w, it.h);
-                    if (rect.X < 0 || rect.Y < 0 || rect.Right > atlas.Width || rect.Bottom > atlas.Height) continue;
+                    string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ResourceDirectory, name);
+                    if (!File.Exists(path))
+                    {
+                        _log.LogError($"[自动兑换码] 模板缺失：{name}");
+                        continue;
+                    }
 
-                    // 必须 Clone：atlas using 释放后切片 Mat 失效
-                    var tpl = new Mat(atlas, rect).Clone();
-                    _templates[kv.Key] = tpl;
-
-                    var group = NormalizeGroupKey(kv.Key);
-                    if (!_groups.TryGetValue(group, out var list))
-                        _groups[group] = list = new List<string>();
-                    list.Add(kv.Key);
+                    using Mat source = Cv2.ImRead(path, ImreadModes.Color);
+                    if (source.Empty())
+                    {
+                        _log.LogError($"[自动兑换码] 模板无法读取：{name}");
+                        continue;
+                    }
+                    Mat gray = new();
+                    Cv2.CvtColor(source, gray, ColorConversionCodes.BGR2GRAY);
+                    _templates[name] = gray;
                 }
-
-                _initialized = true;
+                _loaded = true;
+                _log.LogDebug($"[自动兑换码] 图集加载完成 {_templates.Count}/{TemplateNames.Length}");
             }
         }
 
-        /// <summary>
-        /// 在给定场景（通常为已裁剪的 ROI 区域）内对指定组的所有变体做 MatchTemplate，
-        /// 取最高分且 ≥ 阈值的命中。center 为场景内局部坐标。
-        /// matchedKey   可空注解
-        /// </summary>
-        public bool TryMatchAny(Mat scene, string groupKey, out Point center, out string? matchedKey, double? threshold = null)
+        public RedemptionTemplateMatch FindBest(Mat frame, Rect roi, double threshold, params string[] names)
         {
             EnsureLoaded();
-            center = default;
-            matchedKey = null;
-            var thr = threshold ?? MatchThreshold;
-            if (scene.Empty() || !_groups.TryGetValue(groupKey, out var keys)) return false;
-
-            double best = -1;
-            string? bestKey = null;
-            Point bestLoc = default;
-            Size bestSize = default;
-
-            foreach (var key in keys)
+            RedemptionTemplateMatch best = new(names.FirstOrDefault() ?? string.Empty, 0, 0, 0, false);
+            foreach (string name in names)
             {
-                if (!_templates.TryGetValue(key, out var tpl)) continue;
-                if (scene.Width < tpl.Width || scene.Height < tpl.Height) continue;
-
-                using var res = new Mat();
-                Cv2.MatchTemplate(scene, tpl, res, TemplateMatchModes.CCoeffNormed);
-                Cv2.MinMaxLoc(res, out _, out var maxVal, out _, out var maxLoc);
-                if (maxVal > best)
-                {
-                    best = maxVal;
-                    bestKey = key;
-                    bestLoc = maxLoc;
-                    bestSize = tpl.Size();
-                }
+                if (!_templates.TryGetValue(name, out Mat? template)) continue;
+                var match = MatchOne(frame, template, name, roi, threshold);
+                if (match.Score > best.Score) best = match;
             }
-
-            if (bestKey is null || best < thr) return false;
-            center = new Point(bestLoc.X + bestSize.Width / 2, bestLoc.Y + bestSize.Height / 2);
-            matchedKey = bestKey;
-            return true;
+            return best;
         }
 
-        /// <summary>释放全部模板 Mat</summary>
-        public void Dispose()
+        private static RedemptionTemplateMatch MatchOne(Mat frame, Mat template, string name, Rect roi, double threshold)
         {
-            lock (_initLock)
-            {
-                foreach (var m in _templates.Values) m.Dispose();
-                _templates.Clear();
-                _groups.Clear();
-                _initialized = false;
-            }
+            Rect safe = roi.Intersect(new Rect(0, 0, frame.Width, frame.Height));
+            if (safe.Width <= template.Width || safe.Height <= template.Height)
+                return new RedemptionTemplateMatch(name, 0, 0, 0, false);
+
+            using Mat sourceGray = new();
+            if (frame.Channels() == 1) frame.CopyTo(sourceGray);
+            else Cv2.CvtColor(frame, sourceGray, ColorConversionCodes.BGR2GRAY);
+            using Mat sourceRoi = new(sourceGray, safe);
+            using Mat result = new();
+            Cv2.MatchTemplate(sourceRoi, template, result, TemplateMatchModes.CCoeffNormed);
+            Cv2.MinMaxLoc(result, out _, out double maxValue, out _, out Point maxLocation);
+
+            int centerX = safe.X + maxLocation.X + template.Width / 2;
+            int centerY = safe.Y + maxLocation.Y + template.Height / 2;
+            return new RedemptionTemplateMatch(name, maxValue, centerX, centerY, maxValue >= threshold);
         }
     }
 }

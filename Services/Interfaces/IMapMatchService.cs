@@ -20,6 +20,18 @@ namespace TrustSP.Services.Interfaces
         Point? MatchMiniMapToBigMap(Mat fullScreenFrame, int centerX, int centerY, int radius);
 
         /// <summary>
+        /// 从全屏帧中按矩形 ROI 裁取小地图画面（BGR 深拷贝，调用方负责 Dispose）。
+        /// </summary>
+        /// <param name="fullScreenFrame">当前游戏全屏截图（BGR）。</param>
+        /// <param name="x">ROI 左上角 X（1080P 逻辑坐标）。</param>
+        /// <param name="y">ROI 左上角 Y（1080P 逻辑坐标）。</param>
+        /// <param name="width">ROI 宽度（像素）。</param>
+        /// <param name="height">ROI 高度（像素）。</param>
+        /// <param name="saveToFile">是否同时保存采样图到 Data\MapDebug\MinimapSamples。</param>
+        /// <returns>裁取区域图；参数非法或越界返回 null。</returns>
+        Mat? ExtractRegion(Mat fullScreenFrame, int x, int y, int width, int height, bool saveToFile);
+
+        /// <summary>
         /// 从全屏帧中裁取小地图取值区（取值圆外接矩形的原始图像），用于小地图预览与数据采集。
         /// </summary>
         /// <param name="fullScreenFrame">当前游戏全屏截图（BGR）。</param>

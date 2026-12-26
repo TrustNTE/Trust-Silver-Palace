@@ -149,18 +149,30 @@ namespace TrustSP.Update
         /// <summary>完成态：由 Program.cs 在替换成功后调用。</summary>
         public void ShowDoneState(bool updated, string? version = null)
         {
-            _isUpdating = false;
-            CloseBtn.Visibility = Visibility.Collapsed;
-            StatusText.Visibility = Visibility.Collapsed;
-            SourcePanel.Visibility = Visibility.Collapsed;
-            DownloadProgress.Visibility = Visibility.Collapsed;
-            ActionBtn.Visibility = Visibility.Collapsed;
-            RetryBtn.Visibility = Visibility.Collapsed;
+            // 更新流程跑在后台线程（Task.Run），直接改控件会抛“调用线程无法访问此对象”，
+            // 之前这个异常被 StartUpdateAsync 的 catch 吞掉后误报成“更新失败”，所以这里统一切回 UI 线程再改控件
+            void Apply()
+            {
+                _isUpdating = false;
+                CloseBtn.Visibility = Visibility.Collapsed;
+                StatusText.Visibility = Visibility.Collapsed;
+                SourcePanel.Visibility = Visibility.Collapsed;
+                DownloadProgress.Visibility = Visibility.Collapsed;
+                ActionBtn.Visibility = Visibility.Collapsed;
+                RetryBtn.Visibility = Visibility.Collapsed;
 
-            DonePanel.Visibility = Visibility.Visible;
-            DoneVersionText.Text = updated
-                ? (string.IsNullOrEmpty(version) ? "您已更新完毕，当前已是最新版本" : $"已更新到 v{version}，当前已是最新版本")
-                : "您已安装最新版本，无需更新";
+                DonePanel.Visibility = Visibility.Visible;
+                DoneVersionText.Text = updated
+                    ? (string.IsNullOrEmpty(version) ? "您已更新完毕，当前已是最新版本" : $"已更新到 v{version}，当前已是最新版本")
+                    : "您已安装最新版本，无需更新";
+            }
+
+            try
+            {
+                if (Dispatcher.CheckAccess()) Apply();
+                else Dispatcher.Invoke(Apply);
+            }
+            catch { }
         }
 
         private void BtnLaunch_Click(object sender, RoutedEventArgs e) => LaunchMainApp();

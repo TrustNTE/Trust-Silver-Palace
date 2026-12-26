@@ -38,7 +38,7 @@
                 </StackPanel>
                 <ui:TextBlock Grid.Column="1" Text="{Binding HeadingDegreesText}" FontTypography="Subtitle" Foreground="{ui:ThemeResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" Margin="0,0,36,0"/>
             </Grid>
-            <!-- 取值参数（1080P 逻辑坐标），改动自动落盘 config.json；裁小地图取值区用 -->
+            <!-- 取值参数（1080P 逻辑坐标）：整块小地图 ROI + 内部箭头 ROI -->
             <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
             <Grid Margin="16,12,16,16">
                 <Grid.ColumnDefinitions>
@@ -51,24 +51,49 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <!-- 第一行：圆心 X / 圆心 Y / 半径 -->
-                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,28,12">
-                    <ui:TextBlock Text="{helpers:Trans '取值圆心 X'}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <ui:NumberBox Value="{Binding Config.MapMatch.MinimapCenterX, Mode=TwoWay}" Width="180" MinWidth="180" Minimum="0" Maximum="1920" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+
+                <!-- 第一行：小地图 ROI X / Y / 宽 / 高 -->
+                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans '小地图 X'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.MinimapRoiX, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="0" Maximum="1920" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
                 </StackPanel>
-                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,28,12">
-                    <ui:TextBlock Text="{helpers:Trans '取值圆心 Y'}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <ui:NumberBox Value="{Binding Config.MapMatch.MinimapCenterY, Mode=TwoWay}" Width="180" MinWidth="180" Minimum="0" Maximum="1080" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans 'Y'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.MinimapRoiY, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="0" Maximum="1080" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
                 </StackPanel>
-                <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,28,12">
-                    <ui:TextBlock Text="{helpers:Trans '取值半径'}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <ui:NumberBox Value="{Binding Config.MapMatch.MinimapRadius, Mode=TwoWay}" Width="180" MinWidth="180" Minimum="20" Maximum="540" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans '宽'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.MinimapRoiWidth, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="20" Maximum="1920" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
                 </StackPanel>
-                <!-- 第二行：预览缩放（"保存采样图"为匹配模块专用，已从 UI 移除，配置属性保留） -->
-                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:TextBlock Text="{helpers:Trans '预览缩放'}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <ui:NumberBox Value="{Binding Config.MapMatch.PreviewZoom, Mode=TwoWay}" Width="180" MinWidth="180" Minimum="1" Maximum="16" SmallChange="0.5" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                <StackPanel Grid.Row="0" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans '高'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.MinimapRoiHeight, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="20" Maximum="1080" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                </StackPanel>
+
+                <!-- 第二行：箭头 ROI X / Y / 宽 / 高 -->
+                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans '箭头 X'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.ArrowRoiX, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="0" Maximum="1920" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans 'Y'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.ArrowRoiY, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="0" Maximum="1080" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans '宽'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.ArrowRoiWidth, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="20" Maximum="1920" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,10">
+                    <ui:TextBlock Text="{helpers:Trans '高'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.ArrowRoiHeight, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="20" Maximum="1080" SmallChange="1" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
+                </StackPanel>
+
+                <!-- 第三行：预览缩放（"保存采样图"为匹配模块专用，已从 UI 移除，配置属性保留） -->
+                <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:TextBlock Text="{helpers:Trans '预览缩放'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox Value="{Binding Config.MapMatch.PreviewZoom, Mode=TwoWay}" Width="96" MinWidth="96" Minimum="1" Maximum="16" SmallChange="0.5" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"/>
                     <ui:TextBlock Text="x" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
                 </StackPanel>
             </Grid>

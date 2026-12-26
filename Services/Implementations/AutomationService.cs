@@ -125,14 +125,12 @@ namespace TrustSP.Services
         // 每帧 8MB 托管数组(MatToBitmapSource)的 LOH 分配风暴 → GC 频繁暂停 → 整窗 UI 冻结。
         private int _lastUiPushTick = -100000;
         private readonly NteWordFTemplateService _wordFTemplates;
-        private readonly IOcrService _ocrService;
 
         public AutomationService(
             IGameService gameService, LauncherService launcherService, IConfigService configService,
             ILogService logService, IInputService inputService, INteInteractionService nteInteractionService,
             IInputRouter router, ICoordinateMapper coordMapper,
-            NteRenderContextManager nteRenderCtx, GameSupervisorService supervisor, NteGameStateTemplateService gameStateTemplates,
-            IOcrService ocrService)
+            NteRenderContextManager nteRenderCtx, GameSupervisorService supervisor, NteGameStateTemplateService gameStateTemplates)
         {
             _gameService = gameService;
             _launcherService = launcherService;
@@ -145,7 +143,6 @@ namespace TrustSP.Services
             _nteRenderCtx = nteRenderCtx;
             _supervisor = supervisor;
             _gameStateTemplates = gameStateTemplates;
-            _ocrService = ocrService;
             _wordFTemplates = new NteWordFTemplateService(logService);
 
             _logService.OnLogReceived += (msg) => OnLogReceived?.Invoke(msg);

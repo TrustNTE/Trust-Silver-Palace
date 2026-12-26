@@ -75,9 +75,9 @@ namespace TrustSP.Services
             switch (CurrentDrive)
             {
                 case InputDriveType.Physical:
-                    // 物理点击直接走系统鼠标事件，没有光标守卫，发出即视为成功
-                    _inputService.SendPhysicalClickWithRestore(hwnd, clientX, clientY, isLeft);
-                    return true;
+                    // 物理点击没有光标守卫，但抢不到前台/坐标换算失败时 SendPhysicalClickWithRestore 会返回 false，
+                    // 必须把结果透传出去，调用方才能重试而不是误报“已点击”。
+                    return _inputService.SendPhysicalClickWithRestore(hwnd, clientX, clientY, isLeft);
                 case InputDriveType.Background:
                     // 后台点击用 PostMessage，不碰真实光标，发出即视为成功
                     _inputService.SendBackgroundMouseClick(hwnd, clientX, clientY, isLeft);

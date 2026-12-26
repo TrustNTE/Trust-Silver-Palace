@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using TrustSP.Services.Activities;
 using TrustSP.Services.Interfaces;
 using TrustSP.ViewModels.Activities;
+using TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit;
 
 namespace TrustSP.ViewModels
 {
@@ -12,14 +12,17 @@ namespace TrustSP.ViewModels
     /// </summary>
     public partial class UniversalTasksViewModel : ObservableObject
     {
-        public ObservableCollection<ActivityViewModelBase> ActivityCards { get; } = new();
+        public ObservableCollection<object> ActivityCards { get; } = new();
 
-        public UniversalTasksViewModel(CoffeeWorkshopViewModel coffee, ILogService log, IDispatcherService dispatcher)
+        public UniversalTasksViewModel(
+            CoffeeWorkshopViewModel coffee,
+            AutomationViewModel scarletGambit,
+            ILogService log,
+            IDispatcherService dispatcher)
         {
             ActivityCards.Add(coffee);
-            // 红藤秘弈占位活动：无外部依赖，直接构造，避免同类型多实例 DI 歧义
-            ActivityCards.Add(new PlaceholderActivityViewModel(
-                new PlaceholderActivityService("RedVineChess", "红藤秘弈", log), "红藤秘弈", log, dispatcher));
+            // 红藤秘弈已接入真实自动化 VM，替换原占位卡片，避免在万能事务页误显示“敬请期待”。
+            ActivityCards.Add(scarletGambit);
         }
     }
 }

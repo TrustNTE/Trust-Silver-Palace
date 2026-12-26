@@ -4,14 +4,19 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using TrustSP.Helpers;
 using TrustSP.Services;
+using TrustSP.Services.AutoBattle;
+using TrustSP.Services.AutoMail;
 using TrustSP.Services.AutoStory;
+using TrustSP.Services.MainUi;
 using TrustSP.Services.Dps;
 using TrustSP.Services.Dps.LocalV2;
+using TrustSP.Services.Dps.Silver;
 using TrustSP.Services.Implementations;
 using TrustSP.Services.Interfaces;
 using TrustSP.Services.Interfaces.Implementations;
@@ -22,8 +27,10 @@ using TrustSP.Services.VersionActivity;
 using TrustSP.ViewModels;
 using TrustSP.ViewModels.Pages;
 using TrustSP.Infrastructure.ScarletGambit;
+using TrustSP.Models.Ocr;
 using TrustSP.Models.ScarletGambit;
 using TrustSP.Services.Activities.ScarletGambit;
+using TrustSP.Services.Ocr;
 using TrustSP.ViewModels.Pages.VersionActivity.FishingCatchBattle;
 using TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit;
 using TrustSP.Views;
@@ -54,6 +61,10 @@ namespace TrustSP
         protected override void OnStartup(StartupEventArgs e)
         {
             try { System.IO.Directory.CreateDirectory(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs")); } catch { }
+
+            // 更新器自更新落地：更新器运行时无法覆盖自身，发布包把新版更新器同时放成 TrustSP.update.exe.new，
+            // 由主程序在更新器已退出后启动时换成正式文件，避免主程序内置的 UpdaterSha256 与磁盘上的旧更新器对不上
+            TryApplyPendingUpdater();
 
 
             _mutex = new Mutex(true, @"Local\TrustSP_SingleInstance", out bool createdNew);
@@ -126,8 +137,17 @@ namespace TrustSP
                 services.AddSingleton<IInputService, InputService>();
                 services.AddSingleton<INteInteractionService, NteInteractionService>();
                 services.AddSingleton<ILogService, LogService>();
-                services.AddSingleton<IDpsCoreService, DpsLocalEngineV2>();
-                services.AddSingleton<IOcrService, OnnxOcrService>();
+                // OCR：单例模型复用，模型目录默认自动探测 Assets\Models\Ocr_Models；预热默认关闭（首次识别惰性加载）
+                services.AddSingleton(new OcrOptions());
+                services.AddSingleton<IOcrService, OcrService>();
+                services.AddSingleton<IScarletOcrReader, ScarletOcrReaderAdapter>();
+                // 白银之城战斗日志走 TCP + AES-256-GCM（cmd 23800），旧 NTE UDP 位域引擎解不出任何字段，
+                // 因此 IDpsCoreService 改注册 Silver 实现；DpsLocalEngineV2 保留代码不再挂载。
+                // 定位跟踪器是共享单例：DPS 抓包启动时 Attach，定位地图窗口订阅同一个实例拿实时坐标。
+                services.AddSingleton<TrustSP.Services.Position.Silver.SilverLocationTracker>();
+                // 邮件状态跟踪器：复用同一条白银抓包链路，AutoMailService 根据 20601/20605 判断是否需要进邮箱
+                services.AddSingleton<TrustSP.Services.AutoMail.SilverMailTracker>();
+                services.AddSingleton<IDpsCoreService, DpsSilverEngine>();
 
                 services.AddSingleton<LauncherService>();
                 services.AddSingleton<TrustSP.Services.LauncherButtonTemplateService>(); // 启动器 update_btn / start_btn 模板
@@ -139,8 +159,7 @@ namespace TrustSP
                 services.AddSingleton<TaskLaneCoordinator>();
                 services.AddTransient<MacroPlayer>();   // 调度器与录制页各持独立实例，避免回放状态互相覆盖
                 services.AddSingleton<IWindowService, WindowService>();
-                services.AddSingleton<IModelDownloadService, ModelDownloadService>();
-                services.AddSingleton<IDialogService, DialogService>();
+                                services.AddSingleton<IDialogService, DialogService>();
                 services.AddSingleton<IFileDialogService, FileDialogService>();
                 services.AddSingleton<IShellService, ShellService>();
                 services.AddSingleton<IMapMatchService, MapMatchService>();
@@ -156,7 +175,6 @@ namespace TrustSP
                 services.AddSingleton<TrustSP.Services.Dungeon.PilgrimageDungeonFlow>();
                 services.AddSingleton<TrustSP.Services.Dungeon.HuntDungeonFlow>();
 
-                services.AddSingleton<TrustSP.ViewModels.RedeemCodeWindowViewModel>();
                 services.AddSingleton<IInputRouter, InputRouter>();
                 services.AddSingleton<NteRenderContextManager>();
                 services.AddSingleton<ICoordinateMapper, CoordinateMapper>();
@@ -171,26 +189,50 @@ namespace TrustSP
                 services.AddSingleton(sp => sp.GetRequiredService<TrustSP.Services.Interfaces.IConfigService>().Load().FishingCatchBattle);
                 services.AddSingleton<SpearFishRunner>();
 
-                // 红藤秘弈（策略自动出牌，MVVM）：
-                // Model 只依赖纯数据与原始 16 份 JSON 配置；这里把基础设施接口绑定到模拟识别/状态读取/点击实现，
-                // 供 M3 离线闭环与页面演示使用，M4 接入真实截图/OCR/点击时仅替换这组接口实现，策略与流程编排不改。
+                // 红藤秘弈（策略自动出牌，MVVM）：真实截图/模板/OCR/点击链路。
+                // 模型层只依赖纯数据与原始 16 份 JSON；基础设施按接口注入，测试可替换为 Fake。
                 services.AddSingleton<IScarletConfigRepository>(_ => new JsonScarletConfigRepository());
                 services.AddSingleton<ScarletStrategyOptions>();
                 services.AddSingleton<ScarletCoordinatorOptions>();
                 services.AddSingleton(sp => new PlayStrategyFacade(
                     new ScarletScoreCalculator(sp.GetRequiredService<IScarletConfigRepository>().Current),
                     sp.GetRequiredService<ScarletStrategyOptions>()));
-                services.AddSingleton(sp => new SimulatedScarletWorld(
-                    sp.GetRequiredService<IScarletConfigRepository>().Current,
-                    sp.GetRequiredService<ScarletStrategyOptions>()));
-                services.AddSingleton<IScarletHandCardRecognizer>(sp =>
-                    new SimulatedHandCardRecognizer(sp.GetRequiredService<SimulatedScarletWorld>()));
-                services.AddSingleton<IGameStateReader>(sp =>
-                    new SimulatedGameStateReader(sp.GetRequiredService<SimulatedScarletWorld>()));
-                services.AddSingleton<IPlayCardExecutor>(sp =>
-                    new SimulatedPlayCardExecutor(sp.GetRequiredService<SimulatedScarletWorld>()));
-                services.AddSingleton<IScarletStabilityWaiter, ImmediateStabilityWaiter>();
-                services.AddTransient<RoundCoordinator>();
+
+                services.AddSingleton<ScarletGambitTemplateBank>();
+                services.AddSingleton<ScarletHandRecognitionOptions>();
+                services.AddSingleton<ScarletPlayExecutorOptions>();
+                services.AddSingleton<ScarletStabilityOptions>();
+                services.AddSingleton<ScarletTableSideContextOptions>();
+                services.AddSingleton<TableSideServiceOptions>();
+                services.AddSingleton<ScarletMainFlowOptions>();
+                services.AddSingleton<ScarletGameStateOptions>();
+                services.AddSingleton<ScarletInformantRecognitionOptions>();
+                services.AddSingleton(_ => ScarletBuffCatalog.LoadDefault());
+
+                services.AddSingleton<IScarletScreenGateway, ScarletWindowScreenGateway>();
+                services.AddSingleton<ScarletInformantRecognizer>();
+                services.AddSingleton<IScarletHandCardRecognizer>(sp => new ScarletHandCardRecognizer(
+                    sp.GetRequiredService<IScarletScreenGateway>(),
+                    sp.GetRequiredService<ScarletGambitTemplateBank>(),
+                    sp.GetRequiredService<ScarletHandRecognitionOptions>()));
+                services.AddSingleton<IGameStateReader>(sp => new ScarletGameStateReader(
+                    sp.GetRequiredService<IScarletScreenGateway>(),
+                    sp.GetRequiredService<IScarletOcrReader>(),
+                    sp.GetRequiredService<ScarletGambitTemplateBank>(),
+                    sp.GetRequiredService<IScarletConfigRepository>(),
+                    sp.GetRequiredService<ScarletInformantRecognizer>(),
+                    sp.GetRequiredService<ScarletGameStateOptions>()));
+                services.AddSingleton<IPlayCardExecutor>(sp => new ScarletPlayCardExecutor(
+                    sp.GetRequiredService<IScarletScreenGateway>(),
+                    (ScarletHandCardRecognizer)sp.GetRequiredService<IScarletHandCardRecognizer>(),
+                    sp.GetRequiredService<ScarletGambitTemplateBank>(),
+                    sp.GetRequiredService<ScarletPlayExecutorOptions>()));
+                services.AddSingleton<IScarletStabilityWaiter, ScarletScreenStabilityWaiter>();
+                services.AddSingleton<IScarletTableSideContextReader, ScarletTableSideContextReader>();
+                services.AddSingleton<ScarletTableSideService>();
+                services.AddSingleton<ScarletMainFlow>();
+                // 主流程、页面 VM 与热键必须共享同一个账本实例。
+                services.AddSingleton<RoundCoordinator>();
 
                 // VM 区（Transient —— 页面关闭即释放，Dispose 已解绑事件，无泄漏）
                 services.AddTransient<VersionActivityPageViewModel>();
@@ -226,10 +268,11 @@ namespace TrustSP
                 services.AddSingleton<NteGameStateTemplateService>();
                 services.AddSingleton<NteMacroTemplateService>();
                 services.AddSingleton<GameSupervisorService>();
-                // 主界面自救（房子+气泡=主界面；ESC 自救循环，失败可按设置重启游戏）
-                services.AddSingleton<TrustSP.Services.Detectors.NteSelfRescueTemplateService>();
-                services.AddSingleton<TrustSP.Services.Detectors.NteSelfRescueDetector>();
-                services.AddSingleton<TrustSP.Services.Detectors.NteSelfRescueRunner>();
+                // 主界面判断 + 返回主界面（Assets\Auto\MainUi；统一入口 IMainUiService，自动领取邮件 / 自动副本等直接注入调用）
+                services.AddSingleton<MainUiDetector>();
+                services.AddSingleton<IMainUiService, MainUiService>();
+                // 多任务画面控制权仲裁器：手动一键兑换最高优先立即抢占；自动兑换码 > 自动邮箱且两者仅空闲执行
+                services.AddSingleton<IGameTaskArbiter, GameTaskArbiter>();
                 // 鼠标被抢走守卫：任务运行时连续被抢 N 次 → 暂停任务 + 弹置顶提示
                 services.AddSingleton<TrustSP.Services.Game.MouseStealGuardService>();
                 // 前台闸门：失焦时任务原地挂起（不停止），回到游戏自动继续
@@ -237,10 +280,17 @@ namespace TrustSP
 
                 // 钓鱼模块子服务
 
-                services.AddHttpClient<IRedeemCodeService, RedeemCodeService>();
-                services.AddSingleton<IRedeemWindowService, RedeemWindowService>();
                 services.AddSingleton<IDispatcherService, DispatcherService>();   // WPF UI 线程助手，保留
                 services.AddSingleton<IClipboardService, ClipboardService>();
+                services.AddHttpClient<IRedeemCodeService, RedeemCodeService>();
+                services.AddSingleton<IRedeemWindowService, RedeemWindowService>();
+                services.AddTransient<TrustSP.ViewModels.Windows.RedeemCodeWindowViewModel>();
+                services.AddSingleton<TrustSP.Services.AutoRedeemCode.RedemptionTemplateService>();
+                services.AddSingleton<TrustSP.Services.AutoRedeemCode.IGameUidService,
+                                      TrustSP.Services.AutoRedeemCode.GameUidService>();
+                services.AddSingleton<TrustSP.Services.AutoRedeemCode.IRedemptionService,
+                                      TrustSP.Services.AutoRedeemCode.RedemptionService>();
+                services.AddSingleton<TrustSP.Services.AutoRedeemCode.AutoRedeemTriggerService>();
                 services.AddSingleton<IStartupService, StartupService>();
                 services.AddSingleton<LocalApiService>();
                 // 抽卡分析抓包引擎
@@ -265,6 +315,9 @@ namespace TrustSP
                 services.AddSingleton<TrustSP.ViewModels.Dps.DpsCharacterDetailViewModel>();
                 services.AddSingleton<TrustSP.ViewModels.Dps.DpsWindowViewModel>();
                 services.AddSingleton<IDpsWindowService, TrustSP.Services.Dps.DpsWindowService>();
+                // ===== 白银之城定位地图窗口（同进程独立窗口 + MVVM；VM 单例，复用缩略图与定位订阅） =====
+                services.AddSingleton<TrustSP.ViewModels.Windows.SilverMapWindowViewModel>();
+                services.AddSingleton<TrustSP.Services.Interfaces.ISilverMapWindowService, TrustSP.Services.Position.Silver.SilverMapWindowService>();
 
 
                 services.AddSingleton<AutoDungeonPageViewModel>();
@@ -315,6 +368,8 @@ namespace TrustSP
                 services.AddTransient<GachaAnalysisPage>(); // 抽卡分析页
 
                 services.AddSingleton<AutoStoryService>();
+                services.AddSingleton<AutoMailService>();
+                services.AddSingleton<AutoBattleService>();
                 services.AddSingleton<RealTimePageViewModel>();
                 services.AddTransient<AssistantPage>();
                 services.AddTransient<RealTimePage>();              // 实时触发页（自动剧情 / 自动战斗）
@@ -325,10 +380,6 @@ namespace TrustSP
                 services.AddTransient<CommunityLinksPage>();        // 社区-友情链接页
                 services.AddTransient<CommunityPage>();             // 社区-交流社区页
 
-                // 一键兑换
-                services.AddSingleton<TrustSP.Services.AutoRedeemCode.RedemptionTemplateService>();
-                services.AddSingleton<TrustSP.Services.AutoRedeemCode.IRedemptionService,
-                                      TrustSP.Services.AutoRedeemCode.RedemptionService>();
                 // 注册快捷键统筹服务
                 services.AddSingleton<HotkeyCoordinatorService>();
                 ServiceProvider = services.BuildServiceProvider();
@@ -349,17 +400,26 @@ namespace TrustSP
                 var jsEngine = ServiceProvider.GetRequiredService<ScriptEngineService>();
                 var spearFish = ServiceProvider.GetRequiredService<SpearFishRunner>();
                 var workshop = ServiceProvider.GetRequiredService<TrustSP.Services.Activities.CoffeeWorkshop.WorkshopAutomationService>();
-                var redemption = ServiceProvider.GetService<TrustSP.Services.AutoRedeemCode.IRedemptionService>() as TrustSP.Services.AutoRedeemCode.RedemptionService;
+                var autoMail = ServiceProvider.GetService<AutoMailService>();
+                var autoBattle = ServiceProvider.GetService<AutoBattleService>();
+                var redemption = ServiceProvider.GetRequiredService<TrustSP.Services.AutoRedeemCode.IRedemptionService>();
+                var arbiter = ServiceProvider.GetRequiredService<IGameTaskArbiter>();
                 var stopLog = ServiceProvider.GetRequiredService<ILogService>();
                 void StopAllRunningJobs()
                 {
                     bool any = false;
+                    try { arbiter.ResetAll("截图引擎已停止"); } catch { }
                     if (scheduler.IsRunning) any = true;
                     try { scheduler.Stop(); } catch { }
                     try { jsEngine.StopScript(); } catch { }
                     try { spearFish.Stop(); } catch { }
                     try { workshop.Stop(); } catch { }
-                    try { redemption?.Stop(); } catch { }
+                    // 自动领取邮件是多步长回合（ESC→点邮箱→等相机→领取循环），必须立刻掐断当前轮次，
+                    // 否则这一轮会带着旧帧/旧句柄继续按键点击；只中止当前轮、不关闭监听，引擎重启后自动恢复
+                    try { autoMail?.AbortCurrentRound(); } catch { }
+                    // 自动战斗是连续长按左键的状态机：引擎一停必须立刻松开左键并回待机，只回待机、不关闭监听
+                    try { autoBattle?.AbortBattle(); } catch { }
+                    try { redemption.AbortCurrentRun(); } catch { }
                     // 任务账本：任务模块、自动副本、宏回放（先同步发取消信号再等待退出）
                     if (TaskRuntimeRegistry.Count > 0) any = true;
                     _ = Task.Run(() => TaskRuntimeRegistry.StopAllAsync(TimeSpan.FromSeconds(2)));
@@ -380,6 +440,18 @@ namespace TrustSP
                 // 自动剧情：上次开着的话，启动后自动恢复监听（需启动截图引擎后才会真正开始识别）
                 if (config.AutoStoryEnabled)
                     ServiceProvider.GetRequiredService<AutoStoryService>().Start();
+
+                // 自动领取邮件：默认开启，启动后自动恢复定时巡查（需启动截图引擎后才会真正开始识别）
+                if (config.AutoClaimMailEnabled)
+                    ServiceProvider.GetRequiredService<AutoMailService>().Start();
+
+                // 自动兑奖码：实时检查 redeem-codes.json 内容版本，新码与顶部手动入口共用兑换服务
+                if (config.AutoRedeemEnabled)
+                    ServiceProvider.GetRequiredService<TrustSP.Services.AutoRedeemCode.AutoRedeemTriggerService>().Start();
+
+                // 自动战斗：上次开着的话，启动后自动恢复监听（需启动截图引擎后才会真正开始识别）
+                if (config.AutoBattleEnabled)
+                    ServiceProvider.GetRequiredService<AutoBattleService>().Start();
 
 
                 if (config.EnableLocalApi)
@@ -470,6 +542,27 @@ namespace TrustSP
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
             {
             }
+        }
+
+        private static void TryApplyPendingUpdater()
+        {
+            try
+            {
+                string dir = AppDomain.CurrentDomain.BaseDirectory;
+                string pending = System.IO.Path.Combine(dir, "TrustSP.update.exe.new");
+                string target = System.IO.Path.Combine(dir, "TrustSP.update.exe");
+                if (!System.IO.File.Exists(pending)) return;
+
+                // 内容相同就保留 .new 不反复写盘：下一版清单比对时哈希一致，可避免重复下载更新器
+                if (System.IO.File.Exists(target))
+                {
+                    byte[] pendingHash = SHA256.HashData(System.IO.File.ReadAllBytes(pending));
+                    byte[] targetHash = SHA256.HashData(System.IO.File.ReadAllBytes(target));
+                    if (pendingHash.AsSpan().SequenceEqual(targetHash)) return;
+                }
+                System.IO.File.Move(pending, target, overwrite: true);
+            }
+            catch { }
         }
 
         protected override void OnExit(ExitEventArgs e)

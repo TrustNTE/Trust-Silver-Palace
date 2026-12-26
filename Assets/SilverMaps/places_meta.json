@@ -1,0 +1,5293 @@
+{
+ "version": "2026-12-22",
+ "game": "SilverPalace",
+ "note": "生产版全局点位元数据：143 房产/商铺 + 19 官方地标 + 13 POIFlag + 12 子区域 + 3 大区。世界坐标 = UE cm（与 UDP CS_LocationSync X/Y/Z 同系）；px/py 按 map_meta 同一换算公式生成；places 内部顺序 = 143 房产 → 19 地标 → 13 POI。",
+ "coordinate_formula": {
+  "world_to_px": "px = canvas.width/2 + (x - center_world.x) / pixel_size_rate_cm ; py = canvas.height/2 + (y - center_world.y) / pixel_size_rate_cm",
+  "px_to_world": "x = center_world.x + (px - canvas.width/2) * pixel_size_rate_cm ; y = center_world.y + (py - canvas.height/2) * pixel_size_rate_cm",
+  "px_to_tile": "col = floor(px / tile_size) ; row = floor(py / tile_size)",
+  "tile_to_px": "x0 = col * tile_size ; y0 = row * tile_size",
+  "local_px": "lx = px - col * tile_size ; ly = py - row * tile_size",
+  "tile_id": "TileID = 1000 + row * 20 + col",
+  "y_flip": false
+ },
+ "center_world": {
+  "x": 95852.190247,
+  "y": 75424.949745,
+  "z": 0.0
+ },
+ "pixel_size_rate_cm": 39.0625,
+ "canvas": {
+  "width": 6144,
+  "height": 4096
+ },
+ "subregion_rule": "子区域判定优先用 UDP map_id（=SubRegionID）；map_id 未知时才用 world 到各子区域 center_world 的距离兜底。box_px 是解锁瓦片分组框（粗框，非行政区多边形），福荣区青藤小居/望塔公馆两点落在框外，不能当硬边界。",
+ "world_coord_note": "世界坐标只认 C_HouseRegion.RegionLocation 与 C_HouseZonePoint.LoadPoint（已由反编译 Lua s_BW_H_HouseCamera / s_CSM_HR_HouseContainerSystem 证实与 UDP 同系）；C_HouseBlock.Block2DPos / Surround2DPos 是 UI 坐标，不可反推世界坐标。",
+ "regions": [
+  {
+   "id": 100001001,
+   "name": "莫戈街",
+   "name_id": 1010500111,
+   "icon": "T_RegionalExploration_MogStreet_Tab",
+   "center_world": {
+    "x": 103614.0,
+    "y": 36261.0,
+    "z": 0.0
+   },
+   "subregion_ids": [
+    100001001001,
+    100001001002,
+    100001001003,
+    100001001004
+   ]
+  },
+  {
+   "id": 100001002,
+   "name": "四冠街",
+   "name_id": 1010500112,
+   "icon": "T_RegionalExploration_SiGuanStreet_Tab",
+   "center_world": {
+    "x": 99252.0,
+    "y": 95885.0,
+    "z": 0.0
+   },
+   "subregion_ids": [
+    100001002001,
+    100001002002,
+    100001002003,
+    100001002004,
+    100001002005,
+    100001002006
+   ]
+  },
+  {
+   "id": 100001004,
+   "name": "白日大道",
+   "name_id": 1010500113,
+   "icon": "T_RegionalExploration_WhiteDayAvenue_Tab",
+   "center_world": {
+    "x": 152700.0,
+    "y": 62596.0,
+    "z": 0.0
+   },
+   "subregion_ids": [
+    100001004002,
+    100001004001
+   ]
+  }
+ ],
+ "subregions": [
+  {
+   "id": 100001001001,
+   "name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "center_world": {
+    "x": 142917.51,
+    "y": 32612.49,
+    "z": 0.0
+   },
+   "box_px": [
+    3072,
+    0,
+    5120,
+    2048
+   ],
+   "tiles": [
+    1003,
+    1004,
+    1023,
+    1024
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 3
+  },
+  {
+   "id": 100001001002,
+   "name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "center_world": {
+    "x": 128296.19,
+    "y": 49672.58,
+    "z": 0.0
+   },
+   "box_px": [
+    3072,
+    0,
+    5120,
+    3072
+   ],
+   "tiles": [
+    1003,
+    1004,
+    1023,
+    1024,
+    1043,
+    1044
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 2
+  },
+  {
+   "id": 100001001003,
+   "name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "center_world": {
+    "x": 86182.59,
+    "y": 47012.62,
+    "z": 0.0
+   },
+   "box_px": [
+    2048,
+    0,
+    4096,
+    2048
+   ],
+   "tiles": [
+    1002,
+    1003,
+    1022,
+    1023
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 1
+  },
+  {
+   "id": 100001001004,
+   "name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "center_world": {
+    "x": 55187.19,
+    "y": 43736.57,
+    "z": 0.0
+   },
+   "box_px": [
+    1024,
+    0,
+    3072,
+    2048
+   ],
+   "tiles": [
+    1001,
+    1002,
+    1021,
+    1022
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 3
+  },
+  {
+   "id": 100001002001,
+   "name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "center_world": {
+    "x": 123760.86,
+    "y": 80057.47,
+    "z": 0.0
+   },
+   "box_px": [
+    3072,
+    1024,
+    5120,
+    3072
+   ],
+   "tiles": [
+    1023,
+    1024,
+    1043,
+    1044
+   ],
+   "extra_tiles": [
+    1023,
+    1024,
+    1043,
+    1044
+   ],
+   "unlock_channel": 3
+  },
+  {
+   "id": 100001002002,
+   "name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "center_world": {
+    "x": 122969.58,
+    "y": 120408.92,
+    "z": 0.0
+   },
+   "box_px": [
+    2048,
+    2048,
+    5120,
+    4096
+   ],
+   "tiles": [
+    1043,
+    1044,
+    1062,
+    1063,
+    1064
+   ],
+   "extra_tiles": [
+    1044
+   ],
+   "unlock_channel": 4
+  },
+  {
+   "id": 100001002003,
+   "name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "center_world": {
+    "x": 69626.79,
+    "y": 127618.06,
+    "z": 0.0
+   },
+   "box_px": [
+    1024,
+    2048,
+    4096,
+    4096
+   ],
+   "tiles": [
+    1041,
+    1042,
+    1043,
+    1061,
+    1062,
+    1063
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 3
+  },
+  {
+   "id": 100001002004,
+   "name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "center_world": {
+    "x": 47818.96,
+    "y": 93620.72,
+    "z": 0.0
+   },
+   "box_px": [
+    1024,
+    1024,
+    3072,
+    4096
+   ],
+   "tiles": [
+    1021,
+    1022,
+    1041,
+    1042,
+    1061
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 2
+  },
+  {
+   "id": 100001002005,
+   "name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "center_world": {
+    "x": 82101.84,
+    "y": 69943.32,
+    "z": 0.0
+   },
+   "box_px": [
+    1024,
+    1024,
+    4096,
+    3072
+   ],
+   "tiles": [
+    1021,
+    1022,
+    1023,
+    1042,
+    1043
+   ],
+   "extra_tiles": [
+    1043
+   ],
+   "unlock_channel": 4
+  },
+  {
+   "id": 100001002006,
+   "name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "center_world": {
+    "x": 84700.72,
+    "y": 106396.22,
+    "z": 0.0
+   },
+   "box_px": [
+    2048,
+    2048,
+    4096,
+    4096
+   ],
+   "tiles": [
+    1042,
+    1043,
+    1062,
+    1063
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 1
+  },
+  {
+   "id": 100001004001,
+   "name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "center_world": {
+    "x": 164456.34,
+    "y": 36781.3,
+    "z": 0.0
+   },
+   "box_px": [
+    4096,
+    0,
+    6144,
+    3072
+   ],
+   "tiles": [
+    1004,
+    1005,
+    1024,
+    1025,
+    1044,
+    1045
+   ],
+   "extra_tiles": [],
+   "unlock_channel": 4
+  },
+  {
+   "id": 100001004002,
+   "name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "center_world": {
+    "x": 151552.89,
+    "y": 86012.9,
+    "z": 0.0
+   },
+   "box_px": [
+    3072,
+    1024,
+    6144,
+    4096
+   ],
+   "tiles": [
+    1024,
+    1025,
+    1043,
+    1044,
+    1045,
+    1063,
+    1064
+   ],
+   "extra_tiles": [
+    1043,
+    1063
+   ],
+   "unlock_channel": 1
+  }
+ ],
+ "dedupe": {
+  "rule": "同名组内参与最近参照时只取距离最近的一条；distance 相同（差 < 1m）按 ref_priority 小者优先；canonical_id 指向组内建筑/商铺点位（同组多个商铺取 id 最小者），组内没有建筑则为 null。same_spot=true 表示组内最大间距 <= 100m，可视为同一地点重复。",
+  "same_spot_threshold_m": 100.0,
+  "ref_priority": {
+   "shop_building": 0,
+   "landmark": 1,
+   "estate": 2,
+   "poi_flag": 3
+  },
+  "groups": [
+   {
+    "group_id": "dup:16",
+    "name": "福荣区6号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 251.4,
+    "members": [
+     {
+      "id": "house:100100206",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 116928.38,
+       "y": 51322.83,
+       "z": 32885.61
+      }
+     },
+     {
+      "id": "house:100100217",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 138917.91,
+       "y": 63497.82,
+       "z": 32318.66
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:17",
+    "name": "福荣区7号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 325.1,
+    "members": [
+     {
+      "id": "house:100100207",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 119398.52,
+       "y": 60170.81,
+       "z": 32680.96
+      }
+     },
+     {
+      "id": "house:100100218",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 151884.27,
+       "y": 59005.31,
+       "z": 32917.53
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:18",
+    "name": "福荣区8号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 342.2,
+    "members": [
+     {
+      "id": "house:100100208",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 117501.97,
+       "y": 60391.7,
+       "z": 32701.97
+      }
+     },
+     {
+      "id": "house:100100219",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 151262.05,
+       "y": 65993.43,
+       "z": 32705.12
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:19",
+    "name": "福荣区9号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 308.8,
+    "members": [
+     {
+      "id": "house:100100209",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 108168.66,
+       "y": 51880.51,
+       "z": 33110.96
+      }
+     },
+     {
+      "id": "house:100100220",
+      "kind": "estate",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 138017.97,
+       "y": 59776.2,
+       "z": 32427.11
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:25",
+    "name": "古塔",
+    "canonical_id": "house:100100216",
+    "same_spot": true,
+    "max_pair_distance_m": 17.0,
+    "members": [
+     {
+      "id": "house:100100216",
+      "kind": "shop_building",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 144720.95,
+       "y": 59221.86,
+       "z": 32609.65
+      }
+     },
+     {
+      "id": "landmark:13",
+      "kind": "landmark",
+      "subregion_id": 100001001002,
+      "world": {
+       "x": 144907.0,
+       "y": 60913.0,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:30",
+    "name": "滨河公园",
+    "canonical_id": "house:100100304",
+    "same_spot": true,
+    "max_pair_distance_m": 88.5,
+    "members": [
+     {
+      "id": "house:100100304",
+      "kind": "shop_building",
+      "subregion_id": 100001001003,
+      "world": {
+       "x": 91895.47,
+       "y": 24768.43,
+       "z": 34964.96
+      }
+     },
+     {
+      "id": "landmark:12",
+      "kind": "landmark",
+      "subregion_id": 100001001003,
+      "world": {
+       "x": 99222.0,
+       "y": 29734.0,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:36",
+    "name": "西基亚私人医院",
+    "canonical_id": "house:100100310",
+    "same_spot": true,
+    "max_pair_distance_m": 16.6,
+    "members": [
+     {
+      "id": "house:100100310",
+      "kind": "shop_building",
+      "subregion_id": 100001001003,
+      "world": {
+       "x": 95677.23,
+       "y": 59101.51,
+       "z": 33948.73
+      }
+     },
+     {
+      "id": "landmark:8",
+      "kind": "landmark",
+      "subregion_id": 100001001003,
+      "world": {
+       "x": 95813.34,
+       "y": 57443.56,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:53",
+    "name": "仲夏夜宴会厅",
+    "canonical_id": "house:100200106",
+    "same_spot": true,
+    "max_pair_distance_m": 35.0,
+    "members": [
+     {
+      "id": "house:100200106",
+      "kind": "shop_building",
+      "subregion_id": 100001002001,
+      "world": {
+       "x": 119816.57,
+       "y": 80916.33,
+       "z": 33192.75
+      }
+     },
+     {
+      "id": "landmark:9",
+      "kind": "landmark",
+      "subregion_id": 100001002001,
+      "world": {
+       "x": 119247.0,
+       "y": 84369.0,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:63",
+    "name": "环河警局",
+    "canonical_id": "house:100200206",
+    "same_spot": false,
+    "max_pair_distance_m": 309.7,
+    "members": [
+     {
+      "id": "house:100200206",
+      "kind": "shop_building",
+      "subregion_id": 100001002002,
+      "world": {
+       "x": 105393.12,
+       "y": 120920.77,
+       "z": 32867.13
+      }
+     },
+     {
+      "id": "landmark:2",
+      "kind": "landmark",
+      "subregion_id": 100001002002,
+      "world": {
+       "x": 128035.0,
+       "y": 99796.0,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:68",
+    "name": "皇家银行",
+    "canonical_id": "house:100200301",
+    "same_spot": true,
+    "max_pair_distance_m": 13.0,
+    "members": [
+     {
+      "id": "house:100200301",
+      "kind": "shop_building",
+      "subregion_id": 100001002003,
+      "world": {
+       "x": 47171.73,
+       "y": 118781.79,
+       "z": 33890.25
+      }
+     },
+     {
+      "id": "landmark:5",
+      "kind": "landmark",
+      "subregion_id": 100001002003,
+      "world": {
+       "x": 46062.0,
+       "y": 119463.0,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:78",
+    "name": "二次曲商业百货",
+    "canonical_id": "house:100200401",
+    "same_spot": true,
+    "max_pair_distance_m": 51.4,
+    "members": [
+     {
+      "id": "house:100200401",
+      "kind": "shop_building",
+      "subregion_id": 100001002004,
+      "world": {
+       "x": 45875.47,
+       "y": 81845.05,
+       "z": 35300.82
+      }
+     },
+     {
+      "id": "landmark:6",
+      "kind": "landmark",
+      "subregion_id": 100001002004,
+      "world": {
+       "x": 50516.0,
+       "y": 79645.0,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:93",
+    "name": "雀鸟邮政处",
+    "canonical_id": "house:100200506",
+    "same_spot": true,
+    "max_pair_distance_m": 49.1,
+    "members": [
+     {
+      "id": "house:100200506",
+      "kind": "shop_building",
+      "subregion_id": 100001002005,
+      "world": {
+       "x": 83070.7,
+       "y": 73168.3,
+       "z": 32935.09
+      }
+     },
+     {
+      "id": "landmark:10",
+      "kind": "landmark",
+      "subregion_id": 100001002005,
+      "world": {
+       "x": 87507.23,
+       "y": 75270.76,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:117",
+    "name": "自由人广场",
+    "canonical_id": "house:100400103",
+    "same_spot": true,
+    "max_pair_distance_m": 40.8,
+    "members": [
+     {
+      "id": "house:100400103",
+      "kind": "shop_building",
+      "subregion_id": 100001004001,
+      "world": {
+       "x": 164834.81,
+       "y": 36004.66,
+       "z": 32846.6
+      }
+     },
+     {
+      "id": "landmark:4",
+      "kind": "landmark",
+      "subregion_id": 100001004001,
+      "world": {
+       "x": 166223.0,
+       "y": 39846.0,
+       "z": 0.0
+      }
+     }
+    ],
+    "note": "建筑/商铺与官方地标同名；同现货只报一条，名称归并到 canonical_id（建筑优先）"
+   },
+   {
+    "group_id": "dup:125",
+    "name": "教堂南区5号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 158.2,
+    "members": [
+     {
+      "id": "house:100400201",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 136606.08,
+       "y": 82422.19,
+       "z": 33035.41
+      }
+     },
+     {
+      "id": "house:100400210",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 152067.98,
+       "y": 79087.98,
+       "z": 32409.85
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:126",
+    "name": "教堂南区2号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 237.8,
+    "members": [
+     {
+      "id": "house:100400202",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 146348.95,
+       "y": 85410.45,
+       "z": 33225.24
+      }
+     },
+     {
+      "id": "house:100400207",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 160241.7,
+       "y": 66109.94,
+       "z": 32751.67
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:127",
+    "name": "教堂南区3号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 291.8,
+    "members": [
+     {
+      "id": "house:100400203",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 144971.56,
+       "y": 85530.53,
+       "z": 32353.13
+      }
+     },
+     {
+      "id": "house:100400208",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 165264.25,
+       "y": 64558.48,
+       "z": 32900.01
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:128",
+    "name": "教堂南区4号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 223.2,
+    "members": [
+     {
+      "id": "house:100400204",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 150486.94,
+       "y": 83449.57,
+       "z": 32755.84
+      }
+     },
+     {
+      "id": "house:100400209",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 169237.45,
+       "y": 71334.12,
+       "z": 33885.51
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   },
+   {
+    "group_id": "dup:129",
+    "name": "教堂南区1号",
+    "canonical_id": null,
+    "same_spot": false,
+    "max_pair_distance_m": 138.3,
+    "members": [
+     {
+      "id": "house:100400205",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 147926.48,
+       "y": 81089.54,
+       "z": 32669.66
+      }
+     },
+     {
+      "id": "house:100400206",
+      "kind": "estate",
+      "subregion_id": 100001004002,
+      "world": {
+       "x": 153868.67,
+       "y": 68598.39,
+       "z": 32845.84
+      }
+     }
+    ],
+    "note": "编号地块同名（不同坐标的两块地）；按距离取最近者，不合并"
+   }
+  ]
+ },
+ "places": [
+  {
+   "id": "house:100100101",
+   "kind": "shop_building",
+   "name": "传声管咖啡厅",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 10号",
+   "world": {
+    "x": 148467.61,
+    "y": 28105.7,
+    "z": 32891.71
+   },
+   "px": 4418.95,
+   "py": 836.63,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100101,
+   "zone_id": 11,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100102",
+   "kind": "estate",
+   "name": "临河区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 1-4号",
+   "world": {
+    "x": 143387.56,
+    "y": 28234.1,
+    "z": 32404.06
+   },
+   "px": 4288.91,
+   "py": 839.91,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100102,
+   "zone_id": 11,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100103",
+   "kind": "estate",
+   "name": "临河区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 5-7号",
+   "world": {
+    "x": 153029.48,
+    "y": 33676.99,
+    "z": 32366.43
+   },
+   "px": 4535.74,
+   "py": 979.25,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100103,
+   "zone_id": 11,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100104",
+   "kind": "estate",
+   "name": "临河区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 11-14号",
+   "world": {
+    "x": 143206.12,
+    "y": 32040.19,
+    "z": 32594.56
+   },
+   "px": 4284.26,
+   "py": 937.35,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100104,
+   "zone_id": 11,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100105",
+   "kind": "estate",
+   "name": "临河区6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 15号",
+   "world": {
+    "x": 137195.44,
+    "y": 32877.78,
+    "z": 32401.05
+   },
+   "px": 4130.39,
+   "py": 958.79,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100105,
+   "zone_id": 11,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100106",
+   "kind": "estate",
+   "name": "临河区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 16-18号",
+   "world": {
+    "x": 114872.7,
+    "y": 31196.41,
+    "z": 33347.86
+   },
+   "px": 3558.93,
+   "py": 915.75,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100106,
+   "zone_id": 12,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100107",
+   "kind": "estate",
+   "name": "临河区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 20号",
+   "world": {
+    "x": 107206.93,
+    "y": 30960.09,
+    "z": 33537.67
+   },
+   "px": 3362.68,
+   "py": 909.7,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100107,
+   "zone_id": 12,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100108",
+   "kind": "estate",
+   "name": "临河区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 21号",
+   "world": {
+    "x": 111441.45,
+    "y": 26035.93,
+    "z": 33172.51
+   },
+   "px": 3471.09,
+   "py": 783.64,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100108,
+   "zone_id": 12,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100109",
+   "kind": "estate",
+   "name": "临河区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 22-23号",
+   "world": {
+    "x": 115204.21,
+    "y": 22010.55,
+    "z": 33105.81
+   },
+   "px": 3567.41,
+   "py": 680.59,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100109,
+   "zone_id": 12,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100110",
+   "kind": "shop_building",
+   "name": "回忆录酒馆",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 24-25号",
+   "world": {
+    "x": 110755.03,
+    "y": 23415.64,
+    "z": 33327.22
+   },
+   "px": 3453.51,
+   "py": 716.56,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100110,
+   "zone_id": 12,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100201",
+   "kind": "shop_building",
+   "name": "乔恩披萨",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 26-27号",
+   "world": {
+    "x": 134153.48,
+    "y": 44433.37,
+    "z": 32493.79
+   },
+   "px": 4052.51,
+   "py": 1254.62,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100201,
+   "zone_id": 1,
+   "zone_name": "福荣区北",
+   "description": "专营披萨的连锁餐饮店，以出餐快、分量大、热量管够为卖点。尽管一些爵区老贵族对此嗤之以鼻，但不可否认，该连锁店已迅速地征服了城中的广大青少年。"
+  },
+  {
+   "id": "house:100100202",
+   "kind": "estate",
+   "name": "福荣区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 28-29号",
+   "world": {
+    "x": 131977.42,
+    "y": 41519.28,
+    "z": 32392.87
+   },
+   "px": 3996.81,
+   "py": 1180.01,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100202,
+   "zone_id": 1,
+   "zone_name": "福荣区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100203",
+   "kind": "estate",
+   "name": "福荣区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 31号",
+   "world": {
+    "x": 135013.2,
+    "y": 42389.16,
+    "z": 32324.17
+   },
+   "px": 4074.52,
+   "py": 1202.28,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100203,
+   "zone_id": 1,
+   "zone_name": "福荣区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100204",
+   "kind": "estate",
+   "name": "福荣区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 32号",
+   "world": {
+    "x": 131212.77,
+    "y": 44853.36,
+    "z": 32277.47
+   },
+   "px": 3977.23,
+   "py": 1265.37,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100204,
+   "zone_id": 1,
+   "zone_name": "福荣区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100205",
+   "kind": "estate",
+   "name": "福荣区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 33号",
+   "world": {
+    "x": 124625.87,
+    "y": 42558.11,
+    "z": 32407.77
+   },
+   "px": 3808.61,
+   "py": 1206.61,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100205,
+   "zone_id": 1,
+   "zone_name": "福荣区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100206",
+   "kind": "estate",
+   "name": "福荣区6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 34号",
+   "world": {
+    "x": 116928.38,
+    "y": 51322.83,
+    "z": 32885.61
+   },
+   "px": 3611.55,
+   "py": 1430.99,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100206,
+   "zone_id": 2,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:16",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100207",
+   "kind": "estate",
+   "name": "福荣区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣巷 35号",
+   "world": {
+    "x": 119398.52,
+    "y": 60170.81,
+    "z": 32680.96
+   },
+   "px": 3674.79,
+   "py": 1657.49,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100207,
+   "zone_id": 2,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:17",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100208",
+   "kind": "estate",
+   "name": "福荣区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣区",
+   "world": {
+    "x": 117501.97,
+    "y": 60391.7,
+    "z": 32701.97
+   },
+   "px": 3626.23,
+   "py": 1663.15,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100208,
+   "zone_id": 2,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:18",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100209",
+   "kind": "estate",
+   "name": "福荣区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 福荣区",
+   "world": {
+    "x": 108168.66,
+    "y": 51880.51,
+    "z": 33110.96
+   },
+   "px": 3387.3,
+   "py": 1445.26,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100209,
+   "zone_id": 2,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:19",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100211",
+   "kind": "estate",
+   "name": "福荣区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 临河巷 1-4号",
+   "world": {
+    "x": 149336.31,
+    "y": 38861.98,
+    "z": 32380.93
+   },
+   "px": 4441.19,
+   "py": 1111.99,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100211,
+   "zone_id": 3,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100212",
+   "kind": "estate",
+   "name": "福荣区11号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 临河巷 5-6号",
+   "world": {
+    "x": 142335.81,
+    "y": 45134.02,
+    "z": 32376.72
+   },
+   "px": 4261.98,
+   "py": 1272.55,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100212,
+   "zone_id": 3,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100213",
+   "kind": "estate",
+   "name": "福荣区12号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 临河巷 7号",
+   "world": {
+    "x": 156874.02,
+    "y": 47645.95,
+    "z": 32362.4
+   },
+   "px": 4634.16,
+   "py": 1336.86,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100213,
+   "zone_id": 3,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100214",
+   "kind": "estate",
+   "name": "福荣区13号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 莫戈街 1-3号",
+   "world": {
+    "x": 149690.19,
+    "y": 51172.87,
+    "z": 32251.58
+   },
+   "px": 4450.25,
+   "py": 1427.15,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100214,
+   "zone_id": 3,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100215",
+   "kind": "estate",
+   "name": "福荣区14号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 莫戈街 4-6号",
+   "world": {
+    "x": 144142.12,
+    "y": 47578.76,
+    "z": 32128.79
+   },
+   "px": 4308.22,
+   "py": 1335.14,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100215,
+   "zone_id": 3,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100216",
+   "kind": "shop_building",
+   "name": "古塔",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 莫戈街 7号",
+   "world": {
+    "x": 144720.95,
+    "y": 59221.86,
+    "z": 32609.65
+   },
+   "px": 4323.04,
+   "py": 1633.2,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100216,
+   "zone_id": 4,
+   "zone_name": "福荣区南",
+   "description": "白银城发展早期便已伫立在此的古塔，如今已成为各类摊贩的集会地，个体商户和商业集团都在此处大展拳脚。通过古塔管中窥豹，便可把握整个爵区的商业动向。",
+   "dup_group": "dup:25",
+   "dup_canonical_id": "house:100100216"
+  },
+  {
+   "id": "house:100100217",
+   "kind": "estate",
+   "name": "福荣区6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 莫戈街 8号",
+   "world": {
+    "x": 138917.91,
+    "y": 63497.82,
+    "z": 32318.66
+   },
+   "px": 4174.48,
+   "py": 1742.67,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100217,
+   "zone_id": 4,
+   "zone_name": "福荣区南",
+   "description": "",
+   "dup_group": "dup:16",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100218",
+   "kind": "estate",
+   "name": "福荣区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 莫戈街 9-12号",
+   "world": {
+    "x": 151884.27,
+    "y": 59005.31,
+    "z": 32917.53
+   },
+   "px": 4506.42,
+   "py": 1627.66,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100218,
+   "zone_id": 4,
+   "zone_name": "福荣区南",
+   "description": "",
+   "dup_group": "dup:17",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100219",
+   "kind": "estate",
+   "name": "福荣区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 莫戈街 17-18号",
+   "world": {
+    "x": 151262.05,
+    "y": 65993.43,
+    "z": 32705.12
+   },
+   "px": 4490.49,
+   "py": 1806.55,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100219,
+   "zone_id": 4,
+   "zone_name": "福荣区南",
+   "description": "",
+   "dup_group": "dup:18",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100220",
+   "kind": "estate",
+   "name": "福荣区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 垂街 1-3号",
+   "world": {
+    "x": 138017.97,
+    "y": 59776.2,
+    "z": 32427.11
+   },
+   "px": 4151.44,
+   "py": 1647.39,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100220,
+   "zone_id": 4,
+   "zone_name": "福荣区南",
+   "description": "",
+   "dup_group": "dup:19",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100100221",
+   "kind": "shop_building",
+   "name": "对角别院",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 垂街 1-3号",
+   "world": {
+    "x": 139789.06,
+    "y": 38928.48,
+    "z": 32427.76
+   },
+   "px": 4196.78,
+   "py": 1113.69,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100221,
+   "zone_id": 4,
+   "zone_name": "福荣区南",
+   "description": "在繁华的城市中拥有一套私有房产，随心所欲地修改装潢，布置家具，适时邀请好友，接待访客……\n在这里可以脱离繁杂的任务与紧密的日程安排，在独属自己的私人空间中片刻小憩。"
+  },
+  {
+   "id": "house:100100301",
+   "kind": "estate",
+   "name": "丰草区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 垂街 4号",
+   "world": {
+    "x": 74738.05,
+    "y": 20401.57,
+    "z": 36469.56
+   },
+   "px": 2531.48,
+   "py": 639.4,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100301,
+   "zone_id": 13,
+   "zone_name": "丰草区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100302",
+   "kind": "estate",
+   "name": "丰草区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 垂街 12号",
+   "world": {
+    "x": 78216.51,
+    "y": 18054.23,
+    "z": 36728.12
+   },
+   "px": 2620.53,
+   "py": 579.31,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100302,
+   "zone_id": 13,
+   "zone_name": "丰草区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100303",
+   "kind": "estate",
+   "name": "丰草区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 1-2号",
+   "world": {
+    "x": 78712.46,
+    "y": 26649.8,
+    "z": 35273.68
+   },
+   "px": 2633.22,
+   "py": 799.36,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100303,
+   "zone_id": 13,
+   "zone_name": "丰草区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100304",
+   "kind": "shop_building",
+   "name": "滨河公园",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 3-4号",
+   "world": {
+    "x": 91895.47,
+    "y": 24768.43,
+    "z": 34964.96
+   },
+   "px": 2970.71,
+   "py": 751.19,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100304,
+   "zone_id": 13,
+   "zone_name": "丰草区北",
+   "description": "焕然一新的滨河公园吸引了更多游客，提升交通总站客流。",
+   "dup_group": "dup:30",
+   "dup_canonical_id": "house:100100304"
+  },
+  {
+   "id": "house:100100305",
+   "kind": "estate",
+   "name": "丰草区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 5-6号",
+   "world": {
+    "x": 73816.23,
+    "y": 23411.66,
+    "z": 37194.33
+   },
+   "px": 2507.88,
+   "py": 716.46,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100305,
+   "zone_id": 13,
+   "zone_name": "丰草区北",
+   "description": ""
+  },
+  {
+   "id": "house:100100306",
+   "kind": "estate",
+   "name": "丰草区6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 8-9号",
+   "world": {
+    "x": 99039.28,
+    "y": 58442.78,
+    "z": 33754.1
+   },
+   "px": 3153.59,
+   "py": 1613.26,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100306,
+   "zone_id": 14,
+   "zone_name": "丰草区南",
+   "description": ""
+  },
+  {
+   "id": "house:100100307",
+   "kind": "estate",
+   "name": "丰草区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 11号",
+   "world": {
+    "x": 102214.71,
+    "y": 62353.02,
+    "z": 33478.0
+   },
+   "px": 3234.88,
+   "py": 1713.36,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100307,
+   "zone_id": 14,
+   "zone_name": "丰草区南",
+   "description": ""
+  },
+  {
+   "id": "house:100100308",
+   "kind": "estate",
+   "name": "丰草区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 16-18号",
+   "world": {
+    "x": 105719.6,
+    "y": 56856.21,
+    "z": 33114.98
+   },
+   "px": 3324.61,
+   "py": 1572.64,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100308,
+   "zone_id": 14,
+   "zone_name": "丰草区南",
+   "description": ""
+  },
+  {
+   "id": "house:100100309",
+   "kind": "estate",
+   "name": "丰草区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 24-26号",
+   "world": {
+    "x": 92935.82,
+    "y": 62514.41,
+    "z": 33166.34
+   },
+   "px": 2997.34,
+   "py": 1717.49,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100309,
+   "zone_id": 14,
+   "zone_name": "丰草区南",
+   "description": ""
+  },
+  {
+   "id": "house:100100310",
+   "kind": "shop_building",
+   "name": "西基亚私人医院",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 27-28号",
+   "world": {
+    "x": 95677.23,
+    "y": 59101.51,
+    "z": 33948.73
+   },
+   "px": 3067.52,
+   "py": 1630.12,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100310,
+   "zone_id": 14,
+   "zone_name": "丰草区南",
+   "description": "隶属西基亚医疗的私人医院,主要面向富裕的中产市民",
+   "dup_group": "dup:36",
+   "dup_canonical_id": "house:100100310"
+  },
+  {
+   "id": "house:100100311",
+   "kind": "shop_building",
+   "name": "青藤小居",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 垂街 1-3号",
+   "world": {
+    "x": 89407.02,
+    "y": 51232.76,
+    "z": 33795.13
+   },
+   "px": 2907.0,
+   "py": 1428.68,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100311,
+   "zone_id": 14,
+   "zone_name": "丰草区南",
+   "description": "在繁华的城市中拥有一套私有房产，随心所欲地修改装潢，布置家具，适时邀请好友，接待访客……\n在这里可以脱离繁杂的任务与紧密的日程安排，在独属自己的私人空间中片刻小憩。"
+  },
+  {
+   "id": "house:100100401",
+   "kind": "estate",
+   "name": "桥前区1号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 布客巷 30号",
+   "world": {
+    "x": 53336.53,
+    "y": 20860.83,
+    "z": 39085.44
+   },
+   "px": 1983.6,
+   "py": 651.16,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100401,
+   "zone_id": 15,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100402",
+   "kind": "shop_building",
+   "name": "货运码头",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 四冠街区 环河警局",
+   "world": {
+    "x": 61240.45,
+    "y": 15277.24,
+    "z": 36280.0
+   },
+   "px": 2185.94,
+   "py": 508.22,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100402,
+   "zone_id": 15,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100403",
+   "kind": "estate",
+   "name": "桥前区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 白日大道 8-9号",
+   "world": {
+    "x": 47486.54,
+    "y": 24673.33,
+    "z": 38793.99
+   },
+   "px": 1833.84,
+   "py": 748.76,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100403,
+   "zone_id": 15,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100404",
+   "kind": "estate",
+   "name": "桥前区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 白日大道 12-14号",
+   "world": {
+    "x": 52624.56,
+    "y": 30570.49,
+    "z": 38055.03
+   },
+   "px": 1965.37,
+   "py": 899.73,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100404,
+   "zone_id": 15,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100405",
+   "kind": "estate",
+   "name": "桥前区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 白日大道 16号",
+   "world": {
+    "x": 50866.69,
+    "y": 35304.31,
+    "z": 39299.11
+   },
+   "px": 1920.37,
+   "py": 1020.91,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100405,
+   "zone_id": 15,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100406",
+   "kind": "shop_building",
+   "name": "交通总站",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 白日大道 18号",
+   "world": {
+    "x": 61389.8,
+    "y": 41711.64,
+    "z": 37062.67
+   },
+   "px": 2189.76,
+   "py": 1184.94,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100406,
+   "zone_id": 16,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100407",
+   "kind": "estate",
+   "name": "桥前区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 白日大道 19号",
+   "world": {
+    "x": 48067.32,
+    "y": 47687.31,
+    "z": 38009.49
+   },
+   "px": 1848.71,
+   "py": 1337.92,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100407,
+   "zone_id": 16,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100408",
+   "kind": "estate",
+   "name": "桥前区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 白日大道 21-24号",
+   "world": {
+    "x": 54356.3,
+    "y": 55563.76,
+    "z": 35924.84
+   },
+   "px": 2009.71,
+   "py": 1539.55,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100408,
+   "zone_id": 16,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100409",
+   "kind": "estate",
+   "name": "桥前区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 白日大道 31号",
+   "world": {
+    "x": 57640.91,
+    "y": 44457.77,
+    "z": 37111.26
+   },
+   "px": 2093.79,
+   "py": 1255.24,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100409,
+   "zone_id": 16,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100100410",
+   "kind": "estate",
+   "name": "桥前区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 白日大道区 日多恩路 3-6号",
+   "world": {
+    "x": 64523.42,
+    "y": 40051.93,
+    "z": 37085.5
+   },
+   "px": 2269.98,
+   "py": 1142.45,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100100410,
+   "zone_id": 16,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200101",
+   "kind": "shop_building",
+   "name": "三色堇酒店",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 日多恩路 7-9号",
+   "world": {
+    "x": 110113.53,
+    "y": 69035.62,
+    "z": 33394.38
+   },
+   "px": 3437.09,
+   "py": 1884.43,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200101,
+   "zone_id": 17,
+   "zone_name": "布客区东",
+   "description": "坐落于仲夏夜宴会厅旁的大型酒店，面向宴会厅提供一系列配套服务，为在舞池流连忘返的贵族名流提供更私密的交际环境。"
+  },
+  {
+   "id": "house:100200102",
+   "kind": "estate",
+   "name": "布客区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 日多恩路 10-13号",
+   "world": {
+    "x": 115900.77,
+    "y": 73740.24,
+    "z": 34332.08
+   },
+   "px": 3585.24,
+   "py": 2004.87,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200102,
+   "zone_id": 17,
+   "zone_name": "布客区东",
+   "description": ""
+  },
+  {
+   "id": "house:100200103",
+   "kind": "estate",
+   "name": "布客区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 日多恩路 14号",
+   "world": {
+    "x": 115460.0,
+    "y": 78320.24,
+    "z": 32192.08
+   },
+   "px": 3573.96,
+   "py": 2122.12,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200103,
+   "zone_id": 17,
+   "zone_name": "布客区东",
+   "description": ""
+  },
+  {
+   "id": "house:100200104",
+   "kind": "estate",
+   "name": "布客区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 日多恩路 15号",
+   "world": {
+    "x": 115471.78,
+    "y": 81788.3,
+    "z": 33320.89
+   },
+   "px": 3574.26,
+   "py": 2210.9,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200104,
+   "zone_id": 17,
+   "zone_name": "布客区东",
+   "description": ""
+  },
+  {
+   "id": "house:100200105",
+   "kind": "estate",
+   "name": "布客区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 1-3号",
+   "world": {
+    "x": 116229.63,
+    "y": 71102.5,
+    "z": 32790.28
+   },
+   "px": 3593.66,
+   "py": 1937.35,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200105,
+   "zone_id": 17,
+   "zone_name": "布客区东",
+   "description": ""
+  },
+  {
+   "id": "house:100200106",
+   "kind": "shop_building",
+   "name": "仲夏夜宴会厅",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道",
+   "world": {
+    "x": 119816.57,
+    "y": 80916.33,
+    "z": 33192.75
+   },
+   "px": 3685.49,
+   "py": 2188.58,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200106,
+   "zone_id": 18,
+   "zone_name": "布客区西",
+   "description": "即使在繁华热闹的布客区，仲夏夜宴会厅也无疑是最受瞩目的建筑。无数人在门口翘首以盼，渴望获得那张带有花香的邀请函。",
+   "dup_group": "dup:53",
+   "dup_canonical_id": "house:100200106"
+  },
+  {
+   "id": "house:100200107",
+   "kind": "estate",
+   "name": "布客区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 12号",
+   "world": {
+    "x": 123617.82,
+    "y": 77890.51,
+    "z": 32435.01
+   },
+   "px": 3782.8,
+   "py": 2111.12,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200107,
+   "zone_id": 18,
+   "zone_name": "布客区西",
+   "description": ""
+  },
+  {
+   "id": "house:100200108",
+   "kind": "estate",
+   "name": "布客区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 57号",
+   "world": {
+    "x": 122975.13,
+    "y": 83051.6,
+    "z": 32334.49
+   },
+   "px": 3766.35,
+   "py": 2243.24,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200108,
+   "zone_id": 18,
+   "zone_name": "布客区西",
+   "description": ""
+  },
+  {
+   "id": "house:100200109",
+   "kind": "estate",
+   "name": "布客区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 58号",
+   "world": {
+    "x": 127623.06,
+    "y": 82183.33,
+    "z": 33627.77
+   },
+   "px": 3885.33,
+   "py": 2221.01,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200109,
+   "zone_id": 18,
+   "zone_name": "布客区西",
+   "description": ""
+  },
+  {
+   "id": "house:100200110",
+   "kind": "estate",
+   "name": "布客区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 59号",
+   "world": {
+    "x": 121706.75,
+    "y": 78836.45,
+    "z": 32128.3
+   },
+   "px": 3733.88,
+   "py": 2135.33,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200110,
+   "zone_id": 18,
+   "zone_name": "布客区西",
+   "description": ""
+  },
+  {
+   "id": "house:100200201",
+   "kind": "shop_building",
+   "name": "骑士营地",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 57号",
+   "world": {
+    "x": 126250.0,
+    "y": 107810.0,
+    "z": 32990.0
+   },
+   "px": 3850.18,
+   "py": 2877.06,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200201,
+   "zone_id": 19,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200202",
+   "kind": "estate",
+   "name": "哨区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 58号",
+   "world": {
+    "x": 128438.12,
+    "y": 95620.87,
+    "z": 32538.33
+   },
+   "px": 3906.2,
+   "py": 2565.02,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200202,
+   "zone_id": 19,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200203",
+   "kind": "estate",
+   "name": "哨区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 59号",
+   "world": {
+    "x": 118650.32,
+    "y": 101482.41,
+    "z": 32429.0
+   },
+   "px": 3655.63,
+   "py": 2715.07,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200203,
+   "zone_id": 19,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200204",
+   "kind": "estate",
+   "name": "哨区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 57号",
+   "world": {
+    "x": 137086.83,
+    "y": 101912.28,
+    "z": 32515.97
+   },
+   "px": 4127.61,
+   "py": 2726.08,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200204,
+   "zone_id": 19,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200205",
+   "kind": "estate",
+   "name": "哨区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 58号",
+   "world": {
+    "x": 136437.16,
+    "y": 94796.31,
+    "z": 32502.36
+   },
+   "px": 4110.98,
+   "py": 2543.91,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200205,
+   "zone_id": 19,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200206",
+   "kind": "shop_building",
+   "name": "环河警局",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 59号",
+   "world": {
+    "x": 105393.12,
+    "y": 120920.77,
+    "z": 32867.13
+   },
+   "px": 3316.25,
+   "py": 3212.69,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200206,
+   "zone_id": 20,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:63",
+   "dup_canonical_id": "house:100200206"
+  },
+  {
+   "id": "house:100200207",
+   "kind": "estate",
+   "name": "哨区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 59号",
+   "world": {
+    "x": 109235.0,
+    "y": 125424.69,
+    "z": 33860.0
+   },
+   "px": 3414.6,
+   "py": 3327.99,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200207,
+   "zone_id": 20,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200208",
+   "kind": "estate",
+   "name": "哨区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 59号",
+   "world": {
+    "x": 112553.96,
+    "y": 119221.12,
+    "z": 32484.31
+   },
+   "px": 3499.57,
+   "py": 3169.18,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200208,
+   "zone_id": 20,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200209",
+   "kind": "estate",
+   "name": "哨区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "爵区 白日大道区 卡拉托斯大道 59号",
+   "world": {
+    "x": 110807.04,
+    "y": 108425.66,
+    "z": 32538.24
+   },
+   "px": 3454.84,
+   "py": 2892.82,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200209,
+   "zone_id": 20,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200210",
+   "kind": "estate",
+   "name": "哨区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 120123.55,
+    "y": 118331.39,
+    "z": 32465.0
+   },
+   "px": 3693.35,
+   "py": 3146.4,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200210,
+   "zone_id": 20,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200301",
+   "kind": "shop_building",
+   "name": "皇家银行",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 47171.73,
+    "y": 118781.79,
+    "z": 33890.25
+   },
+   "px": 1825.78,
+   "py": 3157.94,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200301,
+   "zone_id": 21,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:68",
+   "dup_canonical_id": "house:100200301"
+  },
+  {
+   "id": "house:100200302",
+   "kind": "estate",
+   "name": "金融区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 51148.18,
+    "y": 111787.61,
+    "z": 33258.5
+   },
+   "px": 1927.58,
+   "py": 2978.88,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200302,
+   "zone_id": 21,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200303",
+   "kind": "estate",
+   "name": "金融区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 44723.33,
+    "y": 108619.47,
+    "z": 33309.75
+   },
+   "px": 1763.1,
+   "py": 2897.78,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200303,
+   "zone_id": 21,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200304",
+   "kind": "estate",
+   "name": "金融区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 54767.71,
+    "y": 119302.2,
+    "z": 33005.11
+   },
+   "px": 2020.24,
+   "py": 3171.26,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200304,
+   "zone_id": 21,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200305",
+   "kind": "estate",
+   "name": "金融区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 37916.92,
+    "y": 111025.81,
+    "z": 33172.69
+   },
+   "px": 1588.86,
+   "py": 2959.38,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200305,
+   "zone_id": 21,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200306",
+   "kind": "shop_building",
+   "name": "政务公所",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 81756.93,
+    "y": 118868.73,
+    "z": 32451.9
+   },
+   "px": 2711.16,
+   "py": 3160.16,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200306,
+   "zone_id": 22,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200307",
+   "kind": "estate",
+   "name": "金融区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 87429.06,
+    "y": 118724.2,
+    "z": 32642.34
+   },
+   "px": 2856.37,
+   "py": 3156.46,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200307,
+   "zone_id": 22,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200308",
+   "kind": "estate",
+   "name": "金融区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 80486.74,
+    "y": 122189.31,
+    "z": 33860.6
+   },
+   "px": 2678.64,
+   "py": 3245.17,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200308,
+   "zone_id": 22,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200309",
+   "kind": "estate",
+   "name": "金融区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 76406.91,
+    "y": 115693.12,
+    "z": 32429.0
+   },
+   "px": 2574.2,
+   "py": 3078.87,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200309,
+   "zone_id": 22,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200310",
+   "kind": "estate",
+   "name": "金融区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 85220.07,
+    "y": 124743.27,
+    "z": 34182.03
+   },
+   "px": 2799.82,
+   "py": 3310.55,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200310,
+   "zone_id": 22,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200401",
+   "kind": "shop_building",
+   "name": "二次曲商业百货",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 45875.47,
+    "y": 81845.05,
+    "z": 35300.82
+   },
+   "px": 1792.6,
+   "py": 2212.35,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200401,
+   "zone_id": 23,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:78",
+   "dup_canonical_id": "house:100200401"
+  },
+  {
+   "id": "house:100200402",
+   "kind": "estate",
+   "name": "首冠区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 54348.23,
+    "y": 93621.92,
+    "z": 33603.09
+   },
+   "px": 2009.5,
+   "py": 2513.84,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200402,
+   "zone_id": 23,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200403",
+   "kind": "estate",
+   "name": "首冠区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 47824.19,
+    "y": 96379.43,
+    "z": 33638.27
+   },
+   "px": 1842.48,
+   "py": 2584.43,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200403,
+   "zone_id": 23,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200404",
+   "kind": "estate",
+   "name": "首冠区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 46241.05,
+    "y": 91194.47,
+    "z": 33529.38
+   },
+   "px": 1801.95,
+   "py": 2451.7,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200404,
+   "zone_id": 23,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200405",
+   "kind": "shop_building",
+   "name": "女王大厦",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 43970.07,
+    "y": 92476.2,
+    "z": 34355.65
+   },
+   "px": 1743.82,
+   "py": 2484.51,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200405,
+   "zone_id": 23,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200406",
+   "kind": "estate",
+   "name": "首冠区6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 39084.35,
+    "y": 102644.38,
+    "z": 34060.57
+   },
+   "px": 1618.74,
+   "py": 2744.82,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200406,
+   "zone_id": 24,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200407",
+   "kind": "estate",
+   "name": "首冠区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 48748.64,
+    "y": 100236.05,
+    "z": 33621.17
+   },
+   "px": 1866.15,
+   "py": 2683.16,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200407,
+   "zone_id": 24,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200408",
+   "kind": "estate",
+   "name": "首冠区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 44836.9,
+    "y": 99728.18,
+    "z": 34182.35
+   },
+   "px": 1766.01,
+   "py": 2670.16,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200408,
+   "zone_id": 24,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200409",
+   "kind": "shop_building",
+   "name": "液银生灵博览馆",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 38855.27,
+    "y": 92397.39,
+    "z": 35649.36
+   },
+   "px": 1612.88,
+   "py": 2482.49,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200409,
+   "zone_id": 24,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200410",
+   "kind": "estate",
+   "name": "首冠区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 51252.63,
+    "y": 97928.97,
+    "z": 33598.46
+   },
+   "px": 1930.25,
+   "py": 2624.1,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200410,
+   "zone_id": 24,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200501",
+   "kind": "shop_building",
+   "name": "公司分部大楼",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 66732.27,
+    "y": 65802.38,
+    "z": 35208.05
+   },
+   "px": 2326.53,
+   "py": 1801.66,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200501,
+   "zone_id": 25,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200502",
+   "kind": "estate",
+   "name": "公司分部2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 73278.97,
+    "y": 60304.11,
+    "z": 34896.2
+   },
+   "px": 2494.13,
+   "py": 1660.91,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200502,
+   "zone_id": 25,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200503",
+   "kind": "estate",
+   "name": "公司分部3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 83975.18,
+    "y": 61405.09,
+    "z": 33640.69
+   },
+   "px": 2767.95,
+   "py": 1689.09,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200503,
+   "zone_id": 25,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200504",
+   "kind": "estate",
+   "name": "公司分部4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 69966.18,
+    "y": 65153.42,
+    "z": 34689.78
+   },
+   "px": 2409.32,
+   "py": 1785.05,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200504,
+   "zone_id": 25,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200505",
+   "kind": "estate",
+   "name": "公司分部5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 75127.99,
+    "y": 73855.53,
+    "z": 33685.3
+   },
+   "px": 2541.46,
+   "py": 2007.82,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200505,
+   "zone_id": 25,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200506",
+   "kind": "shop_building",
+   "name": "雀鸟邮政处",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 83070.7,
+    "y": 73168.3,
+    "z": 32935.09
+   },
+   "px": 2744.79,
+   "py": 1990.23,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200506,
+   "zone_id": 25,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:93",
+   "dup_canonical_id": "house:100200506"
+  },
+  {
+   "id": "house:100200601",
+   "kind": "estate",
+   "name": "中心环塔5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 65964.32,
+    "y": 86070.43,
+    "z": 33775.67
+   },
+   "px": 2306.87,
+   "py": 2320.52,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200601,
+   "zone_id": 5,
+   "zone_name": "中心环塔西",
+   "description": ""
+  },
+  {
+   "id": "house:100200602",
+   "kind": "estate",
+   "name": "中心环塔2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 69866.65,
+    "y": 88780.99,
+    "z": 33188.57
+   },
+   "px": 2406.77,
+   "py": 2389.91,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200602,
+   "zone_id": 5,
+   "zone_name": "中心环塔西",
+   "description": ""
+  },
+  {
+   "id": "house:100200603",
+   "kind": "estate",
+   "name": "中心环塔3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 68238.18,
+    "y": 94249.34,
+    "z": 33119.71
+   },
+   "px": 2365.08,
+   "py": 2529.9,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200603,
+   "zone_id": 5,
+   "zone_name": "中心环塔西",
+   "description": ""
+  },
+  {
+   "id": "house:100200604",
+   "kind": "estate",
+   "name": "中心环塔4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 65023.34,
+    "y": 97477.32,
+    "z": 33205.38
+   },
+   "px": 2282.78,
+   "py": 2612.54,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200604,
+   "zone_id": 5,
+   "zone_name": "中心环塔西",
+   "description": ""
+  },
+  {
+   "id": "house:100200605",
+   "kind": "shop_building",
+   "name": "降灵俱乐部",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 62103.29,
+    "y": 93618.9,
+    "z": 33613.26
+   },
+   "px": 2208.03,
+   "py": 2513.77,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200605,
+   "zone_id": 5,
+   "zone_name": "中心环塔西",
+   "description": ""
+  },
+  {
+   "id": "house:100200606",
+   "kind": "estate",
+   "name": "中心环塔6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 83421.31,
+    "y": 84824.35,
+    "z": 32722.99
+   },
+   "px": 2753.77,
+   "py": 2288.62,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200606,
+   "zone_id": 6,
+   "zone_name": "中心环塔",
+   "description": ""
+  },
+  {
+   "id": "house:100200607",
+   "kind": "estate",
+   "name": "中心环塔7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 90710.46,
+    "y": 86555.84,
+    "z": 32968.36
+   },
+   "px": 2940.37,
+   "py": 2332.95,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200607,
+   "zone_id": 6,
+   "zone_name": "中心环塔",
+   "description": ""
+  },
+  {
+   "id": "house:100200608",
+   "kind": "estate",
+   "name": "中心环塔8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 95390.13,
+    "y": 100184.67,
+    "z": 32708.82
+   },
+   "px": 3060.17,
+   "py": 2681.85,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200608,
+   "zone_id": 6,
+   "zone_name": "中心环塔",
+   "description": ""
+  },
+  {
+   "id": "house:100200609",
+   "kind": "estate",
+   "name": "中心环塔9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 91737.78,
+    "y": 105284.49,
+    "z": 32703.18
+   },
+   "px": 2966.67,
+   "py": 2812.4,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200609,
+   "zone_id": 6,
+   "zone_name": "中心环塔",
+   "description": ""
+  },
+  {
+   "id": "house:100200610",
+   "kind": "estate",
+   "name": "中心环塔10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 78660.89,
+    "y": 107085.39,
+    "z": 33039.58
+   },
+   "px": 2631.9,
+   "py": 2858.51,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200610,
+   "zone_id": 6,
+   "zone_name": "中心环塔",
+   "description": ""
+  },
+  {
+   "id": "house:100200611",
+   "kind": "shop_building",
+   "name": "里博跑车展览厅",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 96859.51,
+    "y": 85814.61,
+    "z": 32918.89
+   },
+   "px": 3097.79,
+   "py": 2313.98,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200611,
+   "zone_id": 7,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200612",
+   "kind": "estate",
+   "name": "中心环塔12号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 100426.68,
+    "y": 86109.11,
+    "z": 33008.53
+   },
+   "px": 3189.11,
+   "py": 2321.51,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200612,
+   "zone_id": 7,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200613",
+   "kind": "estate",
+   "name": "中心环塔13号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 101602.66,
+    "y": 88616.79,
+    "z": 33013.37
+   },
+   "px": 3219.21,
+   "py": 2385.71,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200613,
+   "zone_id": 7,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200614",
+   "kind": "estate",
+   "name": "中心环塔14号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 100784.76,
+    "y": 89805.47,
+    "z": 33072.31
+   },
+   "px": 3198.27,
+   "py": 2416.14,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200614,
+   "zone_id": 7,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200615",
+   "kind": "estate",
+   "name": "中心环塔15号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 100713.16,
+    "y": 91689.16,
+    "z": 32893.86
+   },
+   "px": 3196.44,
+   "py": 2464.36,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200615,
+   "zone_id": 7,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200616",
+   "kind": "estate",
+   "name": "中心环塔16号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 90117.49,
+    "y": 106459.77,
+    "z": 32829.59
+   },
+   "px": 2925.19,
+   "py": 2842.49,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200616,
+   "zone_id": 8,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200617",
+   "kind": "estate",
+   "name": "中心环塔17号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 80208.27,
+    "y": 113391.07,
+    "z": 33675.51
+   },
+   "px": 2671.52,
+   "py": 3019.93,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200617,
+   "zone_id": 8,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200618",
+   "kind": "estate",
+   "name": "中心环塔18号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 75249.3,
+    "y": 113999.61,
+    "z": 33191.55
+   },
+   "px": 2544.57,
+   "py": 3035.51,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200618,
+   "zone_id": 8,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200619",
+   "kind": "estate",
+   "name": "中心环塔19号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 71404.42,
+    "y": 112545.73,
+    "z": 33532.99
+   },
+   "px": 2446.14,
+   "py": 2998.29,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200619,
+   "zone_id": 8,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200620",
+   "kind": "estate",
+   "name": "中心环塔20号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 72440.38,
+    "y": 106353.79,
+    "z": 32991.24
+   },
+   "px": 2472.66,
+   "py": 2839.78,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200620,
+   "zone_id": 8,
+   "zone_name": "",
+   "description": ""
+  },
+  {
+   "id": "house:100200621",
+   "kind": "shop_building",
+   "name": "望塔公馆",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "爵区 莫戈街区 垂街 1-3号",
+   "world": {
+    "x": 92959.61,
+    "y": 107993.65,
+    "z": 32853.5
+   },
+   "px": 2997.95,
+   "py": 2881.76,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100200621,
+   "zone_id": 5,
+   "zone_name": "中心环塔西",
+   "description": "在繁华的城市中拥有一套私有房产，随心所欲地修改装潢，布置家具，适时邀请好友，接待访客……\n在这里可以脱离繁杂的任务与紧密的日程安排，在独属自己的私人空间中片刻小憩。"
+  },
+  {
+   "id": "house:100400101",
+   "kind": "shop_building",
+   "name": "光见教堂",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 181673.48,
+    "y": 36550.29,
+    "z": 32619.86
+   },
+   "px": 5269.03,
+   "py": 1052.81,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400101,
+   "zone_id": 9,
+   "zone_name": "教堂北区北",
+   "description": ""
+  },
+  {
+   "id": "house:100400102",
+   "kind": "estate",
+   "name": "教堂北区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 172008.84,
+    "y": 49754.5,
+    "z": 32200.0
+   },
+   "px": 5021.61,
+   "py": 1390.84,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400102,
+   "zone_id": 9,
+   "zone_name": "教堂北区北",
+   "description": ""
+  },
+  {
+   "id": "house:100400103",
+   "kind": "shop_building",
+   "name": "自由人广场",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 164834.81,
+    "y": 36004.66,
+    "z": 32846.6
+   },
+   "px": 4837.96,
+   "py": 1038.84,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400103,
+   "zone_id": 9,
+   "zone_name": "教堂北区北",
+   "description": "位于莫戈街与白日大道交界处的大型广场，爵区民众的日常集会场所，就和它的名字一样，自由地接纳着不同阶层、不同身份的居民。",
+   "dup_group": "dup:117",
+   "dup_canonical_id": "house:100400103"
+  },
+  {
+   "id": "house:100400104",
+   "kind": "estate",
+   "name": "教堂北区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 171970.59,
+    "y": 24298.99,
+    "z": 32755.16
+   },
+   "px": 5020.63,
+   "py": 739.18,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400104,
+   "zone_id": 9,
+   "zone_name": "教堂北区北",
+   "description": ""
+  },
+  {
+   "id": "house:100400105",
+   "kind": "estate",
+   "name": "教堂北区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 182250.16,
+    "y": 24243.83,
+    "z": 32692.36
+   },
+   "px": 5283.79,
+   "py": 737.76,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400105,
+   "zone_id": 9,
+   "zone_name": "教堂北区北",
+   "description": ""
+  },
+  {
+   "id": "house:100400106",
+   "kind": "estate",
+   "name": "教堂北区6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 166700.56,
+    "y": 56255.46,
+    "z": 32996.65
+   },
+   "px": 4885.72,
+   "py": 1557.26,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400106,
+   "zone_id": 10,
+   "zone_name": "教堂北区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400107",
+   "kind": "estate",
+   "name": "教堂北区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 186187.14,
+    "y": 61712.26,
+    "z": 32936.85
+   },
+   "px": 5384.57,
+   "py": 1696.96,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400107,
+   "zone_id": 10,
+   "zone_name": "教堂北区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400108",
+   "kind": "shop_building",
+   "name": "修道院",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 175544.66,
+    "y": 57575.3,
+    "z": 33248.85
+   },
+   "px": 5112.13,
+   "py": 1591.05,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400108,
+   "zone_id": 10,
+   "zone_name": "教堂北区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400109",
+   "kind": "estate",
+   "name": "教堂北区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 176956.55,
+    "y": 56225.0,
+    "z": 32799.3
+   },
+   "px": 5148.27,
+   "py": 1556.48,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400109,
+   "zone_id": 10,
+   "zone_name": "教堂北区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400110",
+   "kind": "shop_building",
+   "name": "墓园",
+   "is_named": true,
+   "ref_priority": 0,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 167603.69,
+    "y": 61986.13,
+    "z": 33501.85
+   },
+   "px": 4908.84,
+   "py": 1703.97,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400110,
+   "zone_id": 10,
+   "zone_name": "教堂北区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400201",
+   "kind": "estate",
+   "name": "教堂南区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 136606.08,
+    "y": 82422.19,
+    "z": 33035.41
+   },
+   "px": 4115.3,
+   "py": 2227.13,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400201,
+   "zone_id": 26,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:125",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400202",
+   "kind": "estate",
+   "name": "教堂南区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 146348.95,
+    "y": 85410.45,
+    "z": 33225.24
+   },
+   "px": 4364.72,
+   "py": 2303.63,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400202,
+   "zone_id": 26,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:126",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400203",
+   "kind": "estate",
+   "name": "教堂南区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 144971.56,
+    "y": 85530.53,
+    "z": 32353.13
+   },
+   "px": 4329.46,
+   "py": 2306.7,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400203,
+   "zone_id": 26,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:127",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400204",
+   "kind": "estate",
+   "name": "教堂南区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 150486.94,
+    "y": 83449.57,
+    "z": 32755.84
+   },
+   "px": 4470.65,
+   "py": 2253.43,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400204,
+   "zone_id": 26,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:128",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400205",
+   "kind": "estate",
+   "name": "教堂南区1号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 147926.48,
+    "y": 81089.54,
+    "z": 32669.66
+   },
+   "px": 4405.1,
+   "py": 2193.01,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400205,
+   "zone_id": 26,
+   "zone_name": "",
+   "description": "",
+   "dup_group": "dup:129",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400206",
+   "kind": "estate",
+   "name": "教堂南区1号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 153868.67,
+    "y": 68598.39,
+    "z": 32845.84
+   },
+   "px": 4557.22,
+   "py": 1873.24,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400206,
+   "zone_id": 27,
+   "zone_name": "教堂南区北",
+   "description": "",
+   "dup_group": "dup:129",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400207",
+   "kind": "estate",
+   "name": "教堂南区2号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 160241.7,
+    "y": 66109.94,
+    "z": 32751.67
+   },
+   "px": 4720.37,
+   "py": 1809.54,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400207,
+   "zone_id": 27,
+   "zone_name": "教堂南区北",
+   "description": "",
+   "dup_group": "dup:126",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400208",
+   "kind": "estate",
+   "name": "教堂南区3号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 165264.25,
+    "y": 64558.48,
+    "z": 32900.01
+   },
+   "px": 4848.95,
+   "py": 1769.82,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400208,
+   "zone_id": 27,
+   "zone_name": "教堂南区北",
+   "description": "",
+   "dup_group": "dup:127",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400209",
+   "kind": "estate",
+   "name": "教堂南区4号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 169237.45,
+    "y": 71334.12,
+    "z": 33885.51
+   },
+   "px": 4950.66,
+   "py": 1943.27,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400209,
+   "zone_id": 27,
+   "zone_name": "教堂南区北",
+   "description": "",
+   "dup_group": "dup:128",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400210",
+   "kind": "estate",
+   "name": "教堂南区5号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 152067.98,
+    "y": 79087.98,
+    "z": 32409.85
+   },
+   "px": 4511.12,
+   "py": 2141.77,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400210,
+   "zone_id": 27,
+   "zone_name": "教堂南区北",
+   "description": "",
+   "dup_group": "dup:125",
+   "dup_canonical_id": null
+  },
+  {
+   "id": "house:100400211",
+   "kind": "estate",
+   "name": "教堂南区6号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 155759.31,
+    "y": 106102.45,
+    "z": 35956.34
+   },
+   "px": 4605.62,
+   "py": 2833.34,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400211,
+   "zone_id": 28,
+   "zone_name": "教堂南区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400212",
+   "kind": "estate",
+   "name": "教堂南区7号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 147189.02,
+    "y": 104706.78,
+    "z": 35539.77
+   },
+   "px": 4386.22,
+   "py": 2797.61,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400212,
+   "zone_id": 28,
+   "zone_name": "教堂南区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400213",
+   "kind": "estate",
+   "name": "教堂南区8号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 149774.94,
+    "y": 96968.04,
+    "z": 35410.37
+   },
+   "px": 4452.42,
+   "py": 2599.5,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400213,
+   "zone_id": 28,
+   "zone_name": "教堂南区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400214",
+   "kind": "estate",
+   "name": "教堂南区9号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 154988.94,
+    "y": 93068.23,
+    "z": 34796.36
+   },
+   "px": 4585.9,
+   "py": 2499.67,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400214,
+   "zone_id": 28,
+   "zone_name": "教堂南区南",
+   "description": ""
+  },
+  {
+   "id": "house:100400215",
+   "kind": "estate",
+   "name": "教堂南区10号",
+   "is_named": false,
+   "ref_priority": 2,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 162296.84,
+    "y": 98575.11,
+    "z": 35494.9
+   },
+   "px": 4772.98,
+   "py": 2640.64,
+   "source": "C_HouseTable+C_HouseRegion",
+   "house_id": 100400215,
+   "zone_id": 28,
+   "zone_name": "教堂南区南",
+   "description": ""
+  },
+  {
+   "id": "landmark:1",
+   "kind": "landmark",
+   "name": "数探事务所",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 133375.0,
+    "y": 30282.0,
+    "z": 0.0
+   },
+   "px": 4032.58,
+   "py": 892.34,
+   "source": "C_MapLandmark",
+   "landmark_id": 1,
+   "text_id": 1010500152,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:2",
+   "kind": "landmark",
+   "name": "环河警局",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002002,
+   "subregion_name": "哨区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 128035.0,
+    "y": 99796.0,
+    "z": 0.0
+   },
+   "px": 3895.88,
+   "py": 2671.9,
+   "source": "C_MapLandmark",
+   "landmark_id": 2,
+   "text_id": 1010500158,
+   "tag_type": 34,
+   "dup_group": "dup:63",
+   "dup_canonical_id": "house:100200206"
+  },
+  {
+   "id": "landmark:3",
+   "kind": "landmark",
+   "name": "斜角诊所",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001004002,
+   "subregion_name": "教堂南区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 138695.0,
+    "y": 84473.0,
+    "z": 0.0
+   },
+   "px": 4168.78,
+   "py": 2279.63,
+   "source": "C_MapLandmark",
+   "landmark_id": 3,
+   "text_id": 1010500159,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:4",
+   "kind": "landmark",
+   "name": "自由人广场",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001004001,
+   "subregion_name": "教堂北区",
+   "region_id": 100001004,
+   "region_name": "白日大道",
+   "address": "",
+   "world": {
+    "x": 166223.0,
+    "y": 39846.0,
+    "z": 0.0
+   },
+   "px": 4873.49,
+   "py": 1137.18,
+   "source": "C_MapLandmark",
+   "landmark_id": 4,
+   "text_id": 1921100120,
+   "tag_type": 34,
+   "dup_group": "dup:117",
+   "dup_canonical_id": "house:100400103"
+  },
+  {
+   "id": "landmark:5",
+   "kind": "landmark",
+   "name": "皇家银行",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002003,
+   "subregion_name": "金融区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 46062.0,
+    "y": 119463.0,
+    "z": 0.0
+   },
+   "px": 1797.37,
+   "py": 3175.37,
+   "source": "C_MapLandmark",
+   "landmark_id": 5,
+   "text_id": 1921100070,
+   "tag_type": 34,
+   "dup_group": "dup:68",
+   "dup_canonical_id": "house:100200301"
+  },
+  {
+   "id": "landmark:6",
+   "kind": "landmark",
+   "name": "二次曲商业百货",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002004,
+   "subregion_name": "首冠区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 50516.0,
+    "y": 79645.0,
+    "z": 0.0
+   },
+   "px": 1911.39,
+   "py": 2156.03,
+   "source": "C_MapLandmark",
+   "landmark_id": 6,
+   "text_id": 1010500220,
+   "tag_type": 34,
+   "dup_group": "dup:78",
+   "dup_canonical_id": "house:100200401"
+  },
+  {
+   "id": "landmark:7",
+   "kind": "landmark",
+   "name": "环塔",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002006,
+   "subregion_name": "中心环塔",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 84213.0,
+    "y": 96468.0,
+    "z": 0.0
+   },
+   "px": 2774.04,
+   "py": 2586.7,
+   "source": "C_MapLandmark",
+   "landmark_id": 7,
+   "text_id": 1011010026,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:8",
+   "kind": "landmark",
+   "name": "西基亚私人医院",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 95813.34,
+    "y": 57443.56,
+    "z": 0.0
+   },
+   "px": 3071.01,
+   "py": 1587.68,
+   "source": "C_MapLandmark",
+   "landmark_id": 8,
+   "text_id": 1011010031,
+   "tag_type": 34,
+   "dup_group": "dup:36",
+   "dup_canonical_id": "house:100100310"
+  },
+  {
+   "id": "landmark:9",
+   "kind": "landmark",
+   "name": "仲夏夜宴会厅",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 119247.0,
+    "y": 84369.0,
+    "z": 0.0
+   },
+   "px": 3670.91,
+   "py": 2276.97,
+   "source": "C_MapLandmark",
+   "landmark_id": 9,
+   "text_id": 1921100055,
+   "tag_type": 34,
+   "dup_group": "dup:53",
+   "dup_canonical_id": "house:100200106"
+  },
+  {
+   "id": "landmark:10",
+   "kind": "landmark",
+   "name": "雀鸟邮政处",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 87507.23,
+    "y": 75270.76,
+    "z": 0.0
+   },
+   "px": 2858.37,
+   "py": 2044.05,
+   "source": "C_MapLandmark",
+   "landmark_id": 10,
+   "text_id": 1921100095,
+   "tag_type": 34,
+   "dup_group": "dup:93",
+   "dup_canonical_id": "house:100200506"
+  },
+  {
+   "id": "landmark:11",
+   "kind": "landmark",
+   "name": "许普诺斯花房",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 119872.0,
+    "y": 48827.0,
+    "z": 0.0
+   },
+   "px": 3686.91,
+   "py": 1367.09,
+   "source": "C_MapLandmark",
+   "landmark_id": 11,
+   "text_id": 1010500217,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:12",
+   "kind": "landmark",
+   "name": "滨河公园",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001003,
+   "subregion_name": "丰草区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 99222.0,
+    "y": 29734.0,
+    "z": 0.0
+   },
+   "px": 3158.27,
+   "py": 878.31,
+   "source": "C_MapLandmark",
+   "landmark_id": 12,
+   "text_id": 1011010022,
+   "tag_type": 34,
+   "dup_group": "dup:30",
+   "dup_canonical_id": "house:100100304"
+  },
+  {
+   "id": "landmark:13",
+   "kind": "landmark",
+   "name": "古塔",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 144907.0,
+    "y": 60913.0,
+    "z": 0.0
+   },
+   "px": 4327.8,
+   "py": 1676.49,
+   "source": "C_MapLandmark",
+   "landmark_id": 13,
+   "text_id": 1921100015,
+   "tag_type": 34,
+   "dup_group": "dup:25",
+   "dup_canonical_id": "house:100100216"
+  },
+  {
+   "id": "landmark:14",
+   "kind": "landmark",
+   "name": "联合矿物大厦",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002005,
+   "subregion_name": "公司分部",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 66680.0,
+    "y": 66868.0,
+    "z": 0.0
+   },
+   "px": 2325.19,
+   "py": 1828.94,
+   "source": "C_MapLandmark",
+   "landmark_id": 14,
+   "text_id": 1010500133,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:15",
+   "kind": "landmark",
+   "name": "布匪街",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 64717.0,
+    "y": 48368.0,
+    "z": 0.0
+   },
+   "px": 2274.94,
+   "py": 1355.34,
+   "source": "C_MapLandmark",
+   "landmark_id": 15,
+   "text_id": 1010500134,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:16",
+   "kind": "landmark",
+   "name": "桥前街",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001004,
+   "subregion_name": "桥前区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 51211.0,
+    "y": 34720.0,
+    "z": 0.0
+   },
+   "px": 1929.19,
+   "py": 1005.95,
+   "source": "C_MapLandmark",
+   "landmark_id": 16,
+   "text_id": 1011010023,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:17",
+   "kind": "landmark",
+   "name": "美食广场",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 133047.0,
+    "y": 42228.0,
+    "z": 0.0
+   },
+   "px": 4024.19,
+   "py": 1198.16,
+   "source": "C_MapLandmark",
+   "landmark_id": 17,
+   "text_id": 1010500135,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:18",
+   "kind": "landmark",
+   "name": "时尚步行街",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001002001,
+   "subregion_name": "布客区",
+   "region_id": 100001002,
+   "region_name": "四冠街",
+   "address": "",
+   "world": {
+    "x": 123924.0,
+    "y": 72189.0,
+    "z": 0.0
+   },
+   "px": 3790.64,
+   "py": 1965.16,
+   "source": "C_MapLandmark",
+   "landmark_id": 18,
+   "text_id": 1010500136,
+   "tag_type": 34
+  },
+  {
+   "id": "landmark:19",
+   "kind": "landmark",
+   "name": "及时报亭",
+   "is_named": true,
+   "ref_priority": 1,
+   "subregion_id": 100001001002,
+   "subregion_name": "福荣区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 127022.0,
+    "y": 36980.0,
+    "z": 0.0
+   },
+   "px": 3869.95,
+   "py": 1063.81,
+   "source": "C_MapLandmark",
+   "landmark_id": 19,
+   "text_id": 1990600030,
+   "tag_type": 34
+  },
+  {
+   "id": "poi:9005",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 127014.8,
+    "y": 29128.34,
+    "z": 36748.0
+   },
+   "px": 3869.76,
+   "py": 862.81,
+   "source": "C_POIFlag",
+   "poi_id": 9005
+  },
+  {
+   "id": "poi:9018",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 123610.98,
+    "y": 31741.56,
+    "z": 36748.0
+   },
+   "px": 3782.63,
+   "py": 929.71,
+   "source": "C_POIFlag",
+   "poi_id": 9018
+  },
+  {
+   "id": "poi:11111002",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 139285.5,
+    "y": 17204.9,
+    "z": 36748.0
+   },
+   "px": 4183.89,
+   "py": 557.57,
+   "source": "C_POIFlag",
+   "poi_id": 11111002
+  },
+  {
+   "id": "poi:11111003",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 128948.16,
+    "y": 19498.47,
+    "z": 36748.0
+   },
+   "px": 3919.26,
+   "py": 616.28,
+   "source": "C_POIFlag",
+   "poi_id": 11111003
+  },
+  {
+   "id": "poi:11111004",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 154908.0,
+    "y": 20668.82,
+    "z": 36748.0
+   },
+   "px": 4583.83,
+   "py": 646.24,
+   "source": "C_POIFlag",
+   "poi_id": 11111004
+  },
+  {
+   "id": "poi:11111201",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 146437.75,
+    "y": 34174.02,
+    "z": 36748.0
+   },
+   "px": 4366.99,
+   "py": 991.98,
+   "source": "C_POIFlag",
+   "poi_id": 11111201
+  },
+  {
+   "id": "poi:11111202",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 113308.8,
+    "y": 32052.0,
+    "z": 36748.0
+   },
+   "px": 3518.89,
+   "py": 937.65,
+   "source": "C_POIFlag",
+   "poi_id": 11111202
+  },
+  {
+   "id": "poi:11111203",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 133761.81,
+    "y": 20902.23,
+    "z": 36748.0
+   },
+   "px": 4042.49,
+   "py": 652.22,
+   "source": "C_POIFlag",
+   "poi_id": 11111203
+  },
+  {
+   "id": "poi:11111501",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 122020.7,
+    "y": 20310.83,
+    "z": 36748.0
+   },
+   "px": 3741.91,
+   "py": 637.08,
+   "source": "C_POIFlag",
+   "poi_id": 11111501
+  },
+  {
+   "id": "poi:11111502",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 153613.62,
+    "y": 17159.33,
+    "z": 36748.0
+   },
+   "px": 4550.69,
+   "py": 556.4,
+   "source": "C_POIFlag",
+   "poi_id": 11111502
+  },
+  {
+   "id": "poi:11111801",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 112693.39,
+    "y": 20232.8,
+    "z": 36748.0
+   },
+   "px": 3503.13,
+   "py": 635.08,
+   "source": "C_POIFlag",
+   "poi_id": 11111801
+  },
+  {
+   "id": "poi:11111802",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 156673.3,
+    "y": 25240.0,
+    "z": 36748.0
+   },
+   "px": 4629.02,
+   "py": 763.27,
+   "source": "C_POIFlag",
+   "poi_id": 11111802
+  },
+  {
+   "id": "poi:11111803",
+   "kind": "poi_flag",
+   "name": "",
+   "is_named": false,
+   "ref_priority": 3,
+   "subregion_id": 100001001001,
+   "subregion_name": "临河区",
+   "region_id": 100001001,
+   "region_name": "莫戈街",
+   "address": "",
+   "world": {
+    "x": 146771.91,
+    "y": 20938.9,
+    "z": 36748.0
+   },
+   "px": 4375.54,
+   "py": 653.16,
+   "source": "C_POIFlag",
+   "poi_id": 11111803
+  }
+ ],
+ "counts": {
+  "places_total": 175,
+  "shop_building": 28,
+  "estate": 115,
+  "landmark": 19,
+  "poi_flag": 13,
+  "named": 47,
+  "subregions": 12,
+  "regions": 3,
+  "same_name_groups": 18
+ },
+ "validation": {
+  "house_coords_matched": 143,
+  "out_of_subregion_box_px": [
+   {
+    "id": "house:100100311",
+    "name": "青藤小居",
+    "kind": "shop_building",
+    "subregion_id": 100001001002,
+    "subregion_name": "福荣区",
+    "px": 2907.0,
+    "py": 1428.68,
+    "box_px": [
+     3072,
+     0,
+     5120,
+     3072
+    ]
+   },
+   {
+    "id": "house:100200621",
+    "name": "望塔公馆",
+    "kind": "shop_building",
+    "subregion_id": 100001001002,
+    "subregion_name": "福荣区",
+    "px": 2997.95,
+    "py": 2881.76,
+    "box_px": [
+     3072,
+     0,
+     5120,
+     3072
+    ]
+   }
+  ],
+  "subregion_coverage": {
+   "临河区": {
+    "shop_building": 2,
+    "estate": 8,
+    "landmark": 1,
+    "poi_flag": 13
+   },
+   "福荣区": {
+    "shop_building": 5,
+    "estate": 17,
+    "landmark": 4,
+    "poi_flag": 0
+   },
+   "丰草区": {
+    "shop_building": 2,
+    "estate": 8,
+    "landmark": 2,
+    "poi_flag": 0
+   },
+   "桥前区": {
+    "shop_building": 2,
+    "estate": 8,
+    "landmark": 2,
+    "poi_flag": 0
+   },
+   "布客区": {
+    "shop_building": 2,
+    "estate": 8,
+    "landmark": 2,
+    "poi_flag": 0
+   },
+   "哨区": {
+    "shop_building": 2,
+    "estate": 8,
+    "landmark": 1,
+    "poi_flag": 0
+   },
+   "金融区": {
+    "shop_building": 2,
+    "estate": 8,
+    "landmark": 1,
+    "poi_flag": 0
+   },
+   "首冠区": {
+    "shop_building": 3,
+    "estate": 7,
+    "landmark": 1,
+    "poi_flag": 0
+   },
+   "公司分部": {
+    "shop_building": 2,
+    "estate": 4,
+    "landmark": 2,
+    "poi_flag": 0
+   },
+   "中心环塔": {
+    "shop_building": 2,
+    "estate": 18,
+    "landmark": 1,
+    "poi_flag": 0
+   },
+   "教堂北区": {
+    "shop_building": 4,
+    "estate": 6,
+    "landmark": 1,
+    "poi_flag": 0
+   },
+   "教堂南区": {
+    "shop_building": 0,
+    "estate": 15,
+    "landmark": 1,
+    "poi_flag": 0
+   }
+  }
+ }
+}

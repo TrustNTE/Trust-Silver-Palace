@@ -1,649 +1,730 @@
-﻿using System;
+using OpenCvSharp;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using OpenCvSharp;
 using TrustSP.Helpers;
-using TrustSP.Models.TaskConfigs;
+using TrustSP.Services.Game;
 using TrustSP.Services.Interfaces;
-using Size = OpenCvSharp.Size;
-using Rect = OpenCvSharp.Rect;
-
+using TrustSP.Services.MainUi;
 
 namespace TrustSP.Services.AutoRedeemCode
 {
     /// <summary>
-    /// 一键兑换核心状态机（Singleton）。
-    /// 归一化约定：
-    ///   帧侧：AutomationService 主循环已通过 NteRenderContextManager.SyncNteRenderFrame
-    ///         将帧同步为 1080P 标准帧，GetLatestFrame() 返回的即该标准帧（已加锁、已 Clone）；
-    ///   输入侧：所有 1080P 坐标经 AutomationService.ClickLogical（内部 TranslateNtePointer）
-    ///         翻译后下发，禁止直接调 INteInteractionService.NteClick 传原始坐标。
-    /// 本服务内 ROI/坐标一律为 1920×1080 绝对像素，不做任何二次缩放。
-    ///
-    /// [版本说明·三路结算版] 合并六项变更：
-    ///   ① 引擎未启动时「弹窗询问用户」，不自动启动；
-    ///   ② 输入态占位锚点先验证、后点击输入框；循环内无 ESC 误操作风险；
-    ///   ③ 锚点失败自动保存现场快照到 Logs\RedeemDebug\；
-    ///   ④ 兑换码经 WM_CHAR 逐字符直注（NteTextInjector），大小写/数字/多语言通吃；
-    ///   ⑤ 成功闭环：以 Nte_RedeemSuccess 弹窗为唯一成功判定，命中后 ESC 关闭；
-    /// ⑥  三路结算：确认点击后单帧三裁剪轮询，区分
-    ///      兑换成功 / 兑奖码已被使用 / 兑奖码无效，各走独立分支——
-    ///      成功 → ESC → 下一码回到第一步；
-    ///      已使用/无效 → 延迟 2s → 下一码直达输入步（停留本页跳过导航）；
-    ///      未知 → 快照 → 下一码回到第一步（ESC 导航链自清理未知弹层）。
+    /// 兑奖码状态机：主界面 → ESC → 设置 → 账户 → 前往 → 输入 → 结果。
+    /// 成功点确认退出，无效/重复点取消退出；任一锚点超时先回主界面，再完整重试当前码。
     /// </summary>
-    public sealed class RedemptionService : IRedemptionService, IDisposable
+    public sealed class RedemptionService : IRedemptionService
     {
-        // ============ 图集组键常量 ============
-        // [对齐点  Template] 组键 = 模板名去 "Nte_" 前缀、去尾部序号。
-        // 本轮新增组（图集 Ntes_OneClickRdmCode.json 已含）：
-        //   Nte_RedemptionCodeUsed    → "RedemptionCodeUsed"（无序号，去前缀即可）
-        //   Nte_InvalidRedemptionCode → "InvalidRedemptionCode"（同上）
-        private const string GrpRedeemCodePage = "RedeemCodePage";              // Page1/Page2
-        private const string GrpGoTo = "GoToRedemptionCode";                    // GoTo1~4（状态锚点）
-        private const string GrpRedirect = "RedemptionCodeRedirect";            // 设置页跳转按钮
-        private const string GrpPleaseEnter = "PleaseEnterRedemptionCode";      // 输入框占位
-        private const string GrpConfirm = "RedemptionCodeConfirmation";         // 兑换码确认按钮
-        private const string GrpRedeemSuccess = "RedeemSuccess";                // 兑换成功弹窗
-        private const string GrpRedeemUsed = "RedemptionCodeUsed";              // 兑奖码已被使用（本轮新增）
-        private const string GrpInvalidCode = "InvalidRedemptionCode";          // 兑奖码无效/已失效（本轮新增）
+        private const string Settings1 = "btu_Settings_1.bmp";
+        private const string Settings2 = "btu_Settings.bmp";
+        private static readonly string[] Accounts = { "btu_SettingsAccount1.png", "btu_SettingsAccount2.png", "btu_SettingsAccount3.png" };
+        private const string GoTo = "btu_Goto.png";
+        private const string Page = "Image_RedeemCode.png";
+        private const string EnterCode = "btu_EnterRedeemCode.png";
+        private const string Confirm = "btu_Confirm.png";
+        private const string ConfirmYes = "btu_Confirm_Yes.png";
+        private const string Success = "Image_RedeemSuccess.png";
+        private const string Invalid = "Image_Invalid.png";
+        private const string Duplicate = "Image_DuplicateRedemption.png";
+        private const string NotEligible = "Image_NotEligible.png";
+        private const string Cancel = "btu_Cancel.png";
 
-        // ============ 按键对齐区 ============
-        // [对齐点  Key] 统一走项目封装 Helpers\KeyCode（a就是a），全量键码表维护在 KeyCode.cs。
-        // 本流程只用 2 个键：Esc（导航+关成功弹窗）+ Backspace（清空输入框）。
-        private const int KeyEsc = KeyCode.Esc;
-        private const int KeyBackspace = KeyCode.Backspace;
-
-        // ============ 结算判定常量（DetectOutcomeAsync 返回值） ============
-        private const string OutcomeSuccess = "Success";   // 兑换成功
-        private const string OutcomeUsed = "Used";      // 兑奖码已被使用
-        private const string OutcomeInvalid = "Invalid";   // 兑奖码无效/已失效
-        private const string OutcomeUnknown = "Unknown";   // 超时未捕获任何已知结算弹窗
-
-        /// <summary>用户确认启动后，等待引擎绑定游戏窗口的上限</summary>
-        private const int EngineStartTimeoutMs = 30_000;
-
-        /// <summary>Backspace 清空连发次数（覆盖常见兑换码长度上限；空框下多余按击无副作用）</summary>
-        private const int ClearInputStrokes = 24;
-
-        private readonly SemaphoreSlim _runLock = new(1, 1);
-        private readonly object _runCtsLock = new();
-        private CancellationTokenSource? _runCts;
-        private readonly RedemptionTemplateService _templates;
-        private readonly AutomationService _automation;    // 具体类，命名空间 TrustSP.Services
-        private readonly INteInteractionService _nte;
+        private readonly AutomationService _automation;
+        private readonly IInputRouter _router;
+        private readonly GameForegroundGate _gate;
+        private readonly IMainUiService _mainUi;
         private readonly IConfigService _configService;
+        private readonly RedemptionTemplateService _templates;
+        private readonly IGameUidService _uidService;
+        private readonly ILogService _log;
+        private readonly IGameTaskArbiter _arbiter;
+        private readonly SemaphoreSlim _runLock = new(1, 1);
+        private CancellationTokenSource? _runCts;
+        private volatile bool _stopRequested;
+        private volatile bool _isManualRunning;
 
-        public bool IsRunning => _runLock.CurrentCount == 0;
-
-        /// <summary>停止当前正在执行的一键兑换（截图引擎停止时由清场钩子调用）。</summary>
-        public void Stop()
+        // 自动兑换仅空闲执行，且被抢占/剧情打断时绝不退本、绝不重启游戏、不刷失败 WARN；手动模式保持原有完整 EnsureMainUi 行为
+        private const int LeaseSettleDelayMs = 400;
+        private static readonly MainUiEnsureOptions SafeAutoMainUiOptions = new()
         {
-            CancellationTokenSource? cts;
-            lock (_runCtsLock) cts = _runCts;
-            try { cts?.Cancel(); } catch { }
-        }
+            MaxReturnSteps = 3,
+            IncludeBattleExit = false,
+            AllowRestartOnFailure = false,
+            QuietFailure = true,
+        };
+
+        public event EventHandler? StateChanged;
+        public bool IsRunning { get; private set; }
+        public bool IsManualRunning => _isManualRunning;
+        public string CurrentCode { get; private set; } = string.Empty;
 
         public RedemptionService(
-            RedemptionTemplateService templates,
             AutomationService automation,
-            INteInteractionService nte,
-            IConfigService configService)
+            IInputRouter router,
+            GameForegroundGate gate,
+            IMainUiService mainUi,
+            IConfigService configService,
+            RedemptionTemplateService templates,
+            IGameUidService uidService,
+            ILogService log,
+            IGameTaskArbiter arbiter)
         {
-            _templates = templates;
             _automation = automation;
-            _nte = nte;
+            _router = router;
+            _gate = gate;
+            _mainUi = mainUi;
             _configService = configService;
+            _templates = templates;
+            _uidService = uidService;
+            _log = log;
+            _arbiter = arbiter;
         }
 
-        /// <summary>锚点检测结果（async 方法不得带 out，  结果对象）</summary>
-        private sealed class MatchResult
+        public async Task<RedemptionRunResult> RunAsync(
+            IReadOnlyList<string> codes,
+            bool autoStartEngine = false,
+            IProgress<string>? progress = null,
+            CancellationToken token = default,
+            RedemptionRunMode mode = RedemptionRunMode.Manual,
+            string? autoTriggerReason = null)
         {
-            public bool Found;
-            public Point Center;
-            public string? MatchedKey;
-        }
-
-        // ================================================================
-        // 主流程
-        // ================================================================
-        public async Task<RedemptionRunResult> RunAsync(IReadOnlyList<string> codes, IProgress<string> progress, CancellationToken ct)
-        {
-            var result = new RedemptionRunResult { Total = codes.Count };
-            var cfg = _configService.Load().AutoRedeem;   // [对齐点  AppConfig] 属性名如不同只改此处
-
-            // 全局单飞：非阻塞抢锁，失败直接退出（任务页与窗口按钮共用同一实例）
-            if (!await _runLock.WaitAsync(0, ct))
+            // 优先级：手动一键兑换 > 自动兑换码 > 自动领取邮箱。
+            // 外层只管互斥锁与控制权许可，锁内清理放在 finally 保证任何异常/取消都不会泄漏 _runLock。
+            IDisposable? manualScope = null;
+            IGameMenuLease? menuLease = null;
+            bool lockTaken = false;
+            try
             {
-                progress.Report("[一键兑换]已有兑换任务在执行中，本次请求忽略");
-                result.Aborted = true;
-                return result;
-            }
-
-            var codeRegex = string.IsNullOrWhiteSpace(cfg.CodeRegex) ? null : new Regex(cfg.CodeRegex);
-            var validCodes = new List<string>();
-            foreach (var raw in codes)
-            {
-                var code = (raw ?? string.Empty).Trim();
-                if (code.Length == 0) continue;
-                if (codeRegex != null && !codeRegex.IsMatch(code))
+                if (mode == RedemptionRunMode.Manual)
                 {
-                    progress.Report($"[一键兑换]跳过非法兑换码：{code}");
-                    continue;
+                    // 手动最高优先级：立即接管画面并取消后台菜单许可（邮箱/自动兑换收到取消立即停手），再有界等待其退出释放锁
+                    manualScope = _arbiter.BeginManualOverride("顶部一键兑换");
+                    if (!await _runLock.WaitAsync(TimeSpan.FromSeconds(8), token))
+                    {
+                        _log.LogWarning("[自动兑换码] 手动一键兑换等待上一轮任务退出超时，本次未执行。");
+                        return new RedemptionRunResult { Aborted = true };
+                    }
+                    lockTaken = true;
                 }
-                validCodes.Add(code);
-            }
-            result.Total = validCodes.Count;
-            if (validCodes.Count == 0)
-            {
-                progress.Report("[一键兑换]无有效兑换码，任务结束");
-                _runLock.Release();
-                return result;
-            }
+                else
+                {
+                    // 后台自动兑换：手动执行中或锁被占用时立即推迟（不抢占、不打“已有任务运行中” INFO 刷屏）
+                    if (_arbiter.IsManualOverrideActive)
+                        return new RedemptionRunResult { Aborted = true, Deferred = true };
 
-            // 本次执行的取消源：与外部的 ct 联动，让引擎停止清场时能取消正在执行的兑换
-            using var runCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            lock (_runCtsLock) _runCts = runCts;
-            ct = runCts.Token;
+                    if (!await _runLock.WaitAsync(0, token))
+                        return new RedemptionRunResult { Aborted = true, Deferred = true };
+                    lockTaken = true;
+
+                    // 自动兑换必须持有主界面空闲许可才能开始
+                    menuLease = _arbiter.TryAcquireMenuLease(GameMenuOwner.AutoRedeem);
+                    if (menuLease == null)
+                        return new RedemptionRunResult { Aborted = true, Deferred = true };
+                }
+
+                return await RunCoreAsync(codes, autoStartEngine, progress, token, mode, menuLease, autoTriggerReason);
+            }
+            catch (OperationCanceledException)
+            {
+                return new RedemptionRunResult { Aborted = true };
+            }
+            finally
+            {
+                // 顺序：先归还菜单许可，再释放互斥锁，最后解除手动独占（下一路接手时状态完全一致）
+                menuLease?.Dispose();
+                if (lockTaken) _runLock.Release();
+                manualScope?.Dispose();
+            }
+        }
+
+        private async Task<RedemptionRunResult> RunCoreAsync(
+            IReadOnlyList<string> codes,
+            bool autoStartEngine,
+            IProgress<string>? progress,
+            CancellationToken token,
+            RedemptionRunMode mode,
+            IGameMenuLease? menuLease,
+            string? autoTriggerReason)
+        {
+            var result = new RedemptionRunResult();
+            var runCts = menuLease != null
+                ? CancellationTokenSource.CreateLinkedTokenSource(token, menuLease.Token)
+                : CancellationTokenSource.CreateLinkedTokenSource(token);
+            _runCts = runCts;
+            var ct = runCts.Token;
+            _isManualRunning = mode == RedemptionRunMode.Manual;
+            IsRunning = true;
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            bool completedNormally = false;
 
             try
             {
-                // ---------- S0 前置：引擎就绪检查（未启动 → 弹窗询问，不自动启动） ----------
-                var hwnd = await EnsureEngineReadyAsync(progress, ct);
-                if (hwnd == IntPtr.Zero)
+                var cfg = _configService.Load().AutoRedeem;
+                _templates.EnsureLoaded();
+                Regex codeRegex = new(cfg.CodeRegex, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+                string[] validCodes = codes.Select(code => code.Trim())
+                    .Where(code => code.Length > 0 && codeRegex.IsMatch(code))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                result.Total = validCodes.Length;
+                if (validCodes.Length == 0)
                 {
-                    result.Aborted = true;
-                    progress.Report("[一键兑换]任务终止：截图引擎未启动或启动超时");
+                    result.Completed = true;
+                    completedNormally = true;
+                    Report(progress, "[自动兑换码] 没有可兑换的有效兑奖码。");
                     return result;
                 }
 
-                // ---------- S7 逐码执行：每码完整闭环 ----------
-                // 流程：导航(按需) → 输入态校验 → 点输入框 → Backspace清空 → WM_CHAR注入
-                //       → 确认点击 → 三路结算（成功/已使用/无效/未知）→ 按分支决定下一码起点
-                int index = 0;
-                bool navigateNeeded = true;   // 首码必走导航（内部含快查，已在页面则直通）
-                foreach (var code in validCodes)
+                if (!await EnsureEngineAsync(autoStartEngine, ct))
                 {
-                    ct.ThrowIfCancellationRequested();
-                    index++;
-                    progress.Report($"[一键兑换]── 第 {index}/{result.Total} 个码：{code} ──");
+                    result.Aborted = true;
+                    result.Deferred = mode == RedemptionRunMode.AutoTrigger;
+                    Report(progress, "[自动兑换码] 截图引擎未运行，等待启动引擎后再兑换。");
+                    return result;
+                }
 
-                    // ---- 步骤1：导航到兑换码页面（成功/未知 后走完整导航；已使用/无效 后跳过） ----
-                    if (navigateNeeded)
+                // 角色 UID（OCR，只接受纯阿拉伯数字）：按 UID 跳过处理过的兑奖码、记录领取进度。
+                string? uid = await TryResolveUidAsync(ct);
+                if (uid != null)
+                {
+                    _configService.Update(config =>
                     {
-                        if (!await NavigateToRedeemPageAsync(hwnd, cfg, ct, progress))
-                            throw new RedemptionFlowException($"第 {index} 个码导航失败：未能进入兑奖码页面");
+                        if (!string.Equals(config.LastRedeemUid, uid, StringComparison.Ordinal))
+                            config.LastRedeemUid = uid;
+                    });
+                    var record = _configService.Load().RedeemAccounts.GetOrCreate(uid);
+                    string[] already = validCodes.Where(record.HasHandled).ToArray();
+                    if (already.Length > 0)
+                    {
+                        validCodes = validCodes.Where(code => !record.HasHandled(code)).ToArray();
+                        result.Skipped = already.Length;
+                        result.Total = validCodes.Length;
+                        _log.LogInfo($"[自动兑换码] 角色 UID {uid} 已处理过 {already.Length} 个兑奖码，本次跳过：{string.Join("、", already)}");
                     }
-
-                    // ---- 步骤2：输入态校验（占位锚点独立短超时；未命中走告警兜底不中断） ----
-                    var input = await TryWaitTemplateAsync(
-                        GrpPleaseEnter, cfg.RoiPleaseEnterRedemptionCode, cfg.PlaceholderTimeoutMs, hwnd, cfg, ct, progress);
-                    if (!input.Found)
+                    if (validCodes.Length == 0)
                     {
-                        await SaveDebugSnapshotAsync($"PleaseEnter超时_第{index}个码", cfg, progress);
-                        var pageStill = await TryWaitTemplateAsync(
-                            GrpRedeemCodePage, cfg.RoiRedeemCodePage, 2000, hwnd, cfg, ct, progress);
-                        if (!pageStill.Found)
-                        {
-                            await SaveDebugSnapshotAsync($"页面消失_第{index}个码", cfg, progress);
-                            progress.Report("[一键兑换]未找到输入框锚点且兑奖码页面已消失，终止剩余兑换码");
-                            break;
-                        }
-                        progress.Report("[一键兑换]警告：未检测到输入框占位锚点，但兑奖码页面仍在，继续输入");
-                    }
-                    else
-                    {
-                        progress.Report("[一键兑换]找到输入兑奖码输入框");
-                    }
-
-                    // ---- 步骤3：点输入框（聚焦）→ Backspace 清残留 → WM_CHAR 逐字符直注 ----
-                    await ClickClientAsync(hwnd, cfg.ClickInputX, cfg.ClickInputY, ct);
-                    await ClearInputAsync(hwnd, ct);
-                    await NteTextInjector.InjectTextAsync(hwnd, code, cfg.TextInjectDelayMs, ct);
-                    await Task.Delay(cfg.PasteDelayMs, ct);
-
-                    // ---- 步骤4：确认按钮 → 点击图片中心（提交） ----
-                    var confirm = await TryWaitTemplateAsync(
-                        GrpConfirm, cfg.RoiRedemptionCodeConfirmation, cfg.NavTimeoutMs, hwnd, cfg, ct, progress);
-                    if (!confirm.Found)
-                    {
-                        await SaveDebugSnapshotAsync($"确认超时_{code}", cfg, progress);
-                        result.Failed++;
-                        result.FailedCodes.Add(code);
-                        progress.Report($"[一键兑换]未找到确认按钮，判定失败：{code}");
-                        navigateNeeded = true;   // 未知界面状态：下一码走 ESC 导航链自清理
-                        continue;
-                    }
-                    await ClickClientAsync(hwnd, confirm.Center.X, confirm.Center.Y, ct);
-                    progress.Report("[一键兑换]兑换完成");
-
-                    // ---- 步骤5：三路结算检测（成功 / 已被使用 / 无效 / 未知） ----
-                    var outcome = await DetectOutcomeAsync(hwnd, cfg, ct, progress);
-                    switch (outcome)
-                    {
-                        case OutcomeSuccess:
-                            // 1. 兑换成功获取奖励：ESC 关弹窗，下一码回到第一步
-                            progress.Report("[一键兑换]成功兑换奖励");
-                            result.Success++;
-                            await PressEscAsync(hwnd, ct);
-                            await Task.Delay(cfg.EscDelayMs, ct);
-                            navigateNeeded = true;
-                            break;
-
-                        case OutcomeUsed:
-                            // 2. 兑奖码被使用：延迟 2s，下一码直达输入步（停留本页）
-                            progress.Report("[一键兑换]兑奖码已被使用");
-                            result.Failed++;
-                            result.FailedCodes.Add(code);
-                            await Task.Delay(cfg.OutcomeDismissDelayMs, ct);
-                            navigateNeeded = false;
-                            break;
-
-                        case OutcomeInvalid:
-                            // 3. 兑奖码无效：延迟 2s，下一码直达输入步（停留本页）
-                            progress.Report("[一键兑换]兑奖码无效或已失效");
-                            result.Failed++;
-                            result.FailedCodes.Add(code);
-                            await Task.Delay(cfg.OutcomeDismissDelayMs, ct);
-                            navigateNeeded = false;
-                            break;
-
-                        default: // OutcomeUnknown
-                            // 未知结算状态：存快照，下一码回到第一步（ESC 导航链顺带清理未知弹层）
-                            await SaveDebugSnapshotAsync($"结算未知_{code}", cfg, progress);
-                            result.Failed++;
-                            result.FailedCodes.Add(code);
-                            progress.Report($"[一键兑换]确认后未捕获已知结算弹窗，判定失败：{code}");
-                            navigateNeeded = true;
-                            break;
+                        MarkUidAllClaimed(uid);
+                        result.Completed = true;
+                        completedNormally = true;
+                        Report(progress, $"[自动兑换码] 角色 UID {uid} 已领取全部兑奖码，无需重复输入。");
+                        return result;
                     }
                 }
 
-                progress.Report($"[一键兑换]任务结束：共 {result.Total}，成功 {result.Success}，失败 {result.Failed}");
+                // 真正确定要输入兑奖码了才打触发 INFO 与静默等待（推迟期间不刷屏；邮箱持许可时已让路无此等待之外的冲突）
+                if (mode == RedemptionRunMode.AutoTrigger)
+                {
+                    if (!string.IsNullOrWhiteSpace(autoTriggerReason))
+                        _log.LogInfo($"[实时触发][自动兑换码] 触发自动兑换：{autoTriggerReason}。");
+                    await Task.Delay(LeaseSettleDelayMs, ct);
+                }
+
+                Report(progress, $"[自动兑换码] 本轮共 {validCodes.Length} 个兑奖码。");
+                bool needsFullNavigation = true;
+                for (int index = 0; index < validCodes.Length; index++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    string code = validCodes[index];
+                    CurrentCode = code;
+                    StateChanged?.Invoke(this, EventArgs.Empty);
+                    CodeOutcome outcome = CodeOutcome.Failed;
+
+                    for (int attempt = 1; attempt <= Math.Max(1, cfg.MaxCodeAttempts); attempt++)
+                    {
+                        try
+                        {
+                            outcome = await RedeemOneAsync(code, needsFullNavigation, cfg, ct, mode);
+                            break;
+                        }
+                        catch (RedemptionFlowException ex)
+                        {
+                            _log.LogWarning($"[自动兑换码] {code} 流程中断：{ex.Message}；返回主界面自救（{attempt}/{cfg.MaxCodeAttempts}）。");
+                            if (!await ReturnToMainForRescueAsync(ct, mode))
+                            {
+                                outcome = CodeOutcome.Failed;
+                                break;
+                            }
+                            needsFullNavigation = true;
+                        }
+                    }
+
+                    switch (outcome)
+                    {
+                        case CodeOutcome.Success:
+                            result.Success++;
+                            needsFullNavigation = false;
+                            break;
+                        case CodeOutcome.Invalid:
+                            result.Invalid++;
+                            needsFullNavigation = false;
+                            break;
+                        case CodeOutcome.Duplicate:
+                            result.Duplicate++;
+                            needsFullNavigation = false;
+                            break;
+                        case CodeOutcome.NotEligible:
+                            // 无资格：与无效/重复同一档（不算成功、记已处理、点取消后下一个）
+                            result.NotEligible++;
+                            needsFullNavigation = false;
+                            break;
+                        default:
+                            result.Failed++;
+                            result.FailedCodes.Add(code);
+                            _log.LogError($"[自动兑换码] {code} 自救重试后仍未完成，本轮停止，保留为新码等待下次重试。");
+                            return result;
+                    }
+
+                    // 每个码一出结果（成功/无效/重复）就立刻落盘：后面即使被停止/取消，下次也不再重复输入它。
+                    // 成功（已点掉“兑换成功”提示的「确认」）额外记进 SuccessCodes，config.json 里能直接看到某码已兑换。
+                    if (uid != null) RecordHandledCode(uid, code, outcome == CodeOutcome.Success);
+                }
+
+                result.Completed = true;
+                completedNormally = true;
+                if (uid != null) MarkUidAllClaimed(uid);
+                Report(progress, $"[自动兑换码] 兑换完毕：成功 {result.Success}，无效 {result.Invalid}，重复 {result.Duplicate}，无资格 {result.NotEligible}，失败 {result.Failed}。");
                 return result;
             }
             catch (OperationCanceledException)
             {
-                progress.Report("[一键兑换]任务已取消（截图引擎已停止）");
                 result.Aborted = true;
+                // 许可令牌被取消说明是被手动一键兑换或剧情画面抢占：不算失败，保持剩余未处理码下次空闲优先补兑
+                if (mode == RedemptionRunMode.AutoTrigger && menuLease?.Token.IsCancellationRequested == true && !token.IsCancellationRequested)
+                {
+                    result.Deferred = true;
+                    _log.LogInfo("[自动兑换码] 本轮被更高优先级任务或剧情画面中断，已停手交还画面，剩余未处理码稍后补兑。");
+                }
+                else
+                {
+                    _log.LogInfo("[自动兑换码] 本轮已停止。");
+                }
                 return result;
             }
-            catch (RedemptionFlowException ex)
+            catch (Exception ex)
             {
-                progress.Report($"[一键兑换]流程中断：{ex.Message}");
+                result.Aborted = true;
+                _log.LogError($"[自动兑换码] 执行异常：{ex.Message}");
                 return result;
             }
             finally
             {
-                bool cancelled = runCts.IsCancellationRequested;
-                lock (_runCtsLock) if (ReferenceEquals(_runCts, runCts)) _runCts = null;
-
-                // ---------- S8 兜底归位：ESC×2 回主界面 ----------
-                // 因截图引擎停止/外部取消而中断时不再向游戏注入任何按键，真正做到"停止即停手"。
-                if (!cancelled)
+                try
                 {
-                    try
+                    // 仅正常完成才收尾回主界面；被抢占/取消时绝不补按 ESC（避免在剧情里乱按 ESC 或触发退本）
+                    if (completedNormally && !_stopRequested && _automation.IsEngineRunning && _automation.CurrentHwnd != IntPtr.Zero)
                     {
-                        // 归位用当前句柄实时读取（引擎可能已重启换句柄）；取消语义下用 None 确保执行
-                        var hwndFinally = _automation.CurrentHwnd;
-                        if (hwndFinally != IntPtr.Zero)
-                        {
-                            await PressEscAsync(hwndFinally, CancellationToken.None);
-                            await Task.Delay(800, CancellationToken.None);
-                            await PressEscAsync(hwndFinally, CancellationToken.None);
-                        }
+                        Report(progress, "[自动兑换码] 返回主界面……");
+                        var returned = await EnsureMainUiForModeAsync(
+                            mode == RedemptionRunMode.AutoTrigger ? ct : CancellationToken.None, mode);
+                        _log.LogInfo(returned.Success ? "[自动兑换码] 已返回主界面。" : "[自动兑换码] 返回主界面未确认成功。");
                     }
-                    catch { /* 归位失败不抛出，避免掩盖原始异常 */ }
                 }
-                _runLock.Release();
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    _log.LogWarning($"[自动兑换码] 收尾返回主界面异常：{ex.Message}");
+                }
+                finally
+                {
+                    CurrentCode = string.Empty;
+                    IsRunning = false;
+                    _isManualRunning = false;
+                    runCts.Dispose();
+                    if (ReferenceEquals(_runCts, runCts)) _runCts = null;
+                    _stopRequested = false;
+                    StateChanged?.Invoke(this, EventArgs.Empty);
+                }
             }
         }
 
-        // ================================================================
-        // 导航链（成功/未知 后执行；内部快查可直通）
-        // ================================================================
-
-        /// <summary>
-        /// 导航到兑换码页面。返回 false = 导航失败（已存快照），调用方终止任务。
-        /// 步骤：快查当前页 → ESC → 找前往兑换码锚点（GoTo1~4，ESC 重试）→ 点设置入口(1794,183)
-        ///       → 找兑奖码跳转（超时回点设置入口一次）→ 点击其中心 → 等待兑换码页面。
-        /// </summary>
-        private async Task<bool> NavigateToRedeemPageAsync(
-            IntPtr hwnd, AutoRedeemConfig cfg, CancellationToken ct, IProgress<string> progress)
+        public void AbortCurrentRun()
         {
-            // 1. 快查：是否已在兑换码页面（直达输入步路径之外的所有情况都先经过这里）
-            var quick = await TryWaitTemplateAsync(
-                GrpRedeemCodePage, cfg.RoiRedeemCodePage, cfg.AnchorTimeoutMs, hwnd, cfg, ct, progress);
-            if (quick.Found)
-            {
-                progress.Report("[一键兑换]已在兑奖码页面");
-                return true;
-            }
-
-            // 2. ESC → 延迟 1s
-            await PressEscAsync(hwnd, ct);
-            await Task.Delay(cfg.EscDelayMs, ct);
-
-            // 3. 找设置页状态锚点（GoToRedemptionCode 1~4 变体），未找到 ESC 重试
-            var foundMenu = false;
-            for (int attempt = 0; attempt <= Math.Max(0, cfg.EscRetryMax); attempt++)
-            {
-                if (attempt > 0)
-                {
-                    if (cfg.EnableDebugLog) progress.Report($"[一键兑换]第 {attempt} 次 ESC 重试查找设置页锚点");
-                    await PressEscAsync(hwnd, ct);
-                    await Task.Delay(cfg.EscDelayMs, ct);
-                }
-                var menu = await TryWaitTemplateAsync(
-                    GrpGoTo, cfg.RoiGoToRedemptionCode, cfg.AnchorTimeoutMs, hwnd, cfg, ct, progress);
-                foundMenu = menu.Found;
-                if (foundMenu) break;
-            }
-            if (!foundMenu)
-            {
-                await SaveDebugSnapshotAsync("GoTo锚点超时", cfg, progress);
-                return false;
-            }
-            progress.Report("[一键兑换]找到设置页面");
-
-            // 4. 点击设置入口（坐标走 Config）→ 延迟 2s
-            await ClickClientAsync(hwnd, cfg.ClickSettingsX, cfg.ClickSettingsY, ct);
-            await Task.Delay(cfg.ClickSettingsDelayMs, ct);
-
-            // 5. 找跳转按钮 → 点击图片中心（超时回点设置入口一次）
-            var redirect = await TryWaitTemplateAsync(
-                GrpRedirect, cfg.RoiRedemptionCodeRedirect, cfg.NavTimeoutMs, hwnd, cfg, ct, progress);
-            if (!redirect.Found)
-            {
-                if (cfg.EnableDebugLog) progress.Report("[一键兑换]未找到跳转按钮，回点设置入口重试一次");
-                await ClickClientAsync(hwnd, cfg.ClickSettingsX, cfg.ClickSettingsY, ct);
-                await Task.Delay(cfg.ClickSettingsDelayMs, ct);
-                redirect = await TryWaitTemplateAsync(
-                    GrpRedirect, cfg.RoiRedemptionCodeRedirect, cfg.NavTimeoutMs, hwnd, cfg, ct, progress);
-                if (!redirect.Found)
-                {
-                    await SaveDebugSnapshotAsync("Redirect超时", cfg, progress);
-                    return false;
-                }
-            }
-            await ClickClientAsync(hwnd, redirect.Center.X, redirect.Center.Y, ct);
-
-            // 6. 等待兑换码页面
-            var page = await TryWaitTemplateAsync(
-                GrpRedeemCodePage, cfg.RoiRedeemCodePage, cfg.NavTimeoutMs, hwnd, cfg, ct, progress);
-            if (!page.Found)
-            {
-                await SaveDebugSnapshotAsync("RedeemPage超时", cfg, progress);
-                return false;
-            }
-            progress.Report("[一键兑换]找到兑奖码页面");
-            return true;
+            _stopRequested = true;
+            try { _runCts?.Cancel(); } catch { }
         }
 
-        // ================================================================
-        // 三路结算检测（本轮新增核心）
-        // ================================================================
-
-        /// <summary>
-        /// 确认点击后的结算判定：同一轮询周期内取一帧、三 ROI 各裁剪比对，
-        /// 命中即返回（优先级 成功 &gt; 已使用 &gt; 无效；实际界面互斥，仅理论兜底）。
-        /// 单帧三裁剪比串行等三个超时快得多；200ms 周期足够捕获停留秒级的提示弹窗。
-        /// 超时预算复用 AfterConfirmDelayMs（原"结算动画等待"5100ms，语义升级为结算检测窗口；
-        /// 网络慢导致弹窗晚到时调大该配置即可，不改代码）。
-        /// 返回 OutcomeSuccess / OutcomeUsed / OutcomeInvalid / OutcomeUnknown。
-        /// </summary>
-        private async Task<string> DetectOutcomeAsync(
-            IntPtr hwnd, AutoRedeemConfig cfg, CancellationToken ct, IProgress<string> progress)
+        /// <summary>OCR 读当前角色 UID（只接受纯阿拉伯数字）：最多重试约 3 秒，读不到返回 null（此时不读写领取记录）。</summary>
+        private async Task<string?> TryResolveUidAsync(CancellationToken ct)
         {
-            var roiSuccess = ParseRoi(cfg.RoiRedeemSuccess);
-            var roiUsed = ParseRoi(cfg.RoiRedeemCodeUsed);
-            var roiInvalid = ParseRoi(cfg.RoiInvalidRedemptionCode);
-
             var sw = Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < cfg.AfterConfirmDelayMs)
+            while (sw.ElapsedMilliseconds < 3000)
             {
                 ct.ThrowIfCancellationRequested();
-
-                using var frame = _automation.GetLatestFrame();
-                if (frame != null && !frame.Empty())
+                string? uid = _uidService.TryReadCurrentUid();
+                if (!string.IsNullOrEmpty(uid))
                 {
-                    // ① 兑换成功
-                    using (var scene = SafeCrop(frame, roiSuccess))
-                    {
-                        if (_templates.TryMatchAny(scene, GrpRedeemSuccess, out var local, out var key))
-                        {
-                            LogHit(progress, cfg, key, roiSuccess, local);
-                            return OutcomeSuccess;
-                        }
-                    }
-                    // ② 兑奖码已被使用
-                    using (var scene = SafeCrop(frame, roiUsed))
-                    {
-                        if (_templates.TryMatchAny(scene, GrpRedeemUsed, out var local, out var key))
-                        {
-                            LogHit(progress, cfg, key, roiUsed, local);
-                            return OutcomeUsed;
-                        }
-                    }
-                    // ③ 兑奖码无效/已失效
-                    using (var scene = SafeCrop(frame, roiInvalid))
-                    {
-                        if (_templates.TryMatchAny(scene, GrpInvalidCode, out var local, out var key))
-                        {
-                            LogHit(progress, cfg, key, roiInvalid, local);
-                            return OutcomeInvalid;
-                        }
-                    }
+                    _log.LogInfo($"[自动兑换码] 当前角色 UID：{uid}");
+                    return uid;
                 }
-                await Task.Delay(200, ct);
+                await Task.Delay(250, ct);
             }
-            return OutcomeUnknown;
+            _log.LogWarning("[自动兑换码] 未能识别到角色 UID（只接受纯数字），本次不读写领取记录。");
+            return null;
         }
 
-        /// <summary>命中日志（与 TryWaitTemplateAsync 同格式，DebugLog 开关控制）</summary>
-        private static void LogHit(IProgress<string> progress, AutoRedeemConfig cfg, string? key, Rect roi, Point local)
-        {
-            if (cfg.EnableDebugLog)
-                progress.Report($"[一键兑换]命中模板 {key} @ ({roi.X + local.X},{roi.Y + local.Y}) ROI({roi.X},{roi.Y},{roi.Width},{roi.Height})");
-        }
-
-        // ================================================================
-        // 引擎就绪（弹窗询问制）
-        // ================================================================
-
-        /// <summary>
-        /// 确保截图引擎已启动并绑定游戏窗口。
-        /// 未启动时先在 UI 线程弹窗询问用户，确认后才 Start 并轮询等待绑定。
-        /// 返回 IntPtr.Zero 表示：用户拒绝启动 / 启动超时，调用方应终止任务。
-        /// </summary>
-        private async Task<IntPtr> EnsureEngineReadyAsync(IProgress<string> progress, CancellationToken ct)
-        {
-            // 1. 已启动：直接返回，不弹窗
-            var hwnd = _automation.CurrentHwnd;
-            if (hwnd != IntPtr.Zero) return hwnd;
-
-            // 2. 未启动：弹窗询问（不自动启动）
-            progress.Report("[一键兑换]截图引擎未启动，等待用户确认...");
-            var confirmed = ConfirmStartEngineOnUi();
-            if (!confirmed)
-            {
-                progress.Report("[一键兑换]已取消：用户选择不启动截图引擎");
-                return IntPtr.Zero;
-            }
-
-            // 3. 用户确认：启动并等待绑定
-            progress.Report("[一键兑换]正在启动截图引擎...");
-            _automation.Start();
-
-            var sw = Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < EngineStartTimeoutMs)
-            {
-                ct.ThrowIfCancellationRequested();
-                hwnd = _automation.CurrentHwnd;
-                if (hwnd != IntPtr.Zero)
-                {
-                    progress.Report("[一键兑换]引擎已启动并绑定游戏窗口");
-                    return hwnd;
-                }
-                await Task.Delay(300, ct);
-            }
-            return IntPtr.Zero;
-        }
-
-        /// <summary>
-        /// UI 线程弹窗：询问是否启动截图引擎。返回 true=用户确认启动。
-        /// </summary>
-        private bool ConfirmStartEngineOnUi()
+        /// <summary>记录某个兑奖码已处理过（成功/无效/重复都算），清掉“已领取”标记；成功兑换的码额外记进 SuccessCodes。</summary>
+        private void RecordHandledCode(string uid, string code, bool success = false)
         {
             try
             {
-                var app = System.Windows.Application.Current;
-                if (app == null) return false;
-
-                // 切回 UI 线程并阻塞等待结果
-                return app.Dispatcher.Invoke(() =>
+                _configService.Update(config =>
                 {
-                    // 使用全限定名，防止命名冲突，且必须加上 using Wpf.Ui.Controls; 如果在文件顶部没加的话
-                    var msgBox = new Wpf.Ui.Controls.MessageBox
-                    {
-                        Title = "一键兑换",
-                        Content = "截图引擎未启动，无法执行一键兑换。\n\n是否立即启动截图器？",
-                        PrimaryButtonText = "立即启动",
-                        CloseButtonText = "取消",
-                        Owner = app.MainWindow
-                    };
-
-                    // 因为是在后台线程里，这里直接同步阻塞等用户点确认
-                    var result = msgBox.ShowDialogAsync().GetAwaiter().GetResult();
-                    return result == Wpf.Ui.Controls.MessageBoxResult.Primary;
+                    var record = config.RedeemAccounts.GetOrCreate(uid);
+                    if (!record.HasHandled(code)) record.HandledCodes.Add(code);
+                    if (success && !record.SuccessCodes.Any(c => string.Equals(c, code, StringComparison.OrdinalIgnoreCase)))
+                        record.SuccessCodes.Add(code);
+                    record.AllClaimed = false;
+                    record.UpdatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 });
+                if (success)
+                    _log.LogInfo($"[自动兑换码] 已记录兑奖码 {code} 兑换成功（UID {uid}），已写入 config.json。");
+                else
+                    _log.LogDebug($"[自动兑换码] 已记录 UID {uid} 处理过的兑奖码：{code}");
             }
-            catch
+            catch (Exception ex)
             {
-                // UI 不可用（宿主正在关闭等）：按取消处理
-                return false;
+                _log.LogWarning($"[自动兑换码] 记录兑奖码进度失败：{ex.Message}");
             }
         }
 
-        // ================================================================
-        // 原子操作封装
-        // ================================================================
-
-        /// <summary>
-        /// 在超时窗口内循环检测模板锚点。
-        /// 帧来源 = AutomationService.GetLatestFrame()：内部已加锁并返回 Clone，
-        /// 直接持有使用、用完 Dispose，不再二次 Clone。
-        /// </summary>
-        private async Task<MatchResult> TryWaitTemplateAsync(
-            string groupKey, string roiStr, int timeoutMs, IntPtr hwnd,
-            AutoRedeemConfig cfg, CancellationToken ct, IProgress<string> progress)
+        /// <summary>整轮码都处理完：把这个 UID 标记为“已领取全部兑奖码”。</summary>
+        private void MarkUidAllClaimed(string uid)
         {
-            var roi = ParseRoi(roiStr);
-            var sw = Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < timeoutMs)
+            try
             {
-                ct.ThrowIfCancellationRequested();
-
-                using var frame = _automation.GetLatestFrame();
-                if (frame != null && !frame.Empty())
+                _configService.Update(config =>
                 {
-                    using var scene = SafeCrop(frame, roi);
-                    if (_templates.TryMatchAny(scene, groupKey, out var local, out var matchedKey))
-                    {
-                        var center = new Point(roi.X + local.X, roi.Y + local.Y);
-                        if (cfg.EnableDebugLog)
-                            progress.Report($"[一键兑换]命中模板 {matchedKey} @ ({center.X},{center.Y}) ROI({roi.X},{roi.Y},{roi.Width},{roi.Height})");
-                        return new MatchResult { Found = true, Center = center, MatchedKey = matchedKey };
-                    }
-                }
+                    var record = config.RedeemAccounts.GetOrCreate(uid);
+                    record.AllClaimed = true;
+                    record.UpdatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                });
+                _log.LogInfo($"[自动兑换码] 角色 UID {uid} 已领取全部兑奖码，已记录领取状态。");
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning($"[自动兑换码] 记录角色领取状态失败：{ex.Message}");
+            }
+        }
+
+        private async Task<bool> EnsureEngineAsync(bool autoStartEngine, CancellationToken ct)
+        {
+            if (_automation.IsEngineRunning && _automation.CurrentHwnd != IntPtr.Zero) return true;
+            if (!autoStartEngine) return false;
+
+            _log.LogInfo("[自动兑换码] 正在启动截图引擎。");
+            _automation.Start();
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 12000)
+            {
+                if (_automation.IsEngineRunning && _automation.CurrentHwnd != IntPtr.Zero) return true;
                 await Task.Delay(200, ct);
             }
-            return new MatchResult();
-        }
-
-        /// <summary>按 ESC。签名：NteKeyPress(IntPtr hwnd, int virtualKey, int holdMs)</summary>
-        private async Task PressEscAsync(IntPtr hwnd, CancellationToken ct)
-        {
-            _nte.NteKeyPress(hwnd, KeyEsc, 50);
-            await Task.Delay(50, ct);
+            return false;
         }
 
         /// <summary>
-        /// 清空输入框残留：连发 Backspace（单键注入，已验证路径）。
-        /// ClearInputStrokes 次覆盖常见码长上限；空输入框下多余按击无副作用。
+        /// 清空输入框残留（对齐 TrustNTE 的 ClearInputAsync）：每击 Backspace 按住 30ms + 间隔 25ms，
+        /// 慢速退格让游戏逐帧消化，避免消息堆积导致紧接着注入的首字符被残余退格吃掉。
         /// </summary>
         private async Task ClearInputAsync(IntPtr hwnd, CancellationToken ct)
         {
-            for (int i = 0; i < ClearInputStrokes; i++)
+            const int strokes = 24;   // 覆盖常见兑换码长度上限；空框下多余按击无副作用
+            for (int i = 0; i < strokes; i++)
             {
-                _nte.NteKeyPress(hwnd, KeyBackspace, 30);
+                ct.ThrowIfCancellationRequested();
+                _router.KeyPress(hwnd, KeyCode.Backspace, 30);
                 await Task.Delay(25, ct);
             }
+            await Task.Delay(150, ct);   // 让最后一次退格在游戏里生效后再注入
         }
 
-        /// <summary>
-        /// 点击 1080P 基准坐标：经 AutomationService.ClickLogical（内部 TranslateNtePointer
-        /// 做分辨率归一化平移），保证非 1080P 视口下落点正确。
-        /// </summary>
-        private async Task ClickClientAsync(IntPtr hwnd, int x, int y, CancellationToken ct)
+        private async Task<CodeOutcome> RedeemOneAsync(string code, bool fromMain, Models.TaskConfigs.AutoRedeemConfig cfg, CancellationToken ct, RedemptionRunMode mode)
         {
-            _automation.ClickLogical(hwnd, x, y);
-            await Task.Delay(80, ct);
+            await EnterRedeemPageAsync(fromMain, cfg, ct, mode);
+            IntPtr hwnd = _automation.CurrentHwnd;
+
+            await WaitAndClickAsync(ParseRoi(cfg.RoiEnterCode), cfg.NavTimeoutMs, "点击请输入兑奖码", ct, cfg, EnterCode);
+            await Task.Delay(250, ct);
+
+            // 输入三步对齐 TrustNTE：点输入框聚焦 → 慢速 Backspace 清残留 → WM_CHAR 逐字符直注。
+            // 原来 32 连发 Backspace（hold 8ms、无间隔）会把消息队列打满，游戏还没消化完就开始注入，
+            // 前面的字符被残余 Backspace 吃掉（实测 SP777→P777、SP1214→1214）。
+            await _gate.WaitAsync(ct);
+            await ClearInputAsync(hwnd, ct);
+            await _router.InjectTextAsync(hwnd, code, cfg.TextInjectDelayMs, ct);
+            _log.LogInfo($"[自动兑换码] 已输入兑奖码：{code}");
+            await Task.Delay(cfg.PasteDelayMs, ct);
+
+            await WaitAndClickAsync(ParseRoi(cfg.RoiConfirm), cfg.NavTimeoutMs, "点击确认", ct, cfg, Confirm, ConfirmYes);
+            CodeOutcome outcome = await WaitForOutcomeAsync(cfg, ct);
+            _log.LogInfo(outcome switch
+            {
+                CodeOutcome.Success => $"[自动兑换码] 兑换成功：{code}",
+                CodeOutcome.Invalid => $"[自动兑换码] 兑换码无效：{code}",
+                CodeOutcome.Duplicate => $"[自动兑换码] 兑换码重复兑换：{code}",
+                CodeOutcome.NotEligible => $"[自动兑换码] 兑换码无资格（暂不可兑换）：{code}",
+                _ => $"[自动兑换码] 未识别到兑换结果：{code}"
+            });
+
+            if (outcome == CodeOutcome.Success)
+            {
+                await Task.Delay(800, ct);
+                // “兑换成功”提示弹窗的「确认」在屏幕中间，用独立 ROI（RoiSuccessConfirm），不再复用输入弹窗的 RoiConfirm
+                await WaitAndClickAsync(ParseRoi(cfg.RoiSuccessConfirm), cfg.NavTimeoutMs, "确认并退出此次兑换", ct, cfg, ConfirmYes);
+            }
+            else
+            {
+                await WaitAndClickAsync(ParseRoi(cfg.RoiCancel), cfg.NavTimeoutMs, "点击取消", ct, cfg, Cancel);
+            }
+            await Task.Delay(cfg.AfterClickDelayMs, ct);
+            return outcome;
         }
 
-        /// <summary>
-        /// 失败现场快照：把当前帧整幅存盘到 Logs\RedeemDebug\，用于离线判定锚点为何不命中。
-        /// </summary>
-        private async Task SaveDebugSnapshotAsync(string tag, AutoRedeemConfig cfg, IProgress<string> progress)
+        private async Task EnterRedeemPageAsync(bool fromMain, Models.TaskConfigs.AutoRedeemConfig cfg, CancellationToken ct, RedemptionRunMode mode)
         {
-            if (!cfg.EnableDebugSnapshots) return;
+            if (fromMain)
+            {
+                var main = await EnsureMainUiForModeAsync(ct, mode);
+                if (!main.Success) throw new RedemptionFlowException("无法回到主界面");
+
+                IntPtr hwnd = _automation.CurrentHwnd;
+                await _gate.WaitAsync(ct);
+                _router.KeyPress(hwnd, KeyCode.Esc);
+                await Task.Delay(cfg.EscDelayMs, ct);
+                await WaitAndClickAsync(ParseRoi(cfg.RoiSettings), cfg.NavTimeoutMs, "点击设置", ct, cfg, Settings1, Settings2);
+                await Task.Delay(cfg.AfterClickDelayMs, ct);
+                await WaitAndClickAsync(ParseRoi(cfg.RoiAccount), cfg.NavTimeoutMs, "点击账户", ct, cfg, Accounts);
+                await Task.Delay(cfg.AfterClickDelayMs, ct);
+            }
+
+            // 上一次成功/取消后通常仍在账户页；若已经留在兑奖码页则直接开始输入。
+            // 这一步只是静默预判，不再打印“Image_RedeemCode 没找到”，避免日志看起来像跳过“前往”。
+            if (await WaitForPageAsync(cfg, ct, 500, logMiss: false)) return;
+
+            // 账户页 →「前往」→ 兑奖码页面；等不到「前往」时重点一次「账户」页签再等（账户页没切过去 / 加载慢两种情况都覆盖）。
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                if (attempt > 0) await ReclickAccountTabAsync(cfg, ct);
+
+                var goTo = await WaitForMatchAsync(ParseRoi(cfg.RoiGoTo), cfg.GoToTimeoutMs, null, ct, cfg,
+                    new[] { GoTo }, logMiss: true, logProgress: true);
+                if (goTo == null)
+                {
+                    SaveFailFrame("goto");
+                    LogFullFrameBest(cfg, GoTo);
+                    continue;
+                }
+
+                LogMatch(goTo, cfg);
+                _log.LogInfo("[自动兑换码] 点击前往。");
+                await _gate.WaitAsync(ct);
+                _router.Click(_automation.CurrentHwnd, goTo.CenterX, goTo.CenterY);
+                if (await WaitForPageAsync(cfg, ct, cfg.NavTimeoutMs, logMiss: true)) return;
+            }
+            throw new RedemptionFlowException("点击前往后仍未识别到兑奖码输入页面");
+        }
+
+        /// <summary>等不到「前往」时，重新点一次「账户」页签（页签没切过去或点击被吞的自救）。</summary>
+        private async Task ReclickAccountTabAsync(Models.TaskConfigs.AutoRedeemConfig cfg, CancellationToken ct)
+        {
+            var account = await WaitForMatchAsync(ParseRoi(cfg.RoiAccount), 2000, null, ct, cfg,
+                Accounts, logMiss: false, logProgress: false);
+            if (account == null)
+            {
+                _log.LogWarning("[自动兑换码] 等待前往超时，画面上也找不到账户页签，无法重点账户。");
+                return;
+            }
+            LogMatch(account, cfg);
+            _log.LogInfo("[自动兑换码] 等待前往超时，重新点击账户页签。");
+            await _gate.WaitAsync(ct);
+            _router.Click(_automation.CurrentHwnd, account.CenterX, account.CenterY);
+            await Task.Delay(cfg.AfterClickDelayMs, ct);
+        }
+
+        private async Task<bool> WaitForPageAsync(Models.TaskConfigs.AutoRedeemConfig cfg, CancellationToken ct, int timeoutMs, bool logMiss)
+        {
+            var match = await WaitForMatchAsync(ParseRoi(cfg.RoiRedeemPage), timeoutMs, null, ct, cfg,
+                new[] { Page }, logMiss, logProgress: false);
+            if (match == null) return false;
+            _log.LogInfo("[自动兑换码] 当前处于兑奖码输入页面。");
+            return true;
+        }
+
+        private async Task<CodeOutcome> WaitForOutcomeAsync(Models.TaskConfigs.AutoRedeemConfig cfg, CancellationToken ct)
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < cfg.OutcomeTimeoutMs)
+            {
+                ct.ThrowIfCancellationRequested();
+                using Mat? frame = _automation.GetLatestFrame();
+                if (frame != null && !frame.Empty())
+                {
+                    var success = _templates.FindBest(frame, ParseRoi(cfg.RoiSuccess), cfg.MatchThreshold, Success);
+                    var invalid = _templates.FindBest(frame, ParseRoi(cfg.RoiInvalid), cfg.MatchThreshold, Invalid);
+                    var duplicate = _templates.FindBest(frame, ParseRoi(cfg.RoiDuplicate), cfg.MatchThreshold, Duplicate);
+                    var notEligible = _templates.FindBest(frame, ParseRoi(cfg.RoiNotEligible), cfg.MatchThreshold, NotEligible);
+                    if (success.IsMatch) { LogMatch(success, cfg); return CodeOutcome.Success; }
+                    if (invalid.IsMatch) { LogMatch(invalid, cfg); return CodeOutcome.Invalid; }
+                    if (duplicate.IsMatch) { LogMatch(duplicate, cfg); return CodeOutcome.Duplicate; }
+                    // 无资格（暂不可兑换，请确认兑换资格）：与无效/重复同档
+                    if (notEligible.IsMatch) { LogMatch(notEligible, cfg); return CodeOutcome.NotEligible; }
+                }
+                // 点确认后立刻开始判定：150ms 一轮（提示 toast 只停留几秒，判得越快越不容易漏）
+                await Task.Delay(150, ct);
+            }
+            throw new RedemptionFlowException("确认后未识别到成功、无效、重复或资格不足提示");
+        }
+
+        private async Task<RedemptionTemplateMatch> WaitAndClickAsync(
+            Rect roi, int timeoutMs, string actionText, CancellationToken ct,
+            Models.TaskConfigs.AutoRedeemConfig cfg, params string[] names)
+        {
+            // 用 TryClickLogical 拿到“是否真的发出”：点击被安全守卫拦下（如光标暂时没落到位、用户正在动鼠标）时
+            // 不算这一步失败，短暂停顿后在原超时预算内重新匹配再点；
+            // 不再像原来那样当成已点后干等满 8 秒抛“点击账户失败”去走自救重走全流程。
+            const int clickRetryDelayMs = 150;
+            var sw = Stopwatch.StartNew();
+            while (true)
+            {
+                int remaining = timeoutMs - (int)sw.ElapsedMilliseconds;
+                if (remaining <= 0) throw new RedemptionFlowException($"{actionText}失败");
+
+                var match = await WaitForMatchAsync(roi, remaining, null, ct, cfg, names)
+                    ?? throw new RedemptionFlowException($"{actionText}失败");
+
+                await _gate.WaitAsync(ct);
+                IntPtr hwnd = _automation.CurrentHwnd;
+                if (_router.TryClickLogical(hwnd, match.CenterX, match.CenterY, out _, out _))
+                {
+                    _log.LogInfo($"[自动兑换码] {actionText}。");
+                    return match;
+                }
+
+                if (cfg.EnableDebugLog)
+                    _log.LogDebug($"[自动兑换码] {actionText} 的点击未发出（安全守卫或驱动拦截），{clickRetryDelayMs}ms 后在超时预算内重试。");
+                await Task.Delay(clickRetryDelayMs, ct);
+            }
+        }
+
+        private async Task<RedemptionTemplateMatch?> WaitForMatchAsync(
+            Rect roi, int timeoutMs, string? actionText, CancellationToken ct,
+            Models.TaskConfigs.AutoRedeemConfig cfg, string[] names, bool logMiss = true, bool logProgress = false)
+        {
+            var sw = Stopwatch.StartNew();
+            long lastProgressMs = 0;
+            double bestScore = 0;
+            string bestName = names.FirstOrDefault() ?? string.Empty;
+            while (sw.ElapsedMilliseconds < timeoutMs)
+            {
+                ct.ThrowIfCancellationRequested();
+                using Mat? frame = _automation.GetLatestFrame();
+                if (frame != null && !frame.Empty())
+                {
+                    var best = _templates.FindBest(frame, roi, cfg.MatchThreshold, names);
+                    if (best.Score > bestScore) { bestScore = best.Score; bestName = best.Name; }
+                    if (best.IsMatch)
+                    {
+                        LogMatch(best, cfg);
+                        if (actionText != null) _log.LogInfo($"[自动兑换码] {actionText}。");
+                        return best;
+                    }
+                    // 长等待期间每 3 秒报一次当前最高信任度，避免日志看起来像卡死（只在需要诊断的等待里开启）。
+                    if (logProgress && cfg.EnableDebugLog && sw.ElapsedMilliseconds - lastProgressMs >= 3000)
+                    {
+                        lastProgressMs = sw.ElapsedMilliseconds;
+                        _log.LogDebug($"[自动兑换码] 等待 {string.Join(" / ", names)} 中… 当前最高信任度 {bestScore:F3}");
+                    }
+                }
+                await Task.Delay(250, ct);
+            }
+            if (logMiss && cfg.EnableDebugLog)
+                _log.LogDebug($"[自动兑换码] {string.Join(" / ", names)} 还是没有找到，最高信任度 {bestScore:F3}（最后：{bestName}）。");
+            return null;
+        }
+
+        /// <summary>页面识别失败时保存当前帧到 Logs，便于对照 ROI/模板。</summary>
+        private void SaveFailFrame(string tag)
+        {
             try
             {
-                using var frame = _automation.GetLatestFrame();
+                using Mat? frame = _automation.GetLatestFrame();
                 if (frame == null || frame.Empty()) return;
-                var dir = Path.Combine(AppContext.BaseDirectory, "Logs", "RedeemDebug");
+                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
                 Directory.CreateDirectory(dir);
-                foreach (var c in Path.GetInvalidFileNameChars()) tag = tag.Replace(c, '_');
-                var file = Path.Combine(dir, $"{DateTime.Now:yyyyMMdd_HHmmss_fff}_{tag}.png");
-                Cv2.ImWrite(file, frame);
-                progress.Report($"[一键兑换]已保存现场快照：{file}");
-                await Task.CompletedTask;
+                string path = Path.Combine(dir, $"redeem_{tag}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+                if (Cv2.ImWrite(path, frame))
+                    _log.LogWarning($"[自动兑换码] 已保存失败现场截图：{path}");
             }
-            catch { /* 快照失败不影响主流程 */ }
+            catch (Exception ex)
+            {
+                _log.LogDebug($"[自动兑换码] 保存失败现场截图异常：{ex.Message}");
+            }
         }
 
-        /// <summary>"x1,y1,x2,y2" → Rect；非法返回 default（宽高为 0，SafeCrop 会兜底为整帧）</summary>
-        private static Rect ParseRoi(string roiStr)
+        /// <summary>ROI 内没找到时全屏再找一遍，日志给出真实位置，便于修正 ROI。</summary>
+        private void LogFullFrameBest(Models.TaskConfigs.AutoRedeemConfig cfg, string name)
         {
-            if (string.IsNullOrWhiteSpace(roiStr)) return default;
-            var parts = roiStr.Split(',');
-            if (parts.Length != 4) return default;
-            if (!int.TryParse(parts[0].Trim(), out var x1) || !int.TryParse(parts[1].Trim(), out var y1)
-                || !int.TryParse(parts[2].Trim(), out var x2) || !int.TryParse(parts[3].Trim(), out var y2))
-                return default;
-            return new Rect(Math.Min(x1, x2), Math.Min(y1, y2), Math.Abs(x2 - x1), Math.Abs(y2 - y1));
+            using Mat? frame = _automation.GetLatestFrame();
+            if (frame == null || frame.Empty()) return;
+            var best = _templates.FindBest(frame, new Rect(0, 0, frame.Width, frame.Height), 0, name);
+            if (cfg.EnableDebugLog)
+                _log.LogDebug($"[自动兑换码] 全屏查找 {name} 最高信任度 {best.Score:F3}，位置 ({best.CenterX},{best.CenterY})。");
         }
 
-        /// <summary>安全裁剪：ROI 越界自动收缩到帧边界</summary>
-        private static Mat SafeCrop(Mat frame, Rect roi)
+        private void LogMatch(RedemptionTemplateMatch match, Models.TaskConfigs.AutoRedeemConfig cfg)
         {
-            if (roi.Width <= 0 || roi.Height <= 0) return frame.Clone();
-            var x = Math.Max(0, roi.X);
-            var y = Math.Max(0, roi.Y);
-            var w = Math.Min(roi.Width, frame.Width - x);
-            var h = Math.Min(roi.Height, frame.Height - y);
-            if (w <= 0 || h <= 0) return frame.Clone();
-            return new Mat(frame, new Rect(x, y, w, h)).Clone();
+            if (cfg.EnableDebugLog && match.IsMatch)
+                _log.LogDebug($"[自动兑换码] 找到了 {match.Name}，信任度 {match.Score:F3}，中心 ({match.CenterX},{match.CenterY})。");
         }
 
-        public void Dispose()
+        private async Task<bool> ReturnToMainForRescueAsync(CancellationToken ct, RedemptionRunMode mode)
         {
-            _runLock.Dispose();
-            _templates.Dispose();
+            var main = await EnsureMainUiForModeAsync(ct, mode);
+            // 自动模式自救失败多为剧情打断或战斗，不打 INFO 强调“重开当前码”（取消令牌随后会中止循环）
+            if (main.Success || mode == RedemptionRunMode.Manual)
+            {
+                _log.LogInfo(main.Success
+                    ? "[自动兑换码] 自救成功，已返回主界面，重新开始当前兑奖码。"
+                    : "[自动兑换码] 自救失败，未能确认主界面。");
+            }
+            else if (!ct.IsCancellationRequested)
+            {
+                _log.LogDebug("[自动兑换码] 自动流程本轮未能回到主界面，结束当前轮等待下次空闲重试。");
+            }
+            return main.Success;
+        }
+
+        /// <summary>按运行模式选择 EnsureMainUi 参数：手动用默认完整自救；自动强制不退本、不重启游戏、不刷失败 WARN。</summary>
+        private Task<MainUiEnsureResult> EnsureMainUiForModeAsync(CancellationToken ct, RedemptionRunMode mode)
+            => mode == RedemptionRunMode.AutoTrigger
+                ? _mainUi.EnsureMainUiAsync(ct, SafeAutoMainUiOptions)
+                : _mainUi.EnsureMainUiAsync(ct);
+
+        private void Report(IProgress<string>? progress, string message)
+        {
+            _log.LogInfo(message);
+            progress?.Report(message);
+        }
+
+        private static Rect ParseRoi(string value)
+        {
+            int[] parts = value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Select(int.Parse).ToArray();
+            if (parts.Length != 4 || parts[2] <= parts[0] || parts[3] <= parts[1])
+                throw new RedemptionFlowException($"ROI 配置无效：{value}");
+            return new Rect(parts[0], parts[1], parts[2] - parts[0], parts[3] - parts[1]);
+        }
+
+        private enum CodeOutcome { Success, Invalid, Duplicate, NotEligible, Failed }
+
+        private sealed class RedemptionFlowException : Exception
+        {
+            public RedemptionFlowException(string message) : base(message) { }
         }
     }
 }

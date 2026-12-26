@@ -4,9 +4,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using TrustSP.Helpers;
 using TrustSP.Models.Dungeon;
-using TrustSP.Services.Detectors;
 using TrustSP.Services.Game;
 using TrustSP.Services.Interfaces;
+using TrustSP.Services.MainUi;
 
 namespace TrustSP.Services.Dungeon
 {
@@ -62,8 +62,7 @@ namespace TrustSP.Services.Dungeon
         private readonly IInputRouter _router;
         private readonly ILogService _log;
         private readonly NteAutoDungeonTemplateService _templates;
-        private readonly NteSelfRescueRunner _selfRescue;
-        private readonly NteSelfRescueDetector _selfRescueDetector;
+        private readonly IMainUiService _mainUi;
         private readonly IConfigService _config;
         private readonly GameForegroundGate _gate;
 
@@ -72,8 +71,7 @@ namespace TrustSP.Services.Dungeon
             IInputRouter router,
             ILogService log,
             NteAutoDungeonTemplateService templates,
-            NteSelfRescueRunner selfRescue,
-            NteSelfRescueDetector selfRescueDetector,
+            IMainUiService mainUi,
             IConfigService config,
             GameForegroundGate gate)
         {
@@ -81,8 +79,7 @@ namespace TrustSP.Services.Dungeon
             _router = router;
             _log = log;
             _templates = templates;
-            _selfRescue = selfRescue;
-            _selfRescueDetector = selfRescueDetector;
+            _mainUi = mainUi;
             _config = config;
             _gate = gate;
         }
@@ -128,12 +125,12 @@ namespace TrustSP.Services.Dungeon
 
                 if (anchor == DungeonAnchor.Unknown)
                 {
-                    _log.LogDebug($"[{route.Tag}] 落点未知，先自救回主界面");
-                    var rescue = await _selfRescue.EnsureMainUiAsync(token);
-                    _log.LogDebug($"[{route.Tag}] 自救结果={rescue}");
-                    if (rescue is SelfRescueOutcome.Failed or SelfRescueOutcome.Restarting)
+                    _log.LogDebug($"[{route.Tag}] 落点未知，先返回主界面");
+                    var ensure = await _mainUi.EnsureMainUiAsync(token);
+                    _log.LogDebug($"[{route.Tag}] 返回主界面结果={ensure.Outcome}（{ensure.Trail}）");
+                    if (!ensure.Success)
                     {
-                        _log.LogWarning($"[{route.Tag}] 自救未成功（{rescue}），本次进本放弃。");
+                        _log.LogWarning($"[{route.Tag}] 未能回到主界面（{ensure.Outcome}），本次进本放弃。");
                         return false;
                     }
                     anchor = ResolveAnchor(route);
@@ -231,18 +228,22 @@ namespace TrustSP.Services.Dungeon
                 return DungeonAnchor.Unknown;
             }
 
-            var obs = _selfRescueDetector.Observe(frame);
-            if (obs.IsMainUi) return DungeonAnchor.MainUi;
+            var snap = _mainUi.Scan(frame);
+            if (snap.IsMainUi) return DungeonAnchor.MainUi;
 
-            // 剩余敌人是副本 HUD，命中即认为已进本
-            if (obs.Scene == SelfRescueScene.Combat) return DungeonAnchor.InDomain;
+            // 剩余敌人是副本 HUD，命中即认为已进本（模板若不在自动副本图集里则自动跳过该判据）
+            const string enemyGroup = "Nte_RemainingEnemyCount";
+            var enemyRoi = new Rect(71, 255, 153, 78);
+            if (_templates.HasTemplate(enemyGroup) &&
+                _templates.MatchAny(frame, enemyRoi, enemyGroup, Threshold) != null)
+                return DungeonAnchor.InDomain;
 
             var guide = DungeonSteps.ExplorationGuide;
             if (_templates.HasTemplate(guide.Group) &&
                 _templates.MatchAny(frame, guide.Roi, guide.Group, Threshold) != null)
                 return DungeonAnchor.GuideOpen;
 
-            _log.LogDebug($"[{route.Tag}] 落点探测：场景={obs.Scene} 可见：{obs.DescribeVisible()}");
+            _log.LogDebug($"[{route.Tag}] 落点探测：主界面证明模板 {snap.AnchorHitCount}/{snap.Anchors.Count}（{snap.HitAnchorText}），无匹配落点");
             return DungeonAnchor.Unknown;
         }
 

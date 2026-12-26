@@ -89,8 +89,6 @@
 | `vision.WarmRatio(x, y, w, h, warmGap?)` | 暖色（红/橙渐变）填充占比 0~1，统计 R−B>warmGap 的像素（默认 40）。适合渐变血条，空槽深蓝/白描边天然排除。ROI 越界抛错 |
 | `vision.BarRatio(x, y, w, h, color?, tolerance?)` | 指定色填充占比 0~1（默认 `#40FF40`，容差 70）。适合纯色血条，渐变条请用 `WarmRatio`。ROI 越界抛错 |
 | `vision.HuanHe()` | 环合检测 → `{Element, Full, Percent, Ratio}` 或 `null`（瞬时截帧失败）。Element ∈ 光/灵/咒/暗/魂/相/?；Full 含 3 帧防抖；Percent/Ratio 为 0~1 进度 |
-| `vision.Ocr()` | 整屏 OCR → 文本（慢，优先用区域版；无文字返回空串） |
-| `vision.OcrRegion(x, y, w, h)` | 区域 OCR → 文本（快，优先用；ROI 越界返回空串） |
 | `vision.SaveShot(name?)` | 存当前画面 PNG 到 `UserData\Templates\`（默认 debug.png），返回路径。**用于制作模板和校准 ROI**（只取文件名，不能带子目录） |
 
 > 颜色格式统一为 `#RRGGBB` 字符串。所有视觉 API 坐标均为 1080P 基准，返回的中心点 `CX/CY` 可直接传给 `automation.Click`。
@@ -108,9 +106,8 @@
 
 ## 4. 坐标系统
 
-- 所有坐标（`Click`、`vision.Find` 返回、`vision.Pixel`、`vision.OcrRegion`）均为 **1080P 基准逻辑坐标**，引擎自动适配实际分辨率——视觉找到的位置直接喂给点击即可，无需换算。
+- 所有坐标（`Click`、`vision.Find` 返回、`vision.Pixel`）均为 **1080P 基准逻辑坐标**，引擎自动适配实际分辨率——视觉找到的位置直接喂给点击即可，无需换算。
 - 例：屏幕正中 = `(960, 540)`。
-- OCR 的 ROI 坐标因 UI 布局/分辨率而异，用 `vision.SaveShot()` 截图后自行校准。
 
 ## 5. 示例库
 
@@ -229,33 +226,6 @@ return '轮转结束';
 ~~~
 （重击用 `automation.AttackHold(1500)` 中心点长按；连招 DSL 里的 `"C800"` 任意坐标长按步骤**未实现**，勿写进 COMBO 数组。）
 
-### 5.6 血条读取（OCR ROI）
-
-读的是血条旁的**数字**（如 1234/5678），不是血条填充条本身。ROI 默认值按 1080P UI 标定，
-界面布局不同时用 `vision.SaveShot()` 截图自行校准坐标。
-
-~~~js
-// ===== ROI 配置(1080P,按实际 UI 校准) =====
-const PLAYER_HP_ROI = { x: 876, y: 1004, w: 154, h: 28 };   // 玩家血条数字区
-const BOSS_HP_ROI   = { x: 627, y: 55,  w: 639, h: 25 };    // boss 血条数字区
-// ========================================
-
-function readHp(roi) {                    // 返回 0~1 比例;识别失败返回 null
-    const txt = vision.OcrRegion(roi.x, roi.y, roi.w, roi.h);
-    const m = txt.replace(/[^\d/]/g, "").match(/^(\d+)\/(\d+)$/);
-    if (!m || parseInt(m[2]) === 0) return null;
-    return parseInt(m[1]) / parseInt(m[2]);
-}
-
-// 用法示例:boss 血量低于 20% 时放大招收尾
-const hp = readHp(BOSS_HP_ROI);
-if (hp !== null && hp < 0.2) { automation.PressQ(); log.info(`boss ${Math.round(hp*100)}% 收尾`); }
-else log.info(`boss 血条读取: ${hp ?? '失败'}`);
-~~~
-
-边界须知（AI 写血条相关脚本时必须告知用户）：OCR 读数受字体渲染/伤害飘字干扰，失败返回 null 需容错；
-"智能躲技能""按血量自动切人"可用 readHp + SwitchTo 拼装，可靠性取决于 OCR 稳定性。
-
 ### 5.7 走位与跳跃（WASD/空格）
 ~~~js
 // ===== 配置 =====
@@ -329,7 +299,6 @@ return lit >= MIN_LIT ? "找到了" : `没找到(仅 ${lit} 段)`;
 | 某个固定点亮没点亮、颜色对不对（状态检查，不要坐标） | `vision.CompareColor` | 5.10 |
 | 小区域内某颜色的像素在哪（要坐标去点它） | `vision.FindColor` | 5.12 |
 | 血条/进度条填充了百分之几 | `vision.WarmRatio`（渐变）/ `BarRatio`（纯色） | 5.8 |
-| 读数字/文字 | `vision.OcrRegion` | 5.6 |
 
 > 目标颜色怎么来：跑 `log.info(vision.SaveShot())` 截屏，用取色工具读目标像素；或对可疑点打 `log.info(vision.Pixel(x, y))` 看实际颜色。不要凭记忆猜颜色值。
 

@@ -153,18 +153,19 @@ namespace TrustSP.Helpers
 
         /// <summary>
         /// 等待用户停手：要求连续 <see cref="IdleQuietMs"/> 毫秒内没有按键按下、光标也不再移动。
-        /// 已经空闲时直接放行（不额外等待，不拖慢高频点击）；用户持续操作超过 maxWaitMs 则返回 false，
-        /// 由调用方放弃本次点击——宁可漏点，也不在用户拖着窗口/按着键的时候去抢鼠标。
+        /// 已经空闲时只做一次快检（多等 <see cref="IdlePollMs"/> 毫秒）即放行，避免拖慢平常点击；
+        /// 用户持续操作超过 maxWaitMs 则返回 false，由调用方放弃本次点击——宁可漏点，也不和用户抢光标。
+        /// （原来只判按键按下，用户单纯移动鼠标时直接放行，自动化挪光标会和用户抢，实测落点差 7~22px 被安全校验拦下。）
         /// </summary>
         public static bool WaitUserIdle(int maxWaitMs, out string reason)
         {
             reason = string.Empty;
 
-            if (!IsUserBusy()) return true;
-
+            GetCursorPos(out var last);
+            bool sawActivity = IsUserBusy();
             int waited = 0;
             int quiet = 0;
-            GetCursorPos(out var last);
+
             while (waited < maxWaitMs)
             {
                 Thread.Sleep(IdlePollMs);
@@ -177,13 +178,16 @@ namespace TrustSP.Helpers
 
                 if (busy || moved)
                 {
+                    sawActivity = true;
                     quiet = 0;
+                    continue;
                 }
-                else
-                {
-                    quiet += IdlePollMs;
-                    if (quiet >= IdleQuietMs) return true;
-                }
+
+                // 本来就没按键、光标也没动：一次快检直接放行
+                if (!sawActivity) return true;
+
+                quiet += IdlePollMs;
+                if (quiet >= IdleQuietMs) return true;
             }
 
             reason = $"用户正在操作鼠标/键盘（等待 {maxWaitMs}ms 仍未停手）";

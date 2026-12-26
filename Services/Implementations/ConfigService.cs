@@ -47,6 +47,51 @@ namespace TrustSP.Services.Implementations
                     {
                         string json = File.ReadAllText(_configPath);
                         var config = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+
+                        // 一次性迁移：UID 识别区域旧默认值 → 新值（旧框上下左右贴边，容易把冒号/边框一起 OCR 进来）。
+                        // 放在读取阶段做，保证旧进程把旧值写回 config.json 后重启依然能自动切到新 ROI。
+                        if (string.Equals(config.AutoRedeem?.RoiUid, "83,1044,212,1076", StringComparison.Ordinal))
+                            config.AutoRedeem.RoiUid = "83,1046,203,1069";
+
+                        // 一次性迁移：兑奖码校验从“仅字母数字 6~20 位”改为“字母/汉字/数字，只排除特殊符号”（会漏掉 SP777 这类 5 位码）
+                        if (string.Equals(config.AutoRedeem?.CodeRegex, "^[A-Za-z0-9]{6,20}$", StringComparison.Ordinal))
+                            config.AutoRedeem.CodeRegex = "^[A-Za-z0-9\\u4e00-\\u9fff]+$";
+
+                        // 一次性迁移：确认按钮 ROI 旧值在现版本弹窗布局里已经框不到「确认」（实测最高 0.35），换成实测 ROI
+                        if (string.Equals(config.AutoRedeem?.RoiConfirm, "911,610,1006,666", StringComparison.Ordinal))
+                            config.AutoRedeem.RoiConfirm = "1084,599,1175,670";
+
+                        // 一次性迁移：兑换码无效 / 重复兑换 / 取消 三个 ROI 按最新界面重新校准
+                        if (config.AutoRedeem != null)
+                        {
+                            if (string.Equals(config.AutoRedeem.RoiInvalid, "810,121,941,187", StringComparison.Ordinal))
+                                config.AutoRedeem.RoiInvalid = "813,126,951,205";
+                            if (string.Equals(config.AutoRedeem.RoiDuplicate, "1017,106,1132,200", StringComparison.Ordinal))
+                                config.AutoRedeem.RoiDuplicate = "1013,120,1148,197";
+                            if (string.Equals(config.AutoRedeem.RoiCancel, "754,615,827,666", StringComparison.Ordinal))
+                                config.AutoRedeem.RoiCancel = "717,587,880,693";
+                        }
+
+                        // 一次性迁移：小地图朝向模板从旧 NTE 资产切到白银之城 img_map_arrow.png（原箭头朝上）。
+                        // 旧默认值 48px / 基准 270° / 中心偏移 50px 在白银箭头 ROI(58×54) 下必然失败，读取时自动切到新默认值。
+                        // 32px 是上一版把透明留白也算进模板尺寸的过渡值；现在按有效字形缩放，统一迁到 36px。
+                        if (config.Heading != null
+                            && config.Heading.ArrowTemplateSizePx == 48
+                            && config.Heading.AssetBaseHeadingDeg == 270
+                            && config.Heading.MaxArrowCenterOffsetPx == 50)
+                        {
+                            config.Heading.ArrowTemplateSizePx = 36;
+                            config.Heading.AssetBaseHeadingDeg = 0;
+                            config.Heading.MaxArrowCenterOffsetPx = 20;
+                        }
+                        else if (config.Heading != null
+                                 && config.Heading.ArrowTemplateSizePx == 32
+                                 && config.Heading.AssetBaseHeadingDeg == 0
+                                 && config.Heading.MaxArrowCenterOffsetPx == 20)
+                        {
+                            config.Heading.ArrowTemplateSizePx = 36;
+                        }
+
                         HookAutoSave(config);
                         Volatile.Write(ref _cachedConfig, config);
                         return config;
@@ -113,7 +158,7 @@ namespace TrustSP.Services.Implementations
             object?[] nested =
             {
                 config.Hunt, config.Pilgrimage, config.Dps, config.Dungeon,
-                config.DevTools, config.MapMatch, config.FishingCatchBattle
+                config.DevTools, config.MapMatch, config.FishingCatchBattle, config.AutoRedeem
             };
             foreach (var n in nested)
                 if (n is INotifyPropertyChanged inpc)

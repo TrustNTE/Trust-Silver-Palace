@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -200,24 +201,71 @@ namespace TrustSP.Update
                 Directory.CreateDirectory(tempRoot);
                 Directory.CreateDirectory(backupDir);
 
-                win.UpdateStatus("正在连接服务器...");
-                await DownloadAsync(SelectedUrl, zipPath, win, CancelToken);
+                string? sourceDir = null;
 
-                win.UpdateStatus("正在校验文件完整性...");
-                string actual = await Task.Run(() => ComputeFileSha256(zipPath), CancelToken);
-                if (!string.Equals(actual, ExpectedSha256, StringComparison.OrdinalIgnoreCase))
-                    throw new Exception("文件校验失败，更新包可能已损坏。");
+                // 清单令牌（URL 以 .json 结尾）走文件级增量：按清单逐个比对本地哈希，只下载变化的文件。
+                // 清单本身的 SHA256 已由主程序的签名令牌锁定；增量任一步失败都回退到清单里的完整 zip，
+                // 保证玩家最终一定能更新成功，不会卡在半路。
+                if (IsManifestUrl(SelectedUrl))
+                {
+                    UpdateManifest manifest = await DownloadAndVerifyManifestAsync(SelectedUrl, ExpectedSha256!, tempRoot, win, CancelToken);
+                    try
+                    {
+                        sourceDir = await PrepareIncrementalSourceDirAsync(manifest, extractDir, win, CancelToken);
+                        if (sourceDir == null)
+                        {
+                            Log("增量比对完成：本地文件已与清单一致，无需替换。");
+                            win.UpdateStatus("当前文件已是最新版本");
+                            win.UpdateProgress(100);
+                            win.ShowDoneState(false, manifest.Version ?? TargetVersion);
+                            try { Directory.Delete(tempRoot, true); } catch { }
+                            return true;
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("增量更新失败，回退完整包：" + ex);
+                        win.UpdateStatus("增量下载失败，正在切换完整包...");
+                        if (manifest.Full == null
+                            || !UpdateToken.IsAllowedUrl(manifest.Full.Url)
+                            || !UpdateToken.IsValidSha256(manifest.Full.Sha256))
+                            throw new Exception("增量更新失败，且清单中缺少可用的完整包地址：" + ex.Message);
 
-                win.UpdateStatus("正在检查更新包结构...");
-                await Task.Run(() => ValidateZip(zipPath), CancelToken);
+                        SelectedUrl = manifest.Full.Url!;
+                        ExpectedSha256 = manifest.Full.Sha256!;
+                        if (string.IsNullOrEmpty(TargetVersion) && !string.IsNullOrEmpty(manifest.Version))
+                            TargetVersion = manifest.Version;
+                    }
+                }
 
-                win.UpdateStatus("正在解压更新包...");
-                win.UpdateProgress(40);
-                await Task.Run(() => ZipFile.ExtractToDirectory(zipPath, extractDir, true), CancelToken);
+                if (sourceDir == null)
+                {
+                    // 整包流程（首次安装、大版本或增量回退时使用）
+                    if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
 
-                string sourceDir = NormalizeExtractRoot(extractDir);
-                if (!File.Exists(Path.Combine(sourceDir, "TrustSP.exe")))
-                    throw new Exception("更新包内未找到 TrustSP.exe，无法替换。");
+                    win.UpdateStatus("正在连接服务器...");
+                    await DownloadAsync(SelectedUrl, zipPath, win, CancelToken);
+
+                    win.UpdateStatus("正在校验文件完整性...");
+                    string actual = await Task.Run(() => ComputeFileSha256(zipPath), CancelToken);
+                    if (!string.Equals(actual, ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+                        throw new Exception("文件校验失败，更新包可能已损坏。");
+
+                    win.UpdateStatus("正在检查更新包结构...");
+                    await Task.Run(() => ValidateZip(zipPath), CancelToken);
+
+                    win.UpdateStatus("正在解压更新包...");
+                    win.UpdateProgress(40);
+                    await Task.Run(() => ZipFile.ExtractToDirectory(zipPath, extractDir, true), CancelToken);
+
+                    sourceDir = NormalizeExtractRoot(extractDir);
+                    if (!File.Exists(Path.Combine(sourceDir, "TrustSP.exe")))
+                        throw new Exception("更新包内未找到 TrustSP.exe，无法替换。");
+                }
 
                 win.UpdateStatus("正在替换程序文件...");
                 win.UpdateProgress(60);
@@ -255,6 +303,217 @@ namespace TrustSP.Update
                 try { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); } catch { }
                 return false;
             }
+        }
+
+        private sealed class UpdateManifest
+        {
+            public string? Version { get; set; }
+            public FullPackage? Full { get; set; }
+            public List<ManifestFile>? Files { get; set; }
+        }
+
+        private sealed class FullPackage
+        {
+            public string? Url { get; set; }
+            public string? Sha256 { get; set; }
+            public long Size { get; set; }
+        }
+
+        private sealed class ManifestFile
+        {
+            public string? Path { get; set; }
+            public long Size { get; set; }
+            public string? Sha256 { get; set; }
+            public string? Url { get; set; }
+        }
+
+        private static readonly JsonSerializerOptions ManifestJsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        private static bool IsManifestUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+            return uri.AbsolutePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>下载增量清单并校验其 SHA256（哈希来自主程序签名的更新令牌，清单内容不可被篡改）。</summary>
+        private static async Task<UpdateManifest> DownloadAndVerifyManifestAsync(
+            string url, string expectedSha256, string tempRoot, UpdateWindow win, CancellationToken ct)
+        {
+            if (!UpdateToken.IsAllowedUrl(url))
+                throw new Exception("更新清单地址不合法。");
+
+            string manifestPath = Path.Combine(tempRoot, "files.json");
+            win.UpdateStatus("正在获取增量文件清单...");
+            using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
+            {
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("TrustSP-Updater/1.0");
+                using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+                if (!resp.IsSuccessStatusCode)
+                    throw new Exception($"获取更新清单失败 (HTTP {(int)resp.StatusCode})");
+                if (resp.Content.Headers.ContentLength is > 20 * 1024 * 1024)
+                    throw new Exception("更新清单体积异常，已拒绝。");
+                await using var dst = File.Create(manifestPath);
+                await resp.Content.CopyToAsync(dst, ct);
+            }
+
+            string actual = await Task.Run(() => ComputeFileSha256(manifestPath), ct);
+            if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                throw new Exception("更新清单校验失败，清单可能已损坏或被篡改。");
+
+            UpdateManifest? manifest;
+            try
+            {
+                string json = await File.ReadAllTextAsync(manifestPath, ct);
+                manifest = JsonSerializer.Deserialize<UpdateManifest>(json, ManifestJsonOptions);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("更新清单解析失败：" + ex.Message);
+            }
+
+            if (manifest?.Files == null || manifest.Files.Count == 0)
+                throw new Exception("更新清单为空。");
+            if (manifest.Files.Count > 5000)
+                throw new Exception("更新清单条目数异常，已拒绝。");
+            return manifest;
+        }
+
+        /// <summary>
+        /// 按清单比对本地文件哈希，只把缺失或不一致的文件下载到 extractDir。
+        /// 返回 null 表示本地已与清单完全一致、无需替换。
+        /// </summary>
+        private static async Task<string?> PrepareIncrementalSourceDirAsync(
+            UpdateManifest manifest, string extractDir, UpdateWindow win, CancellationToken ct)
+        {
+            string installDir = AppContext.BaseDirectory;
+            var manifestFiles = manifest.Files!;
+            var need = new List<(ManifestFile File, string RelPath, string DestPath)>();
+            long totalBytes = 0;
+            int skippedEntries = 0;
+
+            // 第一步只做本地校验：哈希一致的文件直接跳过，不产生任何网络请求
+            await Task.Run(() =>
+            {
+                foreach (var f in manifestFiles)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (!TryNormalizeManifestPath(f.Path, out string rel))
+                    {
+                        skippedEntries++;
+                        continue;
+                    }
+                    if (!UpdateToken.IsValidSha256(f.Sha256) || !UpdateToken.IsAllowedUrl(f.Url))
+                        throw new Exception($"更新清单条目非法：{f.Path}");
+
+                    string local = Path.Combine(installDir, rel);
+                    if (File.Exists(local) && new FileInfo(local).Length == f.Size
+                        && string.Equals(ComputeFileSha256(local), f.Sha256, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    // 待落地的新版更新器：主程序换完会把 .new 移走，但若已安装的更新器本身内容相同，
+                    // 说明这个 .new 已经生效过，直接跳过，避免每次更新都重复下载几十 MB 的更新器
+                    if (string.Equals(rel, "TrustSP.update.exe.new", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string installedUpdater = Path.Combine(installDir, "TrustSP.update.exe");
+                        if (File.Exists(installedUpdater) && new FileInfo(installedUpdater).Length == f.Size
+                            && string.Equals(ComputeFileSha256(installedUpdater), f.Sha256, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                    }
+
+                    need.Add((f, rel, Path.Combine(extractDir, rel)));
+                    totalBytes += Math.Max(0, f.Size);
+                }
+            }, ct);
+
+            Log($"增量清单：共 {manifestFiles.Count} 个文件，需下载 {need.Count} 个（{totalBytes / 1024.0 / 1024.0:F2} MB），跳过 {skippedEntries} 个条目");
+            if (need.Count == 0) return null;
+
+            if (!File.Exists(Path.Combine(installDir, "TrustSP.exe"))
+                && !need.Any(x => string.Equals(x.RelPath, "TrustSP.exe", StringComparison.OrdinalIgnoreCase)))
+                throw new Exception("安装目录缺少 TrustSP.exe，无法增量更新。");
+
+            Directory.CreateDirectory(extractDir);
+            long doneBytes = 0;
+            int doneFiles = 0;
+            object progressLock = new();
+
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("TrustSP-Updater/1.0");
+            using var sem = new SemaphoreSlim(4);
+
+            var downloads = need.Select(async item =>
+            {
+                await sem.WaitAsync(ct);
+                try
+                {
+                    string? dir = Path.GetDirectoryName(item.DestPath);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+                    using (var resp = await http.GetAsync(item.File.Url, HttpCompletionOption.ResponseHeadersRead, ct))
+                    {
+                        if (!resp.IsSuccessStatusCode)
+                            throw new Exception($"下载失败 (HTTP {(int)resp.StatusCode})：{item.RelPath}");
+                        await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                        await using var dst = File.Create(item.DestPath);
+                        var buffer = new byte[81920];
+                        int n;
+                        while ((n = await src.ReadAsync(buffer, ct)) > 0)
+                        {
+                            ct.ThrowIfCancellationRequested();
+                            await dst.WriteAsync(buffer.AsMemory(0, n), ct);
+                            lock (progressLock)
+                            {
+                                doneBytes += n;
+                                if (totalBytes > 0)
+                                {
+                                    double gotMb = doneBytes / 1024.0 / 1024.0;
+                                    double totalMb = totalBytes / 1024.0 / 1024.0;
+                                    win.UpdateStatus($"正在增量下载 ({gotMb:F1}MB / {totalMb:F1}MB，文件 {doneFiles}/{need.Count})...");
+                                    win.UpdateProgress(Math.Min(55, doneBytes * 55.0 / totalBytes));
+                                }
+                            }
+                        }
+                    }
+
+                    string actual = await Task.Run(() => ComputeFileSha256(item.DestPath), ct);
+                    if (!string.Equals(actual, item.File.Sha256, StringComparison.OrdinalIgnoreCase))
+                        throw new Exception($"文件校验失败：{item.RelPath}");
+                    lock (progressLock) { doneFiles++; }
+                }
+                finally
+                {
+                    sem.Release();
+                }
+            }).ToArray();
+
+            await Task.WhenAll(downloads);
+            return extractDir;
+        }
+
+        /// <summary>校验清单中的相对路径：拒绝绝对路径、盘符、.. 等越界写法，并沿用整包替换的跳过规则。</summary>
+        private static bool TryNormalizeManifestPath(string? raw, out string relPath)
+        {
+            relPath = string.Empty;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            string p = raw.Replace('\\', '/').Trim();
+            if (p.StartsWith('/') || p.Contains(':')) return false;
+
+            string[] parts = p.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return false;
+            foreach (var part in parts)
+            {
+                if (part == "." || part == "..") return false;
+                if (part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;
+            }
+            if (SkipFileNames.Any(s => string.Equals(parts[^1], s, StringComparison.OrdinalIgnoreCase))) return false;
+            if (SkipDirNames.Any(d => string.Equals(parts[0], d, StringComparison.OrdinalIgnoreCase))) return false;
+
+            relPath = string.Join(Path.DirectorySeparatorChar, parts);
+            return true;
         }
 
         private sealed record FileAction(string RelPath, bool IsNew, string? BackupHash);

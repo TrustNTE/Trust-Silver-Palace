@@ -1,11 +1,12 @@
 ﻿namespace TrustSP.Models.Toolkit
 {
-    /// <summary>工具种类。DPS 统计待 Phase 后续上线再加激活逻辑。</summary>
+    /// <summary>工具种类。</summary>
     public enum ToolkitToolKind
     {
         Placeholder,   // 灰置占位
         DevTools,      // 开发者工具(取色器)
         GachaAnalysis, // 抽卡分析(导航至主窗口页面)
+        SilverMap,     // 白银之城定位地图（独立窗口）
     }
 
     /// <summary>工具箱条目(纯数据,零 UI 依赖)。显示名同时充当翻译 key。</summary>

@@ -34,9 +34,6 @@
                 <!-- 6. 按键与点击测试 -->
                 <comp:KeyTestCardControl helpers:Searchable.Id="start.keytest" DataContext="{Binding}" />
 
-                <!-- 7. 文字 OCR 测试 -->
-                <comp:OcrTestCardControl helpers:Searchable.Id="start.ocr" DataContext="{Binding}" />
-
             </StackPanel>
         </ScrollViewer>
 

@@ -350,6 +350,29 @@ namespace TrustSP.Services.Implementations
 
         // ════════════════════════ 采样 ════════════════════════
 
+        public Mat? ExtractRegion(Mat fullScreenFrame, int x, int y, int width, int height, bool saveToFile)
+        {
+            if (fullScreenFrame == null || fullScreenFrame.Empty() || width <= 0 || height <= 0
+                || x < 0 || y < 0 || x + width > fullScreenFrame.Width || y + height > fullScreenFrame.Height)
+            {
+                _logService.LogWarning($"[地图匹配] 小地图 ROI 参数非法或越界: ({x},{y}) {width}×{height}");
+                return null;
+            }
+
+            try
+            {
+                using var roi = new Mat(fullScreenFrame, new Rect(x, y, width, height));
+                var sample = roi.Clone();
+                if (saveToFile) SaveMinimapSample(sample);
+                return sample;
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"[地图匹配] 裁取小地图 ROI 异常: {ex.Message}");
+                return null;
+            }
+        }
+
         public Mat? ExtractMinimapSample(Mat fullScreenFrame, int centerX, int centerY, int radius, bool saveToFile)
         {
             if (fullScreenFrame == null || fullScreenFrame.Empty() || radius <= 0)
@@ -365,20 +388,7 @@ namespace TrustSP.Services.Implementations
                 return null;
             }
 
-            Mat sample;
-            try
-            {
-                using var roi = new Mat(fullScreenFrame, new Rect(x, y, size, size));
-                sample = roi.Clone();
-            }
-            catch (Exception ex)
-            {
-                _logService.LogError($"[地图匹配] 裁取异常: {ex.Message}");
-                return null;
-            }
-
-            if (saveToFile) SaveMinimapSample(sample);
-            return sample;
+            return ExtractRegion(fullScreenFrame, x, y, size, size, saveToFile);
         }
 
         private void SaveMinimapSample(Mat sample)

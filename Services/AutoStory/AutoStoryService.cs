@@ -26,8 +26,10 @@ namespace TrustSP.Services.AutoStory
         /// <summary>轮询间隔：未命中时约 10Hz 检查一次。</summary>
         private const int PollIntervalMs = 100;
 
-        /// <summary>命中并成功点击后的冷却：等界面响应画面刷新，避免同一处连点。</summary>
-        private const int ClickCooldownMs = 500;
+        // ── 点击后的静默等待 ──
+        // 只做纯粹的延时（与截图/取帧无关）：点下去之后给界面留出反应时间，
+        // 避免转场期间按钮还没消失就被下一轮识别再次点中、看起来像连点好几次。
+        private const int ClickCooldownMs = 800;
 
         /// <summary>
         /// 点击被安全守卫放弃后的重试间隔：此时并没有真正点下去，不能套用 500ms 成功冷却，
@@ -62,13 +64,19 @@ namespace TrustSP.Services.AutoStory
         private readonly AutomationService _automation;
         private readonly IInputRouter _router;
         private readonly ILogService _log;
+        private readonly IGameTaskArbiter _arbiter;
 
-        // 三个剧情按钮：ROI 为 1080P 逻辑坐标 (x, y, 宽, 高)，按顺序检查，命中一个即点击并进入冷却。
+        // 八个剧情按钮：ROI 为 1080P 逻辑坐标 (x, y, 宽, 高)，按顺序检查，命中一个即点击并进入冷却。
         private readonly List<StoryButton> _buttons = new()
         {
-            new StoryButton("Btu__Skip",          "Btu__Skip.bmp",          new Rect(1800,  38,  70, 75), "点击跳过"),
-            new StoryButton("Btu_SkipStory",      "Btu_SkipStory.png",      new Rect(1191, 808, 128, 76), "点击跳过剧情"),
-            new StoryButton("Btu_EndObservation", "Btu_EndObservation.png", new Rect(1518, 966, 122, 43), "点击结束观察"),
+            new StoryButton("Btu__Skip",            "Btu__Skip.bmp",            new Rect(1800,  38,  70, 75), "点击跳过"),
+            new StoryButton("Btu_SkipStory",        "Btu_SkipStory.png",        new Rect(1191, 808, 128, 76), "点击跳过剧情"),
+            new StoryButton("Btu_EndObservation",   "Btu_EndObservation.png",   new Rect(1518, 966, 122, 43), "点击结束观察"),
+            new StoryButton("Btu_Blank",            "Btu_Blank.bmp",            new Rect( 872, 985, 101, 36), "点击空白处继续"),
+            new StoryButton("Btu_AlreadyObtained",  "Btu_AlreadyObtained.bmp",  new Rect( 896, 209, 121, 49), "已获得奖励点击继续"),
+            new StoryButton("Image_AlreadyObtained","Image_AlreadyObtained.bmp",new Rect( 915, 404,  89, 52), "已获得特殊奖励"),
+            new StoryButton("Image_Blank",          "Image_Blank.bmp",          new Rect( 881, 960,  80, 39), "点击空白继续"),
+            new StoryButton("Image_EndObservation", "Image_EndObservation.bmp", new Rect(1675, 971, 109, 39), "结束观察"),
         };
 
         private readonly object _lifeLock = new();
@@ -77,11 +85,12 @@ namespace TrustSP.Services.AutoStory
 
         public bool IsRunning => _cts is { IsCancellationRequested: false };
 
-        public AutoStoryService(AutomationService automation, IInputRouter router, ILogService log)
+        public AutoStoryService(AutomationService automation, IInputRouter router, ILogService log, IGameTaskArbiter arbiter)
         {
             _automation = automation;
             _router = router;
             _log = log;
+            _arbiter = arbiter;
             LoadTemplates();
         }
 
@@ -192,12 +201,15 @@ namespace TrustSP.Services.AutoStory
         }
 
         /// <summary>
-        /// 一帧内按顺序检查三个按钮，命中第一个即点击模板中心。
+        /// 一帧内按顺序检查全部按钮，命中第一个即点击模板中心。
         /// 返回值：true = 真正点下；false = 未命中或被守卫放弃（clickBlocked 区分两者）。
         /// </summary>
         private bool CheckAndClick(Mat frame, out bool clickBlocked)
         {
             clickBlocked = false;
+            // 手动一键兑换或后台菜单 Lease 占用期间，剧情不抢点「继续 / 空白 / 已获得」类按钮
+            if (!_arbiter.CanStoryClick) return false;
+
             foreach (var b in _buttons)
             {
                 if (b.Template is not { } tpl) continue;
@@ -210,8 +222,17 @@ namespace TrustSP.Services.AutoStory
 
                 LogFoundLimited(b.Name, score, cx, cy);
 
+                // 截图引擎可能刚在取帧后停掉：发点击前再查一次，避免引擎已停仍补出最后一下点击
+                if (!_automation.IsEngineRunning) return false;
                 IntPtr hwnd = _automation.CurrentHwnd;
                 if (hwnd == IntPtr.Zero) return false;
+
+                // 发点击前再查一次控制权：若刚好被菜单许可抢占，不进成功冷却，150ms 后下一拍快速恢复
+                if (!_arbiter.CanStoryClick)
+                {
+                    clickBlocked = true;
+                    return false;
+                }
 
                 // 走统一输入路由：键鼠驱动跟随启动页的选择（通用点击 / 物理点击 / 后台点击）。
                 // allowWhenUserBusy: true —— 自动剧情开启即表示已接管鼠标，玩家按着鼠标/修饰键时
@@ -225,6 +246,7 @@ namespace TrustSP.Services.AutoStory
                     return false;
                 }
 
+                _arbiter.ReportStoryClicked();
                 _log.LogInfo($"[自动剧情] {b.InfoText} {_router.ClickTag(px, py)}");
                 return true;
             }

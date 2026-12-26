@@ -64,8 +64,27 @@ namespace TrustSP.Services
         private int _inspecting;
 
         private int _firstScreenFlowCount;   // 正在运行的首屏监听数（含确认框等待重启期间）
+
+        // 首屏监听单飞控制：自动重启的「直启流程」和引擎启动流程可能先后拿到同一个游戏窗口，
+        // 各自调用 ClickToStartIfPresentAsync 会导致两套首屏循环并发跑——互相抢置顶、抢光标，
+        // 日志成对重复、同一按钮点两遍。新流程启动时取消旧流程，保证同一时刻只有一个首屏监听。
+        private readonly object _firstScreenLock = new();
+        private CancellationTokenSource? _firstScreenCts;
         /// <summary>首屏流程是否正在接管（主循环据此避让，不当成崩溃去走 15 秒重启）。</summary>
         public bool IsFirstScreenFlowActive => Volatile.Read(ref _firstScreenFlowCount) > 0;
+
+        /// <summary>启动首屏监听（单飞）：取消上一个未结束的首屏流程，再以 linked token 启动新的。</summary>
+        private void StartFirstScreenFlow(IntPtr hwnd, AppConfig config, CancellationToken token)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            lock (_firstScreenLock)
+            {
+                _firstScreenCts?.Cancel();
+                _firstScreenCts?.Dispose();
+                _firstScreenCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                _ = ClickToStartIfPresentAsync(hwnd, config, _firstScreenCts.Token);
+            }
+        }
 
         // 监管器记住的最新游戏句柄。崩溃重启后调用方手里的句柄是旧的，
         // 巡检时用它保鲜，防止 ClientToScreen 对死句柄静默失败导致乱点（点击落在显示器坐标）。
@@ -132,7 +151,7 @@ namespace TrustSP.Services
                     // 玩家可能是自己点的“进入游戏”：同样要接上首屏监听
                     // （确认框 / 标题 Logo / CLICK TO START / 已在游戏内，全靠它按当前画面判断）
                     if (autoEnterGame)
-                        _ = ClickToStartIfPresentAsync(hwnd0, config, token);
+                        StartFirstScreenFlow(hwnd0, config, token);
                     return hwnd0;
                 }
                 _log.LogWarning("检测到游戏进程但一直没等到游戏窗口，转去唤醒启动器…");
@@ -157,7 +176,7 @@ namespace TrustSP.Services
                     _latestGameHwnd = direct.Hwnd;
                     SetState(SupervisorState.Running);
                     _log.Log("[直启] 游戏窗口已就绪，接首屏流程（标题 Logo → CLICK TO START）");
-                    _ = ClickToStartIfPresentAsync(direct.Hwnd, config, token);
+                    StartFirstScreenFlow(direct.Hwnd, config, token);
                     return direct.Hwnd;
                 }
 
@@ -251,7 +270,7 @@ namespace TrustSP.Services
 
                     // UE5 首屏是 “CLICK TO START” 提示，不点它就一直停在标题花屏界面
                     if (gh != IntPtr.Zero && autoEnterGame)
-                        _ = ClickToStartIfPresentAsync(gh, config, token);   // 不阻塞：引擎照常启动，后台等提示出现再点
+                        StartFirstScreenFlow(gh, config, token);   // 单飞：取消旧的首屏监听，避免双循环抢置顶/光标
 
                     return gh;
                 }
@@ -399,6 +418,7 @@ namespace TrustSP.Services
             bool compilerLoadingVisible = false;   // 当前画面是否显示「正在加载编译器」
             bool sawCompilerLoading = false;       // 本轮首屏流程是否见过加载提示（区分"直接出 Logo"）
             bool logoDirectClicked = false;        // 未加载直接出 Logo 时只点一下
+            int clickToStartAttempts = 0;          // CLICK TO START 已发出的物理点击次数（用于日志与确认重试）
             var lastForcedPeek = DateTime.MinValue;
             var nextPeekAt = DateTime.MinValue;   // 标题模式下一次「瞬时置顶抓帧」的时刻（退避 2s→4s→8s 封顶）
             int peekGapSec = 0;
@@ -635,11 +655,17 @@ namespace TrustSP.Services
                         _log.Log($"[游戏首屏] 识别到 CLICK TO START（分数 {sc:F2}，位置 {h.X},{h.Y} {h.Width}x{h.Height}，等了 {sw.Elapsed.TotalSeconds:F0}s）→ 置顶并点击图片中心 ({x},{y})");
                         if (ForceTopMostClick(curGh, x, y))
                         {
-                            _log.Log("[游戏首屏] 已点击 CLICK TO START，进入游戏");
+                            clickToStartAttempts++;
+                            _log.Log($"[游戏首屏] 已发送第 {clickToStartAttempts} 次物理点击 CLICK TO START，等待画面切换…");
+                            // 不再点完就退出：旧实现只要抢到前台就返回并结束监听，点击若没被游戏接收就会永远卡在标题界面。
+                            // 这里延后一拍回到循环顶部：点成功的话下一轮 DetectInGame 会收尾；没成功就立刻重新置顶抓帧再点。
+                            nextPeekAt = DateTime.MinValue;
+                            peekGapSec = 0;
                             topFrame?.Dispose();
-                            return;
+                            await Task.Delay(900, token);
+                            continue;
                         }
-                        _log.LogWarning("[游戏首屏] 本次点击没落地，稍后重试");
+                        _log.LogWarning("[游戏首屏] 本次物理点击没落地，稍后重试");
                     }
                     else if (sw.Elapsed - lastLog >= TimeSpan.FromSeconds(10))
                     {
@@ -740,8 +766,13 @@ namespace TrustSP.Services
                 // 抢到前台后再置顶一次，然后立刻物理点击（UE5 只认前台 + 真实鼠标，通用点击点不动）
                 RaiseTopMost(hwnd);
                 _log.Log($"[游戏首屏] 前台已确认，调用物理点击 ({clientX},{clientY})");
-                _router.ClickClientWith(InputDriveType.Physical, hwnd, clientX, clientY, true);
+                bool clicked = _router.TryClickClient(hwnd, clientX, clientY, isLeft: true, allowWhenUserBusy: true);
                 Thread.Sleep(150);
+                if (!clicked)
+                {
+                    _log.LogWarning("[游戏首屏] 物理点击未发出（抢前台/坐标换算失败），本次按失败处理，稍后重试");
+                    return false;
+                }
                 return true;
             }
             finally

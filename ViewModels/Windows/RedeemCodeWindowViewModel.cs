@@ -1,7 +1,6 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -10,77 +9,47 @@ using TrustSP.Models;
 using TrustSP.Services.AutoRedeemCode;
 using TrustSP.Services.Interfaces;
 
-namespace TrustSP.ViewModels
+namespace TrustSP.ViewModels.Windows
 {
+    /// <summary>顶部兑换窗口 VM；只组织展示与命令，游戏流程完全委托共享 IRedemptionService。</summary>
     public partial class RedeemCodeWindowViewModel : ObservableObject, IDisposable
     {
-        private readonly IClipboardService _clipboardService;
-        private readonly IConfigService _configService;
+        private readonly IClipboardService _clipboard;
         private readonly IRedemptionService _redemption;
-        private readonly ILogService _logService;
-        private readonly CancellationTokenSource _cts = new();
+        private readonly ILogService _log;
+        private readonly IDispatcherService _dispatcher;
+        private CancellationTokenSource? _copyCts;
+        private CancellationTokenSource? _runCts;
+        private bool _manualSubmitting;
 
-        private readonly RedeemCodeFeed _allFeed;
-
+        [ObservableProperty] private ObservableCollection<RedeemCodeGroupViewModel> _groups = new();
         [ObservableProperty] private bool _isCnServerSelected = true;
-        [ObservableProperty] private bool _isNotificationEnabled;
+        [ObservableProperty] private bool _isRunning;
+        [ObservableProperty] private string _runStatus = "选择一组兑奖码，点击「一键兑换」。";
 
-        private bool _isRedeemingLocal;
-
-        public bool IsAnyRedeeming => _isRedeemingLocal || _redemption.IsRunning;
-        public bool CanStartRedeem => !IsAnyRedeeming;
-
-        public ObservableCollection<RedeemCodeGroupViewModel> FilteredGroups { get; } = new();
+        // 后台自动兑换在跑时不拦截手动按钮（手动最高优先级会立即抢占自动轮）；只有手动自身执行中才禁重复点击
+        public bool CanStartRedeem => !_manualSubmitting && !_redemption.IsManualRunning;
+        public ObservableCollection<RedeemCodeGroupViewModel> FilteredGroups =>
+            new(Groups.Where(group => string.Equals(group.Server, IsCnServerSelected ? "CN" : "Global", StringComparison.OrdinalIgnoreCase)));
 
         public RedeemCodeWindowViewModel(
             RedeemCodeFeed feed,
-            IClipboardService clipboardService,
-            IConfigService configService,
+            IClipboardService clipboard,
             IRedemptionService redemption,
-            ILogService logService)
+            ILogService log,
+            IDispatcherService dispatcher)
         {
-            _allFeed = feed;
-            _clipboardService = clipboardService;
-            _configService = configService;
+            _clipboard = clipboard;
             _redemption = redemption;
-            _logService = logService;
-
-            var config = _configService.Load();
-            IsNotificationEnabled = config.RedeemCodeNotificationEnabled;
-
-            RefreshList();
+            _log = log;
+            _dispatcher = dispatcher;
+            Groups = new ObservableCollection<RedeemCodeGroupViewModel>(
+                feed.Items.Select(item => new RedeemCodeGroupViewModel(item)));
+            IsRunning = redemption.IsRunning;
+            _redemption.StateChanged += OnRedemptionStateChanged;
         }
 
-        partial void OnIsCnServerSelectedChanged(bool value)
-        {
-            RefreshList();
-        }
-
-        partial void OnIsNotificationEnabledChanged(bool value)
-        {
-            var config = _configService.Load();
-            config.RedeemCodeNotificationEnabled = value;
-            _configService.Save(config);
-        }
-
-        private void RefreshList()
-        {
-            FilteredGroups.Clear();
-
-            string targetServer = IsCnServerSelected ? "CN" : "Global";
-
-            var items = _allFeed.Items.Where(x => x.Server.Equals(targetServer, StringComparison.OrdinalIgnoreCase)).ToList();
-
-            if (items.Count == 0 && targetServer == "CN")
-            {
-                items = _allFeed.Items.Where(x => string.IsNullOrEmpty(x.Server)).ToList();
-            }
-
-            foreach (var item in items)
-            {
-                FilteredGroups.Add(new RedeemCodeGroupViewModel(item));
-            }
-        }
+        partial void OnIsCnServerSelectedChanged(bool value) => OnPropertyChanged(nameof(FilteredGroups));
 
         [RelayCommand]
         private void SelectCnServer() => IsCnServerSelected = true;
@@ -89,97 +58,70 @@ namespace TrustSP.ViewModels
         private void SelectGlobalServer() => IsCnServerSelected = false;
 
         [RelayCommand]
-        private async Task CopyCodesAsync(RedeemCodeGroupViewModel group)
+        private void CopyCodes(RedeemCodeGroupViewModel? group)
         {
-            if (group == null || group.Codes.Count == 0 || group.IsCopying) return;
-
-            group.IsCopying = true;
+            if (group == null || group.Codes.Count == 0) return;
             try
             {
-                string text = string.Join("\n", group.Codes);
-                if (_clipboardService.SetText(text))
+                _clipboard.SetText(string.Join("\n", group.Codes));
+                group.IsCopying = true;
+                group.IsCopied = true;
+                _copyCts?.Cancel();
+                _copyCts = new CancellationTokenSource();
+                var token = _copyCts.Token;
+                Task.Delay(2000, token).ContinueWith(_ => _dispatcher.BeginInvoke(() =>
                 {
-                    group.IsCopied = true;
-                    await Task.Delay(1500, _cts.Token);
                     group.IsCopied = false;
-                }
+                    group.IsCopying = false;
+                }), TaskScheduler.Default);
             }
-            catch (OperationCanceledException) { }
-            finally
-            {
-                group.IsCopying = false;
-            }
+            catch (Exception ex) { _log.LogWarning($"[自动兑换码] 复制失败：{ex.Message}"); }
         }
 
-        // 一键兑换命令
         [RelayCommand]
-        private async Task AutoRedeemGroupAsync(RedeemCodeGroupViewModel group)
+        private async Task AutoRedeemGroupAsync(RedeemCodeGroupViewModel? group)
         {
-            if (group is null) return;
-            if (IsAnyRedeeming)
-            {
-                _logService.Log("[一键兑换]已有兑换任务在执行，本次请求忽略");
-                return;
-            }
-
-            var codes = ExtractCodes(group);
-            if (codes.Count == 0)
-            {
-                _logService.Log("[一键兑换]该分组没有可兑换的码");
-                return;
-            }
-
-            // 同步写回任务页配置（让任务页卡片可见，配置持久化）
-            var app = _configService.Load();
-            app.AutoRedeem.RedeemCodes = string.Join(Environment.NewLine, codes);
-            _configService.Save(app);
-
-            SetRedeeming(true);
+            if (group == null || !CanStartRedeem) return;
+            _runCts?.Dispose();
+            _runCts = new CancellationTokenSource();
+            _manualSubmitting = true;
+            OnPropertyChanged(nameof(CanStartRedeem));
+            RunStatus = $"正在兑换：{group.Title}（手动优先执行）";
             try
             {
-                _logService.Log($"[一键兑换]开始执行，共 {codes.Count} 个兑换码");
-                var progress = new Progress<string>(msg => _logService.Log(msg));
-
-                // fire-and-forget：窗口可以中途关闭，任务继续在后台跑完
-                var result = await _redemption.RunAsync(codes, progress, CancellationToken.None);
-
-                if (result.Aborted)
-                    _logService.Log("[一键兑换]任务被跳过（引擎未就绪或已有兑换任务在执行）");
-                else if (result.FailedCodes.Count > 0)
-                    _logService.LogError($"[一键兑换]失败兑换码：{string.Join(", ", result.FailedCodes)}");
-            }
-            catch (Exception ex)
-            {
-                _logService.LogError($"[一键兑换]执行异常：{ex.Message}");
+                var result = await _redemption.RunAsync(group.Codes, autoStartEngine: true,
+                    token: _runCts.Token, mode: RedemptionRunMode.Manual);
+                RunStatus = result.Aborted
+                    ? "本轮未执行完成；请检查截图引擎是否已启动，或稍后重试。"
+                    : result.Success + result.Invalid + result.Duplicate + result.NotEligible == 0 && result.Skipped > 0
+                        ? $"已领取全部兑奖码：当前角色已处理过的 {result.Skipped} 个码本次跳过，未重复输入。"
+                        : $"兑换完毕：成功 {result.Success}，无效 {result.Invalid}，重复 {result.Duplicate}，无资格 {result.NotEligible}，失败 {result.Failed}"
+                          + (result.Skipped > 0 ? $"，跳过已处理 {result.Skipped}。" : "。");
             }
             finally
             {
-                SetRedeeming(false);
+                _manualSubmitting = false;
+                OnPropertyChanged(nameof(CanStartRedeem));
             }
         }
 
-        private void SetRedeeming(bool value)
+        private void OnRedemptionStateChanged(object? sender, EventArgs e)
         {
-            _isRedeemingLocal = value;
-            OnPropertyChanged(nameof(IsAnyRedeeming));
-            OnPropertyChanged(nameof(CanStartRedeem));
-        }
-
-        private static List<string> ExtractCodes(RedeemCodeGroupViewModel group)
-        {
-            return (group.Codes ?? new List<string>())
-                .Select(c => (c ?? string.Empty).Trim())
-                .Where(s => s.Length > 0)
-                .Distinct()
-                .ToList();
+            _dispatcher.BeginInvoke(() =>
+            {
+                IsRunning = _redemption.IsRunning;
+                OnPropertyChanged(nameof(CanStartRedeem));
+                if (IsRunning && !string.IsNullOrEmpty(_redemption.CurrentCode))
+                    RunStatus = $"正在输入：{_redemption.CurrentCode}";
+            });
         }
 
         public void Dispose()
         {
-            // 只 Cancel，不 Dispose：
-            // CopyCodesAsync 里的 Task.Delay(1500, _cts.Token) 可能在窗口关闭后才响应取消，
-            // 此时若 token 已释放会抛 ObjectDisposedException（catch 接不住）。CTS 交给 GC 回收。
-            _cts.Cancel();
+            _redemption.StateChanged -= OnRedemptionStateChanged;
+            _copyCts?.Cancel();
+            _copyCts?.Dispose();
+            _runCts?.Dispose();
         }
     }
 }

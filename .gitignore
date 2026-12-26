@@ -25,6 +25,9 @@ Data/
 !Assets/CoffeeWorkshop/Data/
 ep/
 InstallerOutput/
+# 逆向/抓包分析工作目录：含抓包文件与上百 MB 内存转储，只是本地分析材料，
+# 且 Assets 下的内容会被 csproj 当作 Content 拷进发布包，禁止入库和随包发布
+Assets/UDP/
 # ==========================================
 #  AI 工具工作区与逆向资料：体量大且不参与编译，
 #  纳入仓库会让每次提交扫描上万个文件

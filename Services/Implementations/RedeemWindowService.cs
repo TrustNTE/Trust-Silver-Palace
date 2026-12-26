@@ -1,39 +1,29 @@
-﻿using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
+using System.Windows;
 using TrustSP.Models;
-using TrustSP.Services.AutoRedeemCode;
 using TrustSP.Services.Interfaces;
-using TrustSP.ViewModels;
-using TrustSP.Views;
+using TrustSP.ViewModels.Windows;
+using TrustSP.Views.Windows;
 
 namespace TrustSP.Services.Implementations
 {
-    public class RedeemWindowService : IRedeemWindowService
+    /// <summary>View 创建服务；VM 由 DI 装配，兑换窗口不包含业务代码。</summary>
+    public sealed class RedeemWindowService : IRedeemWindowService
     {
-        private readonly IClipboardService _clipboardService;
-        private readonly IConfigService _configService;
-        private readonly IRedemptionService _redemptionService;
-        private readonly ILogService _logService;
+        private readonly System.IServiceProvider _services;
 
-        public RedeemWindowService(
-            IClipboardService clipboardService,
-            IConfigService configService,
-            IRedemptionService redemptionService,
-            ILogService logService)
+        public RedeemWindowService(System.IServiceProvider services)
         {
-            _clipboardService = clipboardService;
-            _configService = configService;
-            _redemptionService = redemptionService;
-            _logService = logService;
+            _services = services;
         }
 
         public void ShowRedeemWindow(RedeemCodeFeed feed)
         {
-            var vm = new RedeemCodeWindowViewModel(feed, _clipboardService, _configService, _redemptionService, _logService);
+            var vm = ActivatorUtilities.CreateInstance<RedeemCodeWindowViewModel>(_services, feed);
             var window = new RedeemCodeWindow { DataContext = vm };
-
+            window.Closed += (_, _) => vm.Dispose();
             if (Application.Current?.MainWindow is { IsLoaded: true } owner)
                 window.Owner = owner;
-
             window.ShowDialog();
         }
     }

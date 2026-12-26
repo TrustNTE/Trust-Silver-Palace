@@ -88,12 +88,6 @@ namespace TrustSP.Models.Search
                 AnchorId = "start.keytest", IconName = "Keyboard24",
                 Keywords = new[] { "按键测试", "点击测试", "坐标测试", "输入测试", "键鼠测试" }
             },
-            new SearchEntry
-            {
-                Id = "start.ocr", Name = "文字 OCR 测试", Location = Start, PageType = StartPage,
-                AnchorId = "start.ocr", IconName = "ScanText24",
-                Keywords = new[] { "ocr", "文字识别", "文字测试", "识别测试" }
-            },
 
             // ── 自动副本 ──
             new SearchEntry
