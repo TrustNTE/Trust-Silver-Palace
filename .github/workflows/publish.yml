@@ -132,6 +132,11 @@ jobs:
           $repo = "${{ github.repository }}"
           $baseUrl = "https://github.com/$repo/releases/download/v$version"
           $fullUrl = "$baseUrl/TrustSP_v$version.zip"
+          # GitHub 单个 Release 最多 1000 个资产，主发布还要放整包/安装包/清单 3 个；
+          # 首次启用增量清单时所有文件都算新资产，很容易超限，超出的 f_ 资产改装到独立资产仓 Release
+          $overflowTag = "assets-v$version"
+          $overflowBaseUrl = "https://github.com/$repo/releases/download/$overflowTag"
+          $mainAssetCap = 990
 
           $oldUrls = @{}
           $prev = "update-manifests/latest.json"
@@ -143,8 +148,11 @@ jobs:
           }
 
           $assetsDir = "release-assets"
-          if (Test-Path $assetsDir) { Remove-Item $assetsDir -Recurse -Force }
-          New-Item -ItemType Directory -Path $assetsDir | Out-Null
+          $overflowDir = "release-assets-overflow"
+          foreach ($d in @($assetsDir, $overflowDir)) {
+            if (Test-Path $d) { Remove-Item $d -Recurse -Force }
+            New-Item -ItemType Directory -Path $d | Out-Null
+          }
 
           $root = (Resolve-Path publish).Path
           $files = @()
@@ -159,12 +167,17 @@ jobs:
               $url = $oldUrls[$sha]
             } else {
               $assetName = "f_$sha"
-              $url = "$baseUrl/$assetName"
               if (-not $seenAssets.ContainsKey($assetName)) {
-                Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $assetsDir $assetName) -Force
-                $seenAssets[$assetName] = $true
+                if ($seenAssets.Count -lt $mainAssetCap) {
+                  Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $assetsDir $assetName) -Force
+                  $seenAssets[$assetName] = "$baseUrl/$assetName"
+                } else {
+                  Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $overflowDir $assetName) -Force
+                  $seenAssets[$assetName] = "$overflowBaseUrl/$assetName"
+                }
                 $newCount++
               }
+              $url = $seenAssets[$assetName]
             }
             $files += [ordered]@{ path = $rel; size = $f.Length; sha256 = $sha; url = $url }
           }
@@ -182,7 +195,8 @@ jobs:
 
           New-Item -ItemType Directory -Force -Path "update-manifests" | Out-Null
           Copy-Item "TrustSP_files.json" "update-manifests/latest.json" -Force
-          Write-Host "增量清单: $($files.Count) 个文件，本版新增资产 $newCount 个，SHA256: $manifestHash"
+          $overflowCount = @(Get-ChildItem $overflowDir -File).Count
+          Write-Host "增量清单: $($files.Count) 个文件，本版新增资产 $newCount 个（主发布 $(@(Get-ChildItem $assetsDir -File).Count) 个 / 资产仓 $overflowCount 个），SHA256: $manifestHash"
 
       # 安装包 exe（Inno Setup，setup.iss 读取相对路径 publish\* 与 /DAppVersion）
       - name: Build installer
@@ -225,6 +239,25 @@ jobs:
             $chunk = $extra[$i..([Math]::Min($i + 19, $extra.Count - 1))]
             gh release upload $tag @chunk --clobber
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+          # 主发布放不下的增量资产放到独立资产仓 Release（tag 不以 v 开头，不会再次触发本工作流）
+          if (Test-Path "release-assets-overflow") {
+            $overflow = @(Get-ChildItem "release-assets-overflow" -File | ForEach-Object { $_.FullName })
+            if ($overflow.Count -gt 0) {
+              $overflowTag = "assets-v$env:VERSION"
+              gh release view $overflowTag 2>$null | Out-Null
+              if ($LASTEXITCODE -ne 0) {
+                gh release create $overflowTag --title "TrustSP $($env:VERSION) 增量资产仓" --notes "存放 v$env:VERSION 超出 Release 1000 资产上限的增量文件，供更新器按清单地址下载。" --latest=false
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              }
+              for ($i = 0; $i -lt $overflow.Count; $i += 20) {
+                $chunk = $overflow[$i..([Math]::Min($i + 19, $overflow.Count - 1))]
+                gh release upload $overflowTag @chunk --clobber
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              }
+              Write-Host "资产仓 $overflowTag 上传 $($overflow.Count) 个增量文件"
+            }
           }
 
       # 更新 notice.json：版本号 + 新包 SHA256，提交回 main，客户端即可收到更新提示。
