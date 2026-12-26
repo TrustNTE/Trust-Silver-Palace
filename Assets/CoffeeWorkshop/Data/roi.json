@@ -1,0 +1,563 @@
+{
+  "coordinateSystem": "game-client-1920x1080 (截图器客户区输出, 勿用带标题栏窗口坐标)",
+  "version": "2026-12-15",
+  "matchThreshold": 0.85,
+  "matchThresholdNote": "用户定的命中下限: 低于0.85一律不算命中(找图点击不点/订单槽不接受)。注意: 仅当图集模板与实机1:1同尺寸时才可能达到; 旧 Templates/ 链路仍是0.55, 待图集接入后统一",
+  "orderBar": {
+    "rect": [
+      48,
+      215,
+      560,
+      345
+    ],
+    "avatarSlotCenter": [
+      99,
+      280
+    ],
+    "itemSlotCentersX": [
+      201,
+      303,
+      405,
+      507
+    ],
+    "slotYCenter": 280,
+    "slotWidth": 110,
+    "slotHeight": 130,
+    "cannyLow": 80,
+    "cannyHigh": 200,
+    "emptyEdgeDensityThreshold": 0.05,
+    "occupiedEdgeDensityThreshold": 0.065,
+    "templateScoreAccept": 0.55,
+    "templateScoreReview": 0.45,
+    "stabileFramesRequired": 3,
+    "slideInScale": 0.9,
+    "skipRightPxLastSlot": 20,
+    "avatarGoldRing": {
+      "hMin": 20,
+      "hMax": 40,
+      "sMin": 100,
+      "vMin": 120,
+      "ratioThreshold": 0.1,
+      "note": "头像槽不认是谁, 只测左上环区金色占比>10%=当前客户"
+    },
+    "emptyNote": "空槽=纯暗底无虚线圈; 边缘密度<0.05绝对空跳过, 0.05~0.065复核, >0.065有货; 槽4避开最右20px装饰花纹",
+    "customerSlots": {
+      "note": "用户实测(1920x1080客户区)。只预判第二位客户:第一位走后第二位升上来,第三位不用管。每槽rect=[x1,y1,x2,y2]。区2=杯/基础配料,区3=糖浆/基础配料(豆杯不出现),区4=固定雪顶。区3/区4按 4 槽等距 100px 排布(中心约 204/303/403/503),2026-12-15 修正区3旧框(458~550)误抄成区4位置导致第三种需求永远读不到。",
+      "targetRow": "second",
+      "first": {
+        "slot1Bean": [
+          148,
+          220,
+          261,
+          318
+        ],
+        "slot2CupOrBase": [
+          251,
+          232,
+          355,
+          334
+        ],
+        "slot3SyrupOrBase": [
+          355,
+          232,
+          455,
+          334
+        ],
+        "slot4Snowcap": [
+          454,
+          226,
+          563,
+          335
+        ]
+      },
+      "second": {
+        "slot1Bean": [
+          153,
+          387,
+          253,
+          479
+        ],
+        "slot2CupOrBase": [
+          252,
+          387,
+          355,
+          489
+        ],
+        "slot3SyrupOrBase": [
+          355,
+          387,
+          458,
+          489
+        ],
+        "slot4Snowcap": [
+          459,
+          391,
+          560,
+          500
+        ]
+      }
+    }
+  },
+  "panelA": {
+    "note": "第一页: 咖啡豆(果香/酒香/木香) + 杯型(小/中/大) — 实测框",
+    "beans": {
+      "fruit": [
+        1446,
+        205,
+        1564,
+        326
+      ],
+      "wine": [
+        1590,
+        199,
+        1709,
+        358
+      ],
+      "wood": [
+        1735,
+        206,
+        1857,
+        355
+      ]
+    },
+    "cups": {
+      "small": [
+        1449,
+        436,
+        1559,
+        550
+      ],
+      "medium": [
+        1597,
+        439,
+        1708,
+        555
+      ],
+      "large": [
+        1737,
+        430,
+        1861,
+        582
+      ]
+    },
+    "selectedRing": {
+      "note": "用户在格右上角实测的「已选中」徽标框; badge=使用的图集模板(Circle=圆/CheckMark=勾)",
+      "fruit": {
+        "rect": [
+          1529,
+          208,
+          1570,
+          245
+        ],
+        "badge": "Circle"
+      },
+      "wine": {
+        "rect": [
+          1670,
+          208,
+          1716,
+          241
+        ],
+        "badge": "Circle"
+      },
+      "wood": {
+        "rect": [
+          1810,
+          203,
+          1861,
+          248
+        ],
+        "badge": "Circle"
+      },
+      "small": {
+        "rect": [
+          1525,
+          431,
+          1573,
+          479
+        ],
+        "badge": "Circle"
+      },
+      "medium": {
+        "rect": [
+          1669,
+          427,
+          1717,
+          474
+        ],
+        "badge": "Circle"
+      },
+      "large": {
+        "rect": [
+          1811,
+          415,
+          1866,
+          481
+        ],
+        "badge": "Circle"
+      }
+    },
+    "selectedDotCheck": "格右上角(tile_x2-67, tile_y1+5, 30x30)平均亮度>90=已选",
+    "selectedDot": {
+      "offsetXFromRight": 67,
+      "offsetYFromTop": 5,
+      "size": 30,
+      "brightnessThreshold": 90,
+      "selectedThreshold": 0.7,
+      "waitMsAfterClick": 150,
+      "maxRetries": 3
+    }
+  },
+  "panelB": {
+    "note": "第二页(空格翻页): 基础配料(奶/冰/热水) + 糖浆(香草/榛果/焦糖) + 雪顶 — 实测框",
+    "base": {
+      "milk": [
+        1448,
+        211,
+        1564,
+        355
+      ],
+      "ice": [
+        1583,
+        199,
+        1713,
+        354
+      ],
+      "hotwater": [
+        1729,
+        197,
+        1854,
+        356
+      ]
+    },
+    "syrup": {
+      "vanilla": [
+        1440,
+        421,
+        1569,
+        580
+      ],
+      "hazelnut": [
+        1592,
+        423,
+        1714,
+        585
+      ],
+      "caramel": [
+        1735,
+        426,
+        1856,
+        584
+      ]
+    },
+    "snowcap": [
+      1443,
+      655,
+      1565,
+      806
+    ],
+    "selectedRing": {
+      "note": "基础配料(奶/冰/热水)的已选中是勾(CheckMark), 糖浆/雪顶是圆(Circle)",
+      "milk": {
+        "rect": [
+          1512,
+          197,
+          1582,
+          255
+        ],
+        "badge": "CheckMark"
+      },
+      "ice": {
+        "rect": [
+          1665,
+          202,
+          1719,
+          252
+        ],
+        "badge": "CheckMark"
+      },
+      "hotwater": {
+        "rect": [
+          1817,
+          206,
+          1857,
+          248
+        ],
+        "badge": "CheckMark"
+      },
+      "vanilla": {
+        "rect": [
+          1524,
+          423,
+          1571,
+          473
+        ],
+        "badge": "Circle"
+      },
+      "hazelnut": {
+        "rect": [
+          1674,
+          428,
+          1720,
+          471
+        ],
+        "badge": "Circle"
+      },
+      "caramel": {
+        "rect": [
+          1807,
+          425,
+          1872,
+          475
+        ],
+        "badge": "Circle"
+      },
+      "snowcap": {
+        "rect": [
+          1524,
+          650,
+          1578,
+          697
+        ],
+        "badge": "Circle"
+      }
+    }
+  },
+  "nextButton": {
+    "rect": [
+      1560,
+      950,
+      1845,
+      1015
+    ],
+    "click": [
+      1700,
+      982
+    ]
+  },
+  "frothButton": {
+    "rect": [
+      1305,
+      750,
+      1410,
+      860
+    ],
+    "activeWhiteRatio": 0.15,
+    "whitePixelThreshold": 200,
+    "note": "点一次自动打发3-4s; 白圈=灰度>200像素占比"
+  },
+  "froth": {
+    "note": "牛奶打发(Step4)判据: 判断色带(efcf8a)与指针(fff5c4)在y上重合→按一次空格; nextCustomerRect 出现CoffeeBean=下一位客人",
+    "judgeRect":[1261,285,1292,779],
+    "judgeColor": "efcf8a",
+    "pointerRect":[1261,285,1292,779],
+    "pointerColor": "fff5c4",
+    "colorTolerance": 26,
+    "minPixels": 40,
+    "pressCooldownMs": 320,
+    "maxSessionMs": 20000,
+    "nextCustomerRect": [
+      1434,
+      140,
+      1519,
+      193
+    ],
+    "nextCustomerTemplate": "CoffeeBean",
+    "nextCustomerThreshold": 0.7
+  },
+  "joystick": {
+    "rect": [
+      1625,
+      790,
+      1840,
+      1000
+    ],
+    "center": [
+      1732,
+      895
+    ]
+  },
+  "gauge": {
+    "rect": [
+      1258,
+      284,
+      1299,
+      800
+    ],
+    "labelRect": [
+      1319,
+      428,
+      1455,
+      473
+    ],
+    "perfectZone": [
+      1259,
+      440,
+      1296,
+      456
+    ],
+    "stopColor": "f6ecc3",
+    "colorTolerance": 28,
+    "hitRatio": 0.25,
+    "frothSlotRect": [
+      1256,
+      277,
+      1296,
+      792
+    ],
+    "pointerTemplate": "",
+    "control": {
+      "periodMs": 50,
+      "maxDurationMs": 8000,
+      "mode": "hold-space",
+      "adaptiveToFrameDt": true
+    },
+    "note": "控火/打发: 长按空格游标上升, 判停带[1259,440,1296,456]出现f6ecc3(RGB米黄)即松手; 槽[1258,284,1299,800]为不越界范围; labelRect=精确火候文字锚点"
+  },
+  "resetButton": {
+    "rect": [
+      449,
+      932,
+      507,
+      1001
+    ],
+    "click": [
+      478,
+      966
+    ],
+    "note": "零成本重做, 只扣奖励。2026-12-15 重标定: 旧值[575,935,650,1010]/(612,972) 右偏约131px, 点空(截图实测圆心(480,966)); 现框与用户标定一致"
+  },
+  "remakeButton": {
+    "rect": [
+      1067,
+      603,
+      1208,
+      673
+    ],
+    "click": [
+      1138,
+      638
+    ],
+    "note": "点过重置↺后必然弹出「重新制作」→ 必须点它中心, 才回到第一位客人重开本单; 不点会停在弹窗上。2026-12-22 用户放大 ROI 为 [1067,603,1208,673] (141x70), 并重做图集 Remake 模板 (89x24) 以匹配真弹窗"
+  },
+  "stepLabel": {
+    "rect": [
+      40,
+      858,
+      270,
+      930
+    ],
+    "states": {
+      "bean_cup": "咖啡豆&杯型",
+      "mix": "配料选择",
+      "dusting": "布粉",
+      "froth": "牛奶打发"
+    }
+  },
+  "coin": {
+    "rect": [
+      1720,
+      35,
+      1875,
+      90
+    ],
+    "note": "OCR或帧差, 完成信号"
+  },
+  "timer": {
+    "rect": [
+      830,
+      35,
+      1090,
+      85
+    ],
+    "note": "会话倒计时"
+  },
+  "entry": {
+    "note": "入口检测：模板匹配开始按钮，匹配到才点；点击后等步骤名=咖啡豆&杯型才算进场成功",
+    "daily": {
+      "name": "日常开始",
+      "rect": [
+        1615,
+        909,
+        1730,
+        957
+      ],
+      "click": [
+        1672,
+        933
+      ],
+      "template": "go/DailyBusiness_Go.png"
+    },
+    "peak": {
+      "name": "峰值开始",
+      "rect": [
+        1594,
+        917,
+        1693,
+        967
+      ],
+      "click": [
+        1643,
+        942
+      ],
+      "template": "go/PeakBusines_Go.png"
+    }
+  },
+  "stamina": {
+    "rect": [
+      1740,
+      88,
+      1878,
+      126
+    ],
+    "costPerRound": 4,
+    "minToStart": 4,
+    "note": "每局扣4点，体力<4停循环；估算未验证，需实机校验"
+  },
+  "settlement": {
+    "titleTemplate": "UI/T_CompleteSettlement_Coffee.png",
+    "buttons": {
+      "claim": [
+        1140,
+        985,
+        1465,
+        1060
+      ],
+      "retry": [
+        800,
+        985,
+        1125,
+        1060
+      ],
+      "skipExit": [
+        460,
+        985,
+        785,
+        1060
+      ]
+    },
+    "offsetWarning": "此组坐标来自带标题栏截图, 同源重截或整体-32px"
+  },
+  "pageTitle": {
+    "note": "页面标题判定（用户 2026-12-16 标定）：第一页标题「咖啡豆」= CoffeeBean；第二页标题「基础配料选择」= BasicIngredientSelection；模板在图集 CoffeeWorkshop.png+json，在各自 rect 内匹配",
+    "threshold": 0.85,
+    "page1": {
+      "template": "CoffeeBean",
+      "rect": [
+        1437,
+        140,
+        1516,
+        189
+      ]
+    },
+    "page2": {
+      "template": "BasicIngredientSelection",
+      "rect": [
+        1437,
+        140,
+        1588,
+        192
+      ]
+    }
+  }
+}

@@ -20,6 +20,9 @@
 # ==========================================
 Logs/
 Data/
+# 咖啡工坊运行期必需资源（roi.json / manifest.json / coffee_order_index.json），
+# 上面的 Data/ 规则会误伤它，导致发布包缺资源、启动咖啡工坊报「ROI 尚未加载」，必须放行
+!Assets/CoffeeWorkshop/Data/
 ep/
 InstallerOutput/
 # ==========================================

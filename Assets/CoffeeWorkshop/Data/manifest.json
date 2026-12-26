@@ -1,0 +1,30 @@
+{
+ "orderBarTemplates": {
+  "bean_fruit": "33620001",
+  "bean_wine": "33620005",
+  "bean_wood": "33620003",
+  "cup_small": "1",
+  "cup_medium": "2",
+  "cup_large": "3",
+  "addins_milk": "33630001",
+  "addins_ice": "33630002",
+  "addins_vanilla": "33630003",
+  "addins_hazelnut": "33630004",
+  "addins_caramel": "33630005",
+  "addins_hotwater": "33630007",
+  "addins_snowcap": "33630008"
+ },
+ "matchRule": "TM_CCOEFF_NORMED, 每槽取最大, >=0.55接受；槽1(豆)/槽3(糖浆)走彩色匹配（同形异色，灰度分不开）",
+ "bakeRule": "官方512原图（裁 alpha 包围盒）→ 等比缩放 → 合成到底色；订单栏 0.18×，制作面板 0.30×；由 TrustSP.Tests --coffee-bake 生成",
+ "templateScale": {
+  "OrderBar": 0.18,
+  "Panel": 0.30
+ },
+ "exceptions": {},
+ "sourceDir": "E:\\TrustSP\\jiebao\\export\\咖啡工坊\\咖啡核心图标",
+ "bgColor": [
+  26,
+  21,
+  18
+ ]
+}
