@@ -1,0 +1,497 @@
+{
+    "Remake": {
+        "x": 240,
+        "y": 144,
+        "w": 89,
+        "h": 24,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Order_Heat": {
+        "x": 0,
+        "y": 121,
+        "w": 70,
+        "h": 65,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "RetryChallenge_btu": {
+        "x": 139,
+        "y": 179,
+        "w": 87,
+        "h": 20,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_ice": {
+        "x": 326,
+        "y": 68,
+        "w": 32,
+        "h": 25,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Order_Froth": {
+        "x": 0,
+        "y": 196,
+        "w": 59,
+        "h": 72,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Click_Image": {
+        "x": 139,
+        "y": 144,
+        "w": 91,
+        "h": 25,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "BusinessCompleted_Image": {
+        "x": 190,
+        "y": 0,
+        "w": 126,
+        "h": 31,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_hazelnut": {
+        "x": 342,
+        "y": 209,
+        "w": 16,
+        "h": 36,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "ClaimReward_btu": {
+        "x": 339,
+        "y": 144,
+        "w": 83,
+        "h": 23,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "finish_cup_Tea": {
+        "x": 0,
+        "y": 278,
+        "w": 59,
+        "h": 62,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_milk": {
+        "x": 234,
+        "y": 311,
+        "w": 21,
+        "h": 47,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_caramel": {
+        "x": 234,
+        "y": 368,
+        "w": 18,
+        "h": 39,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_hotwater": {
+        "x": 58,
+        "y": 350,
+        "w": 20,
+        "h": 57,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_vanilla": {
+        "x": 313,
+        "y": 209,
+        "w": 19,
+        "h": 36,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_snowcap": {
+        "x": 88,
+        "y": 270,
+        "w": 35,
+        "h": 54,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "cup_small": {
+        "x": 274,
+        "y": 209,
+        "w": 29,
+        "h": 33,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "bean_wine_btu": {
+        "x": 190,
+        "y": 41,
+        "w": 50,
+        "h": 51,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "bean_wood_btu": {
+        "x": 391,
+        "y": 0,
+        "w": 55,
+        "h": 55,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "bean_fruit_btu": {
+        "x": 326,
+        "y": 0,
+        "w": 55,
+        "h": 58,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "cup_small_btu": {
+        "x": 139,
+        "y": 370,
+        "w": 34,
+        "h": 40,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "cup_medium_btu": {
+        "x": 195,
+        "y": 264,
+        "w": 28,
+        "h": 45,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "cup_large_btu": {
+        "x": 88,
+        "y": 104,
+        "w": 41,
+        "h": 73,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_milk_btu": {
+        "x": 139,
+        "y": 307,
+        "w": 29,
+        "h": 53,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_ice_btu": {
+        "x": 250,
+        "y": 41,
+        "w": 55,
+        "h": 36,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_hotwater_btu": {
+        "x": 195,
+        "y": 209,
+        "w": 29,
+        "h": 45,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_caramel_btu": {
+        "x": 195,
+        "y": 372,
+        "w": 24,
+        "h": 43,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_hazelnut_btu": {
+        "x": 195,
+        "y": 319,
+        "w": 24,
+        "h": 43,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_vanilla_btu": {
+        "x": 266,
+        "y": 256,
+        "w": 25,
+        "h": 39,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "BasicIngredientSelection": {
+        "x": 139,
+        "y": 104,
+        "w": 83,
+        "h": 30,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "addins_snowcap_btu": {
+        "x": 88,
+        "y": 187,
+        "w": 37,
+        "h": 73,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "DailyBusiness_Go": {
+        "x": 232,
+        "y": 104,
+        "w": 85,
+        "h": 28,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "CoffeeBean": {
+        "x": 330,
+        "y": 179,
+        "w": 67,
+        "h": 20,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "FrothMilk_icon": {
+        "x": 0,
+        "y": 350,
+        "w": 48,
+        "h": 67,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "FrothMilk_btu": {
+        "x": 0,
+        "y": 0,
+        "w": 78,
+        "h": 111,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Pot_btu": {
+        "x": 88,
+        "y": 0,
+        "w": 92,
+        "h": 94,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "huohou": {
+        "x": 327,
+        "y": 104,
+        "w": 96,
+        "h": 24,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "PeakBusines_Go": {
+        "x": 236,
+        "y": 179,
+        "w": 84,
+        "h": 20,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "CheckMark": {
+        "x": 391,
+        "y": 65,
+        "w": 27,
+        "h": 27,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Circle": {
+        "x": 58,
+        "y": 417,
+        "w": 20,
+        "h": 22,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "bean_wine": {
+        "x": 88,
+        "y": 397,
+        "w": 39,
+        "h": 43,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "cup_large": {
+        "x": 88,
+        "y": 334,
+        "w": 33,
+        "h": 53,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "cup_medium": {
+        "x": 234,
+        "y": 256,
+        "w": 22,
+        "h": 45,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "bean_fruit": {
+        "x": 139,
+        "y": 255,
+        "w": 38,
+        "h": 42,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "bean_wood": {
+        "x": 139,
+        "y": 209,
+        "w": 46,
+        "h": 36,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Reset": {
+        "x": 234,
+        "y": 209,
+        "w": 30,
+        "h": 37,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    }
+}
