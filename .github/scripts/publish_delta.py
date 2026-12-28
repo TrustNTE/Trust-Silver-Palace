@@ -184,7 +184,8 @@ def download_prev_release_zip(prev_version: str, dest_dir: Path) -> dict:
         zf.extractall(extract_dir)
     zip_file.unlink(missing_ok=True)
     log(f"上一版整包已解压：{extract_dir}")
-    return collect_files(extract_dir)
+    # 与历史清单分支保持一致的基线结构：path -> (size, sha256)
+    return {rel: (meta["size"], meta["sha256"]) for rel, meta in collect_files(extract_dir).items()}
 
 
 def main() -> int:
@@ -201,8 +202,8 @@ def main() -> int:
 
     cnb_dir = work_dir / "cnb_updates"
     gh_dir = work_dir / "gh_updates"
-    prepare_git_dir(cnb_dir, f"https://cnb:{CNB_TOKEN}@cnb.cool/{CNB_REPO}.git")
-    prepare_git_dir(gh_dir, f"https://x-access-token:{GH_TOKEN}@github.com/{REPO}.git", object_format="sha256")
+    prepare_git_dir(cnb_dir, os.environ.get("CNB_UPDATES_GIT_URL") or f"https://cnb:{CNB_TOKEN}@cnb.cool/{CNB_REPO}.git")
+    prepare_git_dir(gh_dir, os.environ.get("GH_UPDATES_GIT_URL") or f"https://x-access-token:{GH_TOKEN}@github.com/{REPO}.git", object_format="sha256")
 
     new_files = collect_files(PUBLISH_DIR)
     log(f"新版本共 {len(new_files)} 个文件（已排除 pdb / 更新器本体 / 运行期数据）")
@@ -316,6 +317,10 @@ def main() -> int:
     log(f"本版变化文件 {len(changed)} 个，共 {changed_bytes / 1024 / 1024:.2f} MB（整包 {zip_size / 1024 / 1024:.2f} MB）")
     log(f"清单 SHA256：CNB={cnb_manifest_sha}，GitHub镜像={gh_manifest_sha}")
 
+    if os.environ.get("DELTA_DRY_RUN"):
+        log("DRY_RUN 已开启：跳过 CNB Release 上传与 updates 分支推送")
+        return 0
+
     # ---------- 上传 CNB Release 附件（只放整包 zip + 安装包 exe） ----------
     api = f"https://api.cnb.cool/{CNB_REPO}"
     headers = {"Authorization": f"Bearer {CNB_TOKEN}", "Accept": "application/json"}
@@ -420,5 +425,8 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as exc:  # noqa: BLE001
+        import traceback
+
         print(f"[delta] 失败：{mask(str(exc))}", file=sys.stderr)
+        print(mask(traceback.format_exc()), file=sys.stderr)
         sys.exit(1)
