@@ -129,7 +129,7 @@ def prepare_git_dir(target: Path, url: str, object_format: str | None = None) ->
     run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], cwd=target)
     run(["git", "remote", "add", "origin", url], cwd=target)
     run(["git", "fetch", "--depth", "1", "origin", "updates"], cwd=target)
-    run(["git", "checkout", "-F", "FETCH_HEAD"], cwd=target)
+    run(["git", "checkout", "-f", "-B", "updates", "FETCH_HEAD"], cwd=target)
 
 
 def list_existing_versions(repo_dir: Path):
