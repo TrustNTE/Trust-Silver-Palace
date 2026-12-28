@@ -73,6 +73,12 @@ namespace TrustSP.Models.ScarletGambit
         {
             string handText = ScarletCardText.GetHandTypeName(chosen.HandType);
             var sb = new System.Text.StringBuilder();
+            if (ctx.FocusHandType.HasValue)
+            {
+                sb.Append($"本局主牌型：{ScarletCardText.GetHandTypeName(ctx.FocusHandType.Value)}；");
+                if (chosen.HandType != ctx.FocusHandType.Value)
+                    sb.Append($"本手未用主牌型（当前最高分是 {handText}）；");
+            }
             sb.Append(ranking.BranchReason).Append("。");
             switch (ranking.Branch)
             {

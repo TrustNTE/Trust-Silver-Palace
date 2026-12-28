@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using TrustSP.Models;
+using TrustSP.Models.ChildSession;
 using TrustSP.Services.Interfaces;
 
 namespace TrustSP.Services.Implementations
@@ -158,11 +159,26 @@ namespace TrustSP.Services.Implementations
             object?[] nested =
             {
                 config.Hunt, config.Pilgrimage, config.Dps, config.Dungeon,
-                config.DevTools, config.MapMatch, config.FishingCatchBattle, config.AutoRedeem
+                config.DevTools, config.MapMatch, config.FishingCatchBattle, config.AutoRedeem,
+                config.ChildSession
             };
             foreach (var n in nested)
                 if (n is INotifyPropertyChanged inpc)
                     inpc.PropertyChanged += (_, _) => DebouncedSave(config);
+        }
+
+        public void Flush()
+        {
+            // 取消尚未触发的防抖写盘，直接写当前缓存，保证调用返回时文件已经是新内容。
+            lock (_debounceLock)
+            {
+                _saveDebounceCts?.Cancel();
+                _saveDebounceCts?.Dispose();
+                _saveDebounceCts = null;
+            }
+
+            var config = Load();
+            SaveToFile(config);
         }
 
         private void DebouncedSave(AppConfig config)

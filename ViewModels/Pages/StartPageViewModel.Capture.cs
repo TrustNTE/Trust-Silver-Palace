@@ -467,6 +467,7 @@ namespace TrustSP.ViewModels.Pages
                     bool inForeground = NativeMethods.GetForegroundWindow() == hwnd;
 
                     double x = atLeft ? rect.Left + margin : rect.Right - maskWidth - margin;
+                    double maskX = x;
                     double maskY;
 
                     if (atTop)
@@ -478,12 +479,13 @@ namespace TrustSP.ViewModels.Pages
                     }
                     else
                     {
-                        // 下方角落：日志遮罩贴着窗口下沿，提示遮罩的底边贴在日志遮罩上方
-                        maskY = rect.Bottom - maskHeight - edgeOffset;
-                        PlaceHotkeyHint(x, maskY - hintGap, true, inForeground);
+                        // 下方遮罩统一放到角色背景正中：右下会盖住手牌/火漆，左下会盖住金币与知情者。
+                        maskX = rect.Left + ((rect.Right - rect.Left) - maskWidth) / 2;
+                        maskY = rect.Top + (rect.Bottom - rect.Top) * 0.42;
+                        PlaceHotkeyHint(maskX, maskY - hintGap, true, inForeground);
                     }
 
-                    _windowService.UpdateOverlayPosition((int)x, (int)maskY, (int)maskWidth, (int)maskHeight);
+                    _windowService.UpdateOverlayPosition((int)maskX, (int)maskY, (int)maskWidth, (int)maskHeight);
                     _windowService.SetOverlayOpacity(inForeground ? 1 : 0);
                 }
                 else { _windowService.HideOverlayWindow(); }

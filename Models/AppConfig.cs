@@ -8,6 +8,7 @@ using TrustSP.Models.Position;
 using TrustSP.Models.Heading;
 using TrustSP.Models.Macro;
 using TrustSP.Models.Pathing;
+using TrustSP.Models.ChildSession;
 
 namespace TrustSP.Models
 {
@@ -29,6 +30,8 @@ namespace TrustSP.Models
         public PathPlayerConfig PathPlayer { get; set; } = new();   // 闭环走位参数（DegPerCount 标定值/到达半径/死区等）
 
         public FishingCatchBattleConfig FishingCatchBattle { get; set; } = new(); // 鱼获大作战配置（捕鱼次数、鱼池清空决策）
+
+        public ChildSessionConfig ChildSession { get; set; } = new(); // 桌面分身偏好（窗口位置、置顶、分辨率、快捷键与声音）
 
         // ==========================================
         // 启动页配置

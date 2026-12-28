@@ -157,18 +157,28 @@ namespace TrustSP.Services
                     sha256 = versionSha.GetString();
                 }
 
-                // 文件级增量清单：模板 + 该版本清单哈希；老版本客户端不识别这两个字段，会继续走整包下载
+                // 文件级增量清单：优先走 CNB 旁路清单（国内镜像通道）；
+                // 老客户端只认 manifest_url_template，因此 notice 里仍保留一份 GitHub 镜像清单字段给它
                 string? manifestUrl = null;
-                if (root.TryGetProperty("manifest_url_template", out var manifestUrlProp))
-                {
-                    manifestUrl = manifestUrlProp.GetString()?.Replace("{version}", version);
-                }
                 string? manifestSha256 = null;
-                if (root.TryGetProperty("manifest_sha256", out var manifestShaProp)
-                    && manifestShaProp.ValueKind == JsonValueKind.Object
-                    && manifestShaProp.TryGetProperty(version, out var manifestVersionSha))
+                if (root.TryGetProperty("cnb_manifest_url_template", out var cnbManifestUrlProp)
+                    && root.TryGetProperty("cnb_manifest_sha256", out var cnbManifestShaProp)
+                    && cnbManifestShaProp.ValueKind == JsonValueKind.Object
+                    && cnbManifestShaProp.TryGetProperty(version, out var cnbVersionSha))
                 {
-                    manifestSha256 = manifestVersionSha.GetString();
+                    manifestUrl = cnbManifestUrlProp.GetString()?.Replace("{version}", version);
+                    manifestSha256 = cnbVersionSha.GetString();
+                }
+                if (string.IsNullOrWhiteSpace(manifestUrl) || !UpdateToken.IsValidSha256(manifestSha256))
+                {
+                    manifestUrl = root.TryGetProperty("manifest_url_template", out var manifestUrlProp)
+                        ? manifestUrlProp.GetString()?.Replace("{version}", version)
+                        : null;
+                    manifestSha256 = root.TryGetProperty("manifest_sha256", out var manifestShaProp)
+                        && manifestShaProp.ValueKind == JsonValueKind.Object
+                        && manifestShaProp.TryGetProperty(version, out var manifestVersionSha)
+                        ? manifestVersionSha.GetString()
+                        : null;
                 }
 
                 return (version, releaseNote, downloadUrl, sha256, manifestUrl, manifestSha256);

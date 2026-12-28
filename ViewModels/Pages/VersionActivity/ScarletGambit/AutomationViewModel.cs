@@ -28,6 +28,8 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
 
         [ObservableProperty] private bool _isRunning;
         [ObservableProperty] private bool _isPaused;
+        [ObservableProperty] private bool _autoPurchaseEnabled = true;
+        [ObservableProperty] private bool _autoUseSealsEnabled = true;
         [ObservableProperty] private string _statusText = "空闲";
         [ObservableProperty] private string _lastDecisionText = "尚无决策";
         [ObservableProperty] private string _lastTraceText = string.Empty;
@@ -55,6 +57,26 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
 
             ApplyRound(_coordinator.BuildSnapshot());
             StatusText = StateToText(_coordinator.State);
+            if (_mainFlow != null)
+            {
+                AutoPurchaseEnabled = _mainFlow.AutoPurchaseEnabled;
+                AutoUseSealsEnabled = _mainFlow.AutoUseSealsEnabled;
+            }
+            else
+            {
+                AutoUseSealsEnabled = _coordinator.Options.AutoUseSeals;
+            }
+        }
+
+        partial void OnAutoPurchaseEnabledChanged(bool value)
+        {
+            if (_mainFlow != null) _mainFlow.AutoPurchaseEnabled = value;
+        }
+
+        partial void OnAutoUseSealsEnabledChanged(bool value)
+        {
+            if (_mainFlow != null) _mainFlow.AutoUseSealsEnabled = value;
+            _coordinator.Options.AutoUseSeals = value;
         }
 
         partial void OnIsRunningChanged(bool value) => NotifyCanChanged();
@@ -213,13 +235,19 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
             Dispatch(() => AppendLogInternal(entry.Level, entry.Message));
             if (entry.Level == "ERROR")
                 _logService?.LogWarning($"[红藤秘弈] {entry.Message}");
+            else if (entry.Level == "WARN")
+                _logService?.LogWarning($"[红藤秘弈] {entry.Message}");
+            else
+                _logService?.LogInfo($"[红藤秘弈] {entry.Message}");
         }
 
         private void OnMainFlowLog(string level, string message)
         {
             AppendLog(level, message);
-            if (level == "ERROR")
+            if (level == "ERROR" || level == "WARN")
                 _logService?.LogWarning($"[红藤秘弈] {message}");
+            else if (level != "DEBUG")
+                _logService?.LogInfo($"[红藤秘弈] {message}");
         }
 
         private void OnDecisionMade(PlayDecision decision)

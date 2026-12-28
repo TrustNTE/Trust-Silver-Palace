@@ -9,6 +9,7 @@ using System.Windows;
 using TrustSP.Helpers;
 using TrustSP.Models;
 using TrustSP.Services;
+using TrustSP.Services.ChildSession;
 using TrustSP.Services.Game;
 using TrustSP.Services.Implementations;
 using TrustSP.Services.Interfaces;
@@ -33,6 +34,7 @@ namespace TrustSP.ViewModels.Pages
         // 白银版抓包统一走 IDpsCoreService（DpsSilverEngine / SilverNetService）：
         // 定位地图、DPS 统计、抽卡分析共用同一条 Npcap 会话，不再各开各的抓包。
         private readonly IDpsCoreService _dpsCore;
+        private readonly ChildSessionService _childSessionService;
 
         private AppConfig _config;
         private bool _isInitializing = true;
@@ -83,9 +85,11 @@ namespace TrustSP.ViewModels.Pages
             IClipboardService clipboardService,
         IShellService shellService,
         IDpsCoreService dpsCore,
-        HotkeyCoordinatorService hotkeyCoordinator)
+        HotkeyCoordinatorService hotkeyCoordinator,
+        ChildSessionService childSessionService)
         {
             _hotkeyCoordinator = hotkeyCoordinator;
+            _childSessionService = childSessionService;
             _automationService = automationService;
             _configService = configService;
             _logService = logService;

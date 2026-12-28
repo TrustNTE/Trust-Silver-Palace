@@ -1,3 +1,4 @@
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TrustSP.Models.ScarletGambit;
 using TrustSP.Services.Activities.ScarletGambit;
@@ -27,7 +28,9 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
         public string ScoreText => $"{TotalScore:0.##} / {TargetScore:0.##}";
         public string NeedText => $"{NeedScore:0.##}";
         public string HandsText => $"{HandsRemaining}";
+        public string DiscardsText => $"{DiscardsRemaining}";
         public string LimitText => $"手牌上限 {EffectiveHandLimit} · 弃牌 {DiscardsRemaining}";
+        public double ProgressPercent => TargetScore > 0 ? Math.Clamp(TotalScore / TargetScore * 100.0, 0, 100) : 0;
 
         public void Apply(ScarletRoundSnapshot s)
         {
@@ -49,7 +52,9 @@ namespace TrustSP.ViewModels.Pages.VersionActivity.ScarletGambit
             OnPropertyChanged(nameof(ScoreText));
             OnPropertyChanged(nameof(NeedText));
             OnPropertyChanged(nameof(HandsText));
+            OnPropertyChanged(nameof(DiscardsText));
             OnPropertyChanged(nameof(LimitText));
+            OnPropertyChanged(nameof(ProgressPercent));
         }
     }
 }

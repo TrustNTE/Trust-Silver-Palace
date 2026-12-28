@@ -41,6 +41,7 @@ using Wpf.Ui;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.DependencyInjection;
 using TrustSP.Services.Templates;
+using TrustSP.Services.ChildSession;
 
 
 
@@ -55,6 +56,8 @@ namespace TrustSP
         private static readonly HashSet<string> _loggedCrashKeys = new();
         public static bool IsAutoStartCommand { get; private set; } = false;  // --auto 或 --start：静默后台
         public static bool IsAutoStartEngine { get; private set; } = false;   // 仅 --start：静默并自动开启引擎
+        /// <summary>当前进程是否由桌面分身启动到子会话中；该实例不能再嵌套启动桌面分身，退出时也不能注销自身会话。</summary>
+        public static bool IsChildSessionInstance { get; private set; } = false;
 
         private static Mutex? _mutex;
 
@@ -79,6 +82,8 @@ namespace TrustSP
             ElevationHelper.EnsureElevated();
 
             base.OnStartup(e);
+
+            IsChildSessionInstance = e.Args.Contains(ChildSessionProcessLauncher.ChildSessionArgument);
 
             // 分别解析参数
             if (e.Args.Contains("--auto"))
@@ -203,7 +208,7 @@ namespace TrustSP
                 services.AddSingleton<ScarletPlayExecutorOptions>();
                 services.AddSingleton<ScarletStabilityOptions>();
                 services.AddSingleton<ScarletTableSideContextOptions>();
-                services.AddSingleton<TableSideServiceOptions>();
+                services.AddSingleton(new TableSideServiceOptions { AutoPurchase = true });
                 services.AddSingleton<ScarletMainFlowOptions>();
                 services.AddSingleton<ScarletGameStateOptions>();
                 services.AddSingleton<ScarletInformantRecognitionOptions>();
@@ -222,14 +227,19 @@ namespace TrustSP
                     sp.GetRequiredService<IScarletConfigRepository>(),
                     sp.GetRequiredService<ScarletInformantRecognizer>(),
                     sp.GetRequiredService<ScarletGameStateOptions>()));
-                services.AddSingleton<IPlayCardExecutor>(sp => new ScarletPlayCardExecutor(
+                services.AddSingleton<ScarletPlayCardExecutor>(sp => new ScarletPlayCardExecutor(
                     sp.GetRequiredService<IScarletScreenGateway>(),
                     (ScarletHandCardRecognizer)sp.GetRequiredService<IScarletHandCardRecognizer>(),
                     sp.GetRequiredService<ScarletGambitTemplateBank>(),
                     sp.GetRequiredService<ScarletPlayExecutorOptions>()));
+                services.AddSingleton<IPlayCardExecutor>(sp => sp.GetRequiredService<ScarletPlayCardExecutor>());
+                services.AddSingleton<IScarletDiscardExecutor>(sp => sp.GetRequiredService<ScarletPlayCardExecutor>());
                 services.AddSingleton<IScarletStabilityWaiter, ScarletScreenStabilityWaiter>();
                 services.AddSingleton<IScarletTableSideContextReader, ScarletTableSideContextReader>();
                 services.AddSingleton<ScarletTableSideService>();
+                services.AddSingleton<ScarletTableSideOptimizer>();
+                services.AddSingleton<ScarletSealAutomationService>();
+                services.AddSingleton<ScarletRunStateService>();
                 services.AddSingleton<ScarletMainFlow>();
                 // 主流程、页面 VM 与热键必须共享同一个账本实例。
                 services.AddSingleton<RoundCoordinator>();
@@ -318,6 +328,14 @@ namespace TrustSP
                 // ===== 白银之城定位地图窗口（同进程独立窗口 + MVVM；VM 单例，复用缩略图与定位订阅） =====
                 services.AddSingleton<TrustSP.ViewModels.Windows.SilverMapWindowViewModel>();
                 services.AddSingleton<TrustSP.Services.Interfaces.ISilverMapWindowService, TrustSP.Services.Position.Silver.SilverMapWindowService>();
+
+                // ===== 桌面分身（Windows 子会话 + 内嵌 RDP ActiveX；窗口与 VM 按次创建，服务常驻） =====
+                services.AddSingleton<ChildSessionService>();
+                services.AddSingleton<ChildSessionDiagnosticsWindowService>();
+                services.AddTransient<TrustSP.ViewModels.Windows.ChildSessionWindowViewModel>();
+                services.AddTransient<TrustSP.Views.Windows.ChildSessionWindow>();
+                services.AddTransient<TrustSP.ViewModels.Windows.ChildSessionDiagnosticsWindowViewModel>();
+                services.AddTransient<TrustSP.Views.Windows.ChildSessionDiagnosticsWindow>();
 
 
                 services.AddSingleton<AutoDungeonPageViewModel>();

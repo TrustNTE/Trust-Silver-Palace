@@ -55,6 +55,7 @@ namespace TrustSP.Infrastructure.ScarletGambit
         public const string ButtonPurchase = "btu_Purchase";
         public const string ButtonNextRound = "btu_NextRound";
         public const string ButtonChange = "btu_Change";
+        public const string ButtonRedVineEnd = "btu_RedVineEnd";
         public const string TemplateTableSideService = "TableSideServic";
 
         /// <summary>模板匹配基础阈值；单牌识别阈值可在 ScarletHandRecognitionOptions 里单独调整。</summary>
@@ -63,18 +64,75 @@ namespace TrustSP.Infrastructure.ScarletGambit
 
         // ── 回合结束“点击继续” ──────────────────────────────────────────────
         public static readonly ScarletRoi ContinueButtonRoi = new(867, 937, 975, 990);
+        /// <summary>胜利结算面板标题（“竞秘成功”），仅在该版式位置有效。</summary>
+        public static readonly ScarletRoi ResultTitleRoi = new(300, 470, 620, 600);
+        /// <summary>失败结算面板标题（“竞秘失败”），位于画面上方正中，与胜利版式不同。</summary>
+        public static readonly ScarletRoi FailureTitleRoi = new(800, 160, 1120, 260);
+        /// <summary>失败奖励页“重新挑战”按钮文字检测区域；旧 3 按钮布局与当前 2 按钮布局位置不同。</summary>
+        public static readonly ScarletRoi FailureRestartButtonRoi = new(800, 945, 1140, 1040);
+        /// <summary>2 按钮布局（退出/重新挑战）时右侧重新挑战按钮区域。</summary>
+        public static readonly ScarletRoi FailureRestartTwoButtonRoi = new(1040, 940, 1380, 1040);
+        public const int FailureRestartClickX = 975;
+        public const int FailureRestartTwoButtonClickX = 1218;
+        public const int FailureRestartClickY = 1000;
+        /// <summary>回合开始横幅底部“点击空白处继续”提示区域。</summary>
+        public static readonly ScarletRoi RoundStartPromptRoi = new(820, 945, 1110, 1010);
+        public const int RoundStartContinueClickX = 925;
+        public const int RoundStartContinueClickY = 1005;
+        /// <summary>失败结算“点击空白处继续”必须点面板外的空白区，点底部提示文字无效。</summary>
+        public const int FailureBlankClickX = 150;
+        public const int FailureBlankClickY = 500;
+
+        // ── 难度 VIII 红藤尽头（常规 14 回合结束后的额外 10 回合入口）───────────
+        /// <summary>胜利结算页右下“红藤尽头”按钮区域，模板 btu_RedVineEnd。</summary>
+        public static readonly ScarletRoi RedVineEndButtonRoi = new(1060, 940, 1385, 1015);
+        /// <summary>按钮文字兜底 OCR 区域；模板匹配失败时仍可凭文字进入额外回合。</summary>
+        public static readonly ScarletRoi RedVineEndTextRoi = new(1150, 955, 1295, 1005);
+        public const int RedVineEndClickX = 1224;
+        public const int RedVineEndClickY = 980;
 
         // ── HUD 文本 ─────────────────────────────────────────────────────────
         /// <summary>当前金币数字 ROI（只框数字，含左侧卡牌图标会把 OCR 带偏成“自o”）。</summary>
-        public static readonly ScarletRoi CurrencyRoi = new(382, 44, 430, 92);
+        public static readonly ScarletRoi CurrencyRoi = new(338, 40, 400, 88);
         public static readonly ScarletRoi TargetScoreRoi = new(1752, 146, 1898, 166);
         public static readonly ScarletRoi TotalScoreRoi = new(1499, 140, 1682, 169);
         public static readonly ScarletRoi HandsRemainingRoi = new(1163, 659, 1289, 720);
         public static readonly ScarletRoi DiscardsRemainingRoi = new(622, 666, 779, 718);
         /// <summary>右下角牌堆剩余/总数（如 43/52），仅作调试信息，不参与出牌次数。</summary>
         public static readonly ScarletRoi DeckRemainingRoi = new(1559, 1007, 1650, 1032);
-        public static readonly ScarletRoi InformantTitleRoi = new(250, 127, 420, 157);
-        public static readonly ScarletRoi SealTitleRoi = new(1536, 323, 1686, 365);
+        public static readonly ScarletRoi InformantTitleRoi = new(260, 128, 392, 162);
+        public static readonly ScarletRoi SealTitleRoi = new(1535, 405, 1685, 455);
+        /// <summary>牌桌右侧“火漆印章 0/2”文字 ROI；只框住文字本身，带宽会带进背景花纹导致 OCR 失败。</summary>
+        public static readonly ScarletRoi TableSealTitleRoi = new(1546, 328, 1680, 365);
+        /// <summary>右上角“回合15/24”文本区域，用于识别当前回合阶段与是否处于红藤尽头。</summary>
+        public static readonly ScarletRoi RoundTextRoi = new(1625, 66, 1760, 110);
+
+        // ── 知情者出售与火漆印章交互 ─────────────────────────────────────────
+        /// <summary>点击知情者图标后，出售按钮的点击坐标（X 固定，Y 随槽位顶部下移 38px）。</summary>
+        public const int InformantSellButtonX = 492;
+        public const int InformantSellButtonYOffset = 38;
+        public const int InformantBlankCloseX = 1000;
+        public const int InformantBlankCloseY = 600;
+
+        /// <summary>火漆印章 2/2 时点击左枚、1/2 时点击居中单枚的图标坐标。</summary>
+        public const int SealIconTwoLeftX = 1586;
+        public const int SealIconTwoLeftY = 288;
+        public const int SealIconOneX = 1608;
+        public const int SealIconOneY = 288;
+        /// <summary>火漆详情面板的名称/描述 OCR 区域与出售/使用按钮坐标。</summary>
+        /// <summary>火漆详情面板标题只框中间两字区域，过宽会把背景暗纹喂给单行 OCR 导致丢字。</summary>
+        public static readonly ScarletRoi SealPanelNameRoi = new(1298, 372, 1452, 414);
+        /// <summary>火漆详情第一行说明；面板说明有两行，单行 OCR 不能直接吃整块。</summary>
+        public static readonly ScarletRoi SealPanelDescRoi = new(1262, 438, 1495, 468);
+        public const int SealSellButtonX = 1595;
+        public const int SealSellButtonY = 361;
+        public const int SealUseButtonX = 1572;
+        public const int SealUseButtonY = 417;
+        /// <summary>火漆目标选择模式的底部取消/确认按钮坐标。</summary>
+        public const int SealTargetCancelX = 645;
+        public const int SealTargetCancelY = 1002;
+        public const int SealTargetConfirmX = 1204;
+        public const int SealTargetConfirmY = 1002;
 
         // ── 知情者/火漆印章图标槽位 ───────────────────────────────────────────
         public static readonly ScarletRoi[] InformantSlotRois =
@@ -135,26 +193,26 @@ namespace TrustSP.Infrastructure.ScarletGambit
         // ── 手牌 8 槽位：点数/花色 ROI（标准起手数） ─────────────────────────
         public static readonly ScarletRoi[] HandPointRois =
         {
-            new(525, 801, 569, 856),
-            new(638, 802, 676, 852),
-            new(747, 805, 793, 851),
-            new(856, 806, 913, 852),
-            new(968, 809, 1004, 846),
-            new(1081, 809, 1118, 855),
-            new(1189, 805, 1232, 851),
-            new(1303, 804, 1339, 847),
+            new(520, 801, 578, 860),
+            new(632, 801, 682, 860),
+            new(741, 801, 800, 860),
+            new(850, 801, 918, 860),
+            new(960, 801, 1010, 860),
+            new(1075, 801, 1124, 860),
+            new(1183, 801, 1238, 860),
+            new(1297, 801, 1345, 860),
         };
 
         public static readonly ScarletRoi[] HandSuitRois =
         {
-            new(535, 847, 633, 944),
-            new(643, 849, 741, 942),
-            new(747, 850, 860, 944),
-            new(867, 853, 957, 942),
-            new(973, 849, 1075, 932),
-            new(1082, 845, 1191, 934),
-            new(1197, 841, 1294, 938),
-            new(1306, 842, 1406, 940),
+            new(528, 835, 640, 952),
+            new(638, 835, 750, 952),
+            new(747, 835, 864, 952),
+            new(855, 835, 963, 952),
+            new(966, 835, 1080, 952),
+            new(1077, 835, 1196, 952),
+            new(1192, 835, 1302, 952),
+            new(1301, 835, 1414, 952),
         };
 
         // ── 手牌 9 槽位（拿到“特权/守财奴”等 +手牌上限后卡位会收窄）──────────
@@ -182,6 +240,23 @@ namespace TrustSP.Infrastructure.ScarletGambit
             new(1122, 843, 1207, 950),
             new(1220, 843, 1305, 950),
             new(1318, 843, 1403, 950),
+        };
+
+        // ── 手牌 10 槽位（守财奴 +2 上限后实机标定，间距约 90px）──────────────
+        public static readonly ScarletRoi[] HandPointRois10 =
+        {
+            new(512, 802, 560, 872), new(601, 802, 649, 872), new(689, 802, 737, 872),
+            new(777, 802, 825, 872), new(865, 802, 913, 872), new(953, 802, 1001, 872),
+            new(1043, 802, 1091, 872), new(1130, 802, 1178, 872), new(1219, 802, 1267, 872),
+            new(1306, 802, 1354, 872),
+        };
+
+        public static readonly ScarletRoi[] HandSuitRois10 =
+        {
+            new(536, 850, 610, 970), new(625, 850, 699, 970), new(713, 850, 787, 970),
+            new(801, 850, 875, 970), new(889, 850, 963, 970), new(977, 850, 1051, 970),
+            new(1067, 850, 1141, 970), new(1154, 850, 1228, 970), new(1243, 850, 1317, 970),
+            new(1330, 850, 1404, 970),
         };
 
         // ── 出牌区 8 槽位：点数/花色 ROI ─────────────────────────────────────
@@ -222,9 +297,10 @@ namespace TrustSP.Infrastructure.ScarletGambit
         {
             if (cardCount <= HandSlotCount) return (HandPointRois, HandSuitRois);
             if (cardCount == 9) return (HandPointRois9, HandSuitRois9);
+            if (cardCount == 10) return (HandPointRois10, HandSuitRois10);
 
             int count = Math.Clamp(cardCount, 10, MaxHandSlotCount);
-            double step = (1334.0 - 549.0) / (count - 1);
+            double step = (1330.0 - 536.0) / (count - 1);
             int pointWidth = Math.Max(38, Math.Min(49, (int)Math.Floor(step * 0.72)));
             int suitWidth = Math.Max(46, Math.Min(85, (int)Math.Floor(step - 14)));
 
@@ -232,9 +308,10 @@ namespace TrustSP.Infrastructure.ScarletGambit
             var suits = new ScarletRoi[count];
             for (int i = 0; i < count; i++)
             {
-                double cx = 549.0 + step * i;
+                double cx = 536.0 + step * i;
+                double sx = cx + 36.5;
                 int px1 = (int)Math.Round(cx - pointWidth / 2.0);
-                int sx1 = (int)Math.Round(cx - suitWidth / 2.0);
+                int sx1 = (int)Math.Round(sx - suitWidth / 2.0);
                 points[i] = new ScarletRoi(px1, 800, px1 + pointWidth, 856);
                 suits[i] = new ScarletRoi(sx1, 843, sx1 + suitWidth, 950);
             }

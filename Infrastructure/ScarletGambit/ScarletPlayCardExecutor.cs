@@ -17,6 +17,12 @@ namespace TrustSP.Infrastructure.ScarletGambit
 
         /// <summary>出牌按钮模板匹配阈值。</summary>
         public double PlayButtonThreshold { get; set; } = ScarletGambitLayout.DefaultTemplateThreshold;
+
+        /// <summary>选牌后等待出牌按钮点亮的最长重试次数；只选 1 张牌时按钮动画会晚于点击完成。</summary>
+        public int PlayButtonWaitAttempts { get; set; } = 15;
+
+        /// <summary>出牌按钮点亮重试间隔（毫秒）。</summary>
+        public int PlayButtonWaitIntervalMs { get; set; } = 80;
     }
 
     /// <summary>
@@ -24,7 +30,7 @@ namespace TrustSP.Infrastructure.ScarletGambit
     /// 逐张点击选牌，再在出牌 ROI 内匹配 btu_PlayCard 并点击确认。
     /// 任何一步不确定都不盲点；按钮找不到时把已选牌逐张点回取消，返回未执行交给协调器重新识别。
     /// </summary>
-    public sealed class ScarletPlayCardExecutor : IPlayCardExecutor
+    public sealed class ScarletPlayCardExecutor : IPlayCardExecutor, IScarletDiscardExecutor
     {
         private readonly IScarletScreenGateway _screen;
         private readonly ScarletHandCardRecognizer _recognizer;
@@ -43,10 +49,19 @@ namespace TrustSP.Infrastructure.ScarletGambit
             _options = options ?? new ScarletPlayExecutorOptions();
         }
 
-        public async Task<ScarletPlayExecutionResult> PlayCardsAsync(IReadOnlyList<string> cardIds, CancellationToken ct)
+        public Task<ScarletPlayExecutionResult> PlayCardsAsync(IReadOnlyList<string> cardIds, CancellationToken ct)
+            => SelectAndActAsync(cardIds, ScarletGambitLayout.ButtonPlayCard, ScarletGambitLayout.PlayButtonRoi,
+                "出牌", ct);
+
+        public Task<ScarletPlayExecutionResult> DiscardCardsAsync(IReadOnlyList<string> cardIds, CancellationToken ct)
+            => SelectAndActAsync(cardIds, ScarletGambitLayout.ButtonDiscardCard, ScarletGambitLayout.DiscardButtonRoi,
+                "弃牌", ct);
+
+        private async Task<ScarletPlayExecutionResult> SelectAndActAsync(IReadOnlyList<string> cardIds,
+            string buttonTemplate, ScarletRoi buttonRoi, string actionName, CancellationToken ct)
         {
             if (cardIds == null || cardIds.Count == 0)
-                return Failed("策略未选择任何牌");
+                return Failed($"策略未选择任何{actionName}牌");
 
             if (cardIds.Distinct(StringComparer.Ordinal).Count() != cardIds.Count)
                 return Failed("策略返回了重复 CardId");
@@ -92,25 +107,47 @@ namespace TrustSP.Infrastructure.ScarletGambit
                     await Task.Delay(_options.ClickIntervalMs, ct).ConfigureAwait(false);
             }
 
-            // 选牌后重新截图确认出牌按钮仍存在，避免在动画/界面切换期间乱点。
-            using Mat? afterSelect = await _screen.CaptureAsync(ct).ConfigureAwait(false);
-            if (afterSelect == null || afterSelect.Empty())
+            // 选牌后轮询出牌按钮：单张牌点击完成后按钮点亮有短暂延迟，不能在第一次截图就判失败并取消选牌。
+            ScarletPoint playPoint = default;
+            double score = 0;
+            bool found = false;
+            int attempts = Math.Max(1, _options.PlayButtonWaitAttempts);
+            for (int attempt = 1; attempt <= attempts; attempt++)
             {
-                await DeselectAsync(clickedCards, targets, ct).ConfigureAwait(false);
-                return Failed("选牌后截图失败，已取消选牌");
+                ct.ThrowIfCancellationRequested();
+                using Mat? afterSelect = await _screen.CaptureAsync(ct).ConfigureAwait(false);
+                if (afterSelect == null || afterSelect.Empty())
+                {
+                    if (attempt < attempts)
+                    {
+                        await Task.Delay(Math.Max(1, _options.PlayButtonWaitIntervalMs), ct).ConfigureAwait(false);
+                        continue;
+                    }
+                    await DeselectAsync(clickedCards, targets, ct).ConfigureAwait(false);
+                    return Failed("选牌后截图失败，已取消选牌");
+                }
+
+                if (_bank.TryMatch(afterSelect, buttonTemplate,
+                        buttonRoi, _options.PlayButtonThreshold, out playPoint, out score))
+                {
+                    found = true;
+                    break;
+                }
+
+                if (attempt < attempts)
+                    await Task.Delay(Math.Max(1, _options.PlayButtonWaitIntervalMs), ct).ConfigureAwait(false);
             }
 
-            if (!_bank.TryMatch(afterSelect, ScarletGambitLayout.ButtonPlayCard,
-                    ScarletGambitLayout.PlayButtonRoi, _options.PlayButtonThreshold, out var playPoint, out double score))
+            if (!found)
             {
                 await DeselectAsync(clickedCards, targets, ct).ConfigureAwait(false);
-                return Failed($"未找到出牌按钮（最高分 {score:0.00}），已取消选牌");
+                return Failed($"未找到{actionName}按钮（最高分 {score:0.00}），已取消选牌");
             }
 
-            bool playClicked = await _screen.ClickLogicalAsync((int)Math.Round(playPoint.X),
+            bool actionClicked = await _screen.ClickLogicalAsync((int)Math.Round(playPoint.X),
                 (int)Math.Round(playPoint.Y), ct).ConfigureAwait(false);
-            if (!playClicked)
-                return Failed("出牌按钮点击被安全守卫放弃");
+            if (!actionClicked)
+                return Failed($"{actionName}按钮点击被安全守卫放弃");
 
             return new ScarletPlayExecutionResult
             {

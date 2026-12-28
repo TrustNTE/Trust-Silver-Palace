@@ -34,6 +34,8 @@ namespace TrustSP.Models.ScarletGambit
         public int UiSelectionLimit { get; init; }
         public string RuleVersion { get; init; } = ScarletGambitConfig.RuleVersion;
         public string ConfigFingerprint { get; init; } = string.Empty;
+        /// <summary>本局围绕的主牌型（由已持有 Buff、牌型等级与购买记录综合决定）。</summary>
+        public HandType? FocusHandType { get; init; }
         public ScarletGambitConfig Config { get; init; } = null!;
 
         /// <summary>状态快照（构造后视为只读；需要模拟时调用 SimulateState 取克隆）。</summary>
@@ -52,7 +54,8 @@ namespace TrustSP.Models.ScarletGambit
             int fieldId,
             int roundIndex,
             long stateVersion,
-            int effectiveHandLimit)
+            int effectiveHandLimit,
+            HandType? focusHandType = null)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
             if (state == null) throw new ArgumentNullException(nameof(state));
@@ -73,6 +76,7 @@ namespace TrustSP.Models.ScarletGambit
                 EffectiveHandLimit = effectiveHandLimit,
                 UiSelectionLimit = options.MaxCardsPerPlay,
                 ConfigFingerprint = config.ConfigFingerprint,
+                FocusHandType = focusHandType,
             };
         }
 

@@ -280,9 +280,11 @@ namespace TrustSP.Tests
 
             var context = new TableSidePurchaseContext
             {
-                Funds = 20,
+                Funds = 30,
                 FreeInformantSlots = 1,
                 FreeSealSlots = 0,
+                RoundNumber = 9,
+                RoundTotal = 24,
             };
             var plan = service.BuildPurchasePlan(recognition, context);
             Assert.DoesNotContain(plan, o => o.Buff!.Category == ScarletBuffCategory.Tarot);
@@ -295,7 +297,7 @@ namespace TrustSP.Tests
         {
             var bank = new ScarletGambitTemplateBank(ResolveTemplateDir());
             var catalog = ScarletBuffCatalog.LoadFromFile(ResolveBuffCatalogPath());
-            var offerBuff = catalog.Entries.First(e => e.Name == "辐射");
+            var offerBuff = catalog.Entries.First(e => e.Name == "公信之冠");
             var purchaseRoi = ScarletGambitLayout.TableSidePurchaseRois[1];
             var recognition = new TableSideRecognitionResult
             {
@@ -305,7 +307,7 @@ namespace TrustSP.Tests
                     new TableSideOffer
                     {
                         Index = 1,
-                        OcrText = "镭射",
+                        OcrText = "公信之冠",
                         Buff = offerBuff,
                         MatchScore = 1,
                         PurchaseRoi = purchaseRoi,
@@ -328,7 +330,10 @@ namespace TrustSP.Tests
             var okGateway = new QueueScreenGateway(new[] { MakeFrame(true), MakeFrame(false) });
             var service = new ScarletTableSideService(okGateway, new FakeOcrReader(_ => ("", 0)), bank, catalog,
                 new TableSideServiceOptions { AfterBuyVerifyDelayMs = 0, ClickIntervalMs = 0 });
-            var context = new TableSidePurchaseContext { Funds = 10, FreeInformantSlots = 3, FreeSealSlots = 2 };
+            var context = new TableSidePurchaseContext
+            {
+                Funds = 10, FreeInformantSlots = 3, FreeSealSlots = 2, RoundNumber = 9, RoundTotal = 24,
+            };
             var okResult = await service.PurchaseAsync(recognition, context);
 
             Assert.Single(okResult.Attempts);
@@ -340,7 +345,10 @@ namespace TrustSP.Tests
             var stuckGateway = new QueueScreenGateway(new[] { MakeFrame(true), MakeFrame(true) });
             var service2 = new ScarletTableSideService(stuckGateway, new FakeOcrReader(_ => ("", 0)), bank, catalog,
                 new TableSideServiceOptions { AfterBuyVerifyDelayMs = 0, ClickIntervalMs = 0 });
-            var context2 = new TableSidePurchaseContext { Funds = 10, FreeInformantSlots = 3, FreeSealSlots = 2 };
+            var context2 = new TableSidePurchaseContext
+            {
+                Funds = 10, FreeInformantSlots = 3, FreeSealSlots = 2, RoundNumber = 9, RoundTotal = 24,
+            };
             var stuckResult = await service2.PurchaseAsync(recognition, context2);
 
             Assert.Single(stuckResult.Attempts);
@@ -368,6 +376,73 @@ namespace TrustSP.Tests
             Assert.True(bank.TryMatch(frame, ScarletGambitLayout.ButtonPlayCard, ScarletGambitLayout.PlayButtonRoi,
                 ScarletGambitLayout.DefaultTemplateThreshold, out _, out double playScore));
             Assert.True(playScore >= ScarletGambitLayout.DefaultTemplateThreshold);
+        }
+
+        [Fact]
+        public void TableSideService_PurchasePriority_EarlyOnlyExcellentAndLateFollowsOrder()
+        {
+            var bank = new ScarletGambitTemplateBank(ResolveTemplateDir());
+            var catalog = ScarletBuffCatalog.LoadFromFile(ResolveBuffCatalogPath());
+            var service = new ScarletTableSideService(new QueueScreenGateway(Array.Empty<Mat>()),
+                new FakeOcrReader(_ => ("", 0)), bank, catalog,
+                new TableSideServiceOptions { AutoPurchase = false });
+
+            TableSideOffer Offer(string name, int index)
+            {
+                var buff = catalog.Entries.First(e => e.Name == name);
+                return new TableSideOffer { Index = index, OcrText = name, Buff = buff, MatchScore = 1 };
+            }
+
+            var earlyRecognition = new TableSideRecognitionResult
+            {
+                IsOpen = true,
+                Offers = new[]
+                {
+                    Offer("镜中之冠", 0), Offer("公信之冠", 1), Offer("赋权", 2), Offer("双料拉格", 3),
+                },
+            };
+            var earlyContext = new TableSidePurchaseContext
+            {
+                Funds = 15, FreeInformantSlots = 5, FreeSealSlots = 2, RoundNumber = 3, RoundTotal = 24,
+            };
+            var earlyPlan = service.BuildPurchasePlan(earlyRecognition, earlyContext);
+            Assert.Single(earlyPlan);
+            Assert.Equal("公信之冠", earlyPlan[0].Buff!.Name);
+
+            // 前期即使有钱也不买名单外的普通知情者。
+            var weakOnly = new TableSideRecognitionResult { IsOpen = true, Offers = new[] { Offer("镜中之冠", 0) } };
+            var weakContext = new TableSidePurchaseContext
+            {
+                Funds = 30, FreeInformantSlots = 5, FreeSealSlots = 2, RoundNumber = 4, RoundTotal = 24,
+            };
+            Assert.Empty(service.BuildPurchasePlan(weakOnly, weakContext));
+
+            var lateRecognition = new TableSideRecognitionResult
+            {
+                IsOpen = true,
+                Offers = new[]
+                {
+                    Offer("奇数至上", 0), Offer("同谋", 1), Offer("亲与爱", 2),
+                },
+            };
+            var lateContext = new TableSidePurchaseContext
+            {
+                Funds = 40, FreeInformantSlots = 5, FreeSealSlots = 2, RoundNumber = 10, RoundTotal = 24,
+            };
+            var latePlan = service.BuildPurchasePlan(lateRecognition, lateContext);
+            Assert.Equal(2, latePlan.Count);
+            Assert.Equal("亲与爱", latePlan[0].Buff!.Name);
+            Assert.Equal("奇数至上", latePlan[1].Buff!.Name);
+
+            // 中后期扣款后不足 LateReserveGold 时不买。
+            var tightContext = new TableSidePurchaseContext
+            {
+                Funds = 8, FreeInformantSlots = 5, FreeSealSlots = 2, RoundNumber = 10, RoundTotal = 24,
+            };
+            Assert.Empty(service.BuildPurchasePlan(new TableSideRecognitionResult
+            {
+                IsOpen = true, Offers = new[] { Offer("公信之冠", 0) },
+            }, tightContext));
         }
 
         [Fact]

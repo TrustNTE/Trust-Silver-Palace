@@ -18,10 +18,10 @@ namespace TrustSP.Services.Activities.ScarletGambit
     /// <summary>RoundCoordinator 运行参数（阈值都做成配置项，不写死业务数值）。</summary>
     public sealed class ScarletCoordinatorOptions
     {
-        /// <summary>手牌整手最低置信度，低于则重新截图而不是交给策略。</summary>
-        public double MinHandConfidence { get; set; } = 0.8;
+        /// <summary>手牌整手最低置信度；被削弱的灰牌花色模板最高只有约 0.69，阈值需低于它才能继续出牌。</summary>
+        public double MinHandConfidence { get; set; } = 0.65;
         /// <summary>单张牌最低置信度。</summary>
-        public double MinCardConfidence { get; set; } = 0.8;
+        public double MinCardConfidence { get; set; } = 0.65;
         /// <summary>界面读数/字段置信度阈值，低于阈值时冲突以账本为准。</summary>
         public double FieldConfidenceThreshold { get; set; } = 0.8;
         /// <summary>识别低置信度时的最大重截次数。</summary>
@@ -30,8 +30,14 @@ namespace TrustSP.Services.Activities.ScarletGambit
         public int MaxDecisionRetries { get; set; } = 3;
         /// <summary>界面暂不可出牌时的最大重试次数。</summary>
         public int MaxNotPlayableRetries { get; set; } = 3;
+        /// <summary>回合切换/过场期间等待牌桌 HUD 可读的最长秒数。</summary>
+        public int StartupWaitSeconds { get; set; } = 15;
+        /// <summary>出牌后等待结算画面或新 HUD 出现的最长秒数（覆盖结算动画）。</summary>
+        public int PostPlayWaitSeconds { get; set; } = 25;
         /// <summary>单次自动运行的最大出牌步数（防御性上限）。</summary>
         public int MaxStepsPerRun { get; set; } = 200;
+        /// <summary>是否允许在决策时评估火漆能否让这一手直接收尾；读不到火漆只跳过，不阻塞出牌。</summary>
+        public bool AutoUseSeals { get; set; } = true;
     }
 
     public sealed class ScarletAutomationLogEntry

@@ -1,7 +1,7 @@
 {
   "version": "1.1.1",
   "gray": 100,
-  "release_note": "更新公告！测试更新，SHA256哈希值校验已生效！用于验证客户端从 v1.0.0 自动升级到 v1.1.0 的完整流程（下载、SHA256 校验、替换文件）。",
+  "release_note": "版本 v1.2.0 更新：接入 CNB 旁路清单增量更新，修改少量文件时只下载变化文件，失败自动回退完整包。",
   "download_url_template": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip",
   "download_urls": {
     "github": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip"

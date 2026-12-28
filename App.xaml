@@ -36,6 +36,7 @@
             <helper:StringToBoolConverter x:Key="StringToBoolConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
             <helper:BooleanToInverseVisibilityConverter x:Key="BooleanToInverseVisibilityConverter"/>
+            <helper:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
             <helper:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
             <helper:NullToCollapsedConverter x:Key="NullToCollapsedConverter"/>
             <helper:KeyNameToVkConverter x:Key="KeyNameToVkConverter" />

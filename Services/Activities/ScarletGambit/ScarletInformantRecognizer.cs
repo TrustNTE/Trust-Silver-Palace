@@ -108,6 +108,17 @@ namespace TrustSP.Services.Activities.ScarletGambit
             }
         }
 
+        public ScarletBuffEntry? MatchByTitle(string? ocrText)
+        {
+            if (string.IsNullOrWhiteSpace(ocrText)) return null;
+            string compact = new string(ocrText.Where(ch => !char.IsWhiteSpace(ch)).ToArray());
+            return _catalog.TryMatch(compact, out var entry, out _)
+                   && entry != null && entry.Category == ScarletBuffCategory.Joker
+                   && compact.Contains(entry.Name, StringComparison.Ordinal)
+                ? entry
+                : null;
+        }
+
         public IReadOnlyList<ScarletRecognizedInformant> Recognize(Mat frame)
         {
             if (frame == null) throw new ArgumentNullException(nameof(frame));

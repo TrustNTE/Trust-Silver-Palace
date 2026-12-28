@@ -16,7 +16,9 @@ namespace TrustSP.Update
         private static readonly string[] AllowedHosts =
         {
             "github.com", "raw.githubusercontent.com", "objects.githubusercontent.com",
-            "release-assets.githubusercontent.com", "mirrorchyan.com", "api.mirrorchyan.com"
+            "release-assets.githubusercontent.com", "mirrorchyan.com", "api.mirrorchyan.com",
+            // CNB 旁路清单通道：增量清单与变化文件都放在 CNB updates 分支
+            "cnb.cool"
         };
 
         private static readonly string[] AllowedSuffixes =

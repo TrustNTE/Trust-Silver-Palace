@@ -55,6 +55,16 @@ namespace TrustSP.Helpers
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
     }
 
+    /// <summary>布尔取反并与 IsEnabled 等布尔属性直接绑定，省去在每个 ViewModel 里多暴露一份反向属性。</summary>
+    public class InverseBooleanConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+            => value is bool boolValue && !boolValue;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => value is bool boolValue && !boolValue;
+    }
+
     public class NullToVisibilityConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)

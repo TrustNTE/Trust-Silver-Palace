@@ -45,6 +45,13 @@ namespace TrustSP.Tests
                 return;
             }
 
+            // 红藤秘弈手牌帧离线诊断：dotnet run --project TrustSP.Tests -- --scarlet-frame <截图路径> [张数]
+            if (args.Length > 0 && string.Equals(args[0], "--scarlet-frame", StringComparison.OrdinalIgnoreCase))
+            {
+                Environment.ExitCode = ScarletFrameDiagTool.Run(args);
+                return;
+            }
+
             // 咖啡工坊单帧识别日志（离线）：--coffee-frame <截图路径>
             if (args.Length > 0 && string.Equals(args[0], "--coffee-frame", StringComparison.OrdinalIgnoreCase))
             {

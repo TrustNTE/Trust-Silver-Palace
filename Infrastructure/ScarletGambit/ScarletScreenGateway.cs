@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using OpenCvSharp;
@@ -26,6 +27,11 @@ namespace TrustSP.Infrastructure.ScarletGambit
         private readonly IInputRouter _inputRouter;
         private readonly IAutomationContext _automationContext;
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT { public int X; public int Y; }
+        [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
+        [DllImport("user32.dll")] private static extern bool SetCursorPos(int X, int Y);
+
         public ScarletWindowScreenGateway(
             IGameService gameService,
             IInputRouter inputRouter,
@@ -50,7 +56,14 @@ namespace TrustSP.Infrastructure.ScarletGambit
             if (hwnd == IntPtr.Zero)
                 return Task.FromResult(false);
 
-            bool clicked = _inputRouter.TryClickLogical(hwnd, logicalX, logicalY, out _, out _);
+            bool clicked = _inputRouter.TryClickLogical(hwnd, logicalX, logicalY, out _, out _,
+                allowWhenUserBusy: true);
+            if (clicked)
+            {
+                // 鼠标停在刚点的牌面上会遮住牌角镜像点数，导致下一手手牌最低置信度掉到 69%；点完移回角色背景空白处。
+                var pt = new POINT { X = 960, Y = 560 };
+                if (ClientToScreen(hwnd, ref pt)) SetCursorPos(pt.X, pt.Y);
+            }
             return Task.FromResult(clicked);
         }
     }

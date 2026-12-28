@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TrustSP.Models.Update;
 using TrustSP.Services;
+using TrustSP.Services.ChildSession;
 using TrustSP.Services.Interfaces;
 
 namespace TrustSP.ViewModels
@@ -20,6 +21,7 @@ namespace TrustSP.ViewModels
         private readonly IWindowService _windowService;
         private readonly IRedeemCodeService _redeemCodeService;
         private readonly IRedeemWindowService _redeemWindowService;
+        private readonly ChildSessionService _childSessionService;
         private Models.RedeemCodeFeed? _latestRedeemFeed;
 
         [ObservableProperty] private bool _isRedeemInfoBarOpen;
@@ -40,7 +42,8 @@ namespace TrustSP.ViewModels
             UpdateService updateService,
             IWindowService windowService,
             IRedeemCodeService redeemCodeService,
-            IRedeemWindowService redeemWindowService)
+            IRedeemWindowService redeemWindowService,
+            ChildSessionService childSessionService)
         {
             _configService = configService;
             _dialogService = dialogService;
@@ -48,6 +51,21 @@ namespace TrustSP.ViewModels
             _windowService = windowService;
             _redeemCodeService = redeemCodeService;
             _redeemWindowService = redeemWindowService;
+            _childSessionService = childSessionService;
+        }
+
+        [RelayCommand]
+        private async Task OpenChildSessionAsync()
+        {
+            if (App.IsChildSessionInstance)
+            {
+                await Helpers.Presentation.UiMessageBox.InfoAsync(
+                    "TrustSP 桌面分身",
+                    "当前 TrustSP 已经运行在桌面分身中，不能再嵌套打开桌面分身。");
+                return;
+            }
+
+            _childSessionService.ShowWindow();
         }
 
         /// <summary>

@@ -226,9 +226,16 @@ namespace TrustSP.Models.ScarletGambit
                     MultValue = P(2, JokerType == 19 ? 2.0 : 3.0);
                     break;
 
-                case 27: // FailedStandUp：最后一个参数为重触发次数，其余为触发点数
-                    TriggerCount = P(Params.Count, 1);
-                    TriggerNumbers = ParseTriggerNumbers(1, new[] { 2, 3, 4, 5 });
+                case 27: // FailedStandUp：奇数至上与偶数至上共用 Type，按配置行 Id 区分触发点数
+                    // Param 列是触发点数列表，Param1 列（合并后最后一个参数）才是额外触发次数；
+                    // 误把首个点数当次数会让 10 点牌重触发 10 次，预测分数被放大数倍。
+                    TriggerCount = Math.Max(1, Params.Count >= 2 ? P(Params.Count, 1) : P(1, 1));
+                    TriggerNumbers = JokerId switch
+                    {
+                        26 => new[] { 1, 3, 5, 7, 9 },   // 奇数至上：A、9、7、5、3
+                        27 => new[] { 2, 4, 6, 8, 10 },  // 偶数至上：10、8、6、4、2
+                        _ => new[] { 2, 3, 4, 5 },
+                    };
                     break;
 
                 case 28: // TheRunner
@@ -769,8 +776,14 @@ namespace TrustSP.Models.ScarletGambit
 
                 case 61: // HandAllLevelMult：所有牌型等级之和 × Coefficient
                 {
+                    // 公信之冠只统计牌型面板上的 9 种基础牌型，不能把未展示的稀有牌型按 1 级也计入。
                     int total = 0;
-                    foreach (var kv in state.HandLevels) total += kv.Value > 0 ? kv.Value : 1;
+                    HandType[] panelHands =
+                    {
+                        HandType.StraightFlush, HandType.FourOfAKind, HandType.FullHouse, HandType.Flush,
+                        HandType.Straight, HandType.ThreeOfAKind, HandType.TwoPair, HandType.Pair, HandType.HighCard,
+                    };
+                    foreach (var handType in panelHands) total += state.GetHandLevel(handType);
                     return total * Coefficient;
                 }
 

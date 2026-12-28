@@ -28,11 +28,18 @@ namespace TrustSP.Models.ScarletGambit
             if (candidates.Count == 0)
                 return new PolicyRanking();
 
+            double bestExpected = candidates.Max(c => c.ExpectedScore);
+            bool FocusViable(PlayCandidate c)
+                => ctx.FocusHandType.HasValue
+                   && c.HandType == ctx.FocusHandType.Value
+                   && c.ExpectedScore >= bestExpected * 0.80 - 1e-6;
+
             var guaranteed = candidates.Where(c => c.GuaranteedClear).ToList();
             if (guaranteed.Count > 0)
             {
                 var ordered = guaranteed
-                    .OrderByDescending(c => c.ExpectedScore)
+                    .OrderByDescending(FocusViable)
+                    .ThenByDescending(c => c.ExpectedScore)
                     .ThenByDescending(c => c.Growth.GrowthValue)
                     .ThenByDescending(c => c.MinScore)
                     .ThenBy(c => c.CardCount)
@@ -51,6 +58,7 @@ namespace TrustSP.Models.ScarletGambit
             {
                 var ordered = possible
                     .OrderByDescending(c => c.ClearProbability)
+                    .ThenByDescending(FocusViable)
                     .ThenByDescending(c => c.ExpectedScore)
                     .ThenByDescending(c => c.Growth.GrowthValue)
                     .ThenByDescending(c => c.MinScore)
@@ -66,7 +74,8 @@ namespace TrustSP.Models.ScarletGambit
             }
 
             var noClear = candidates
-                .OrderByDescending(c => c.ExpectedScore)
+                .OrderByDescending(FocusViable)
+                .ThenByDescending(c => c.ExpectedScore)
                 .ThenByDescending(c => c.MinScore)
                 .ThenBy(c => c.HasRandomness ? 1 : 0)
                 .ThenByDescending(c => c.Growth.GrowthValue)

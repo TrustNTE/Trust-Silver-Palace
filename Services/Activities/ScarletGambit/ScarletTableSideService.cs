@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using OpenCvSharp;
 using TrustSP.Infrastructure.ScarletGambit;
+using TrustSP.Models.ScarletGambit;
 
 namespace TrustSP.Services.Activities.ScarletGambit
 {
@@ -249,7 +250,8 @@ namespace TrustSP.Services.Activities.ScarletGambit
         public double PurchaseVerifyThreshold { get; set; } = ScarletGambitLayout.PurchaseButtonVerifyThreshold;
         public int ClickIntervalMs { get; set; } = 120;
         public int AfterBuyVerifyDelayMs { get; set; } = 500;
-        public int MaxPurchasesPerVisit { get; set; } = 4;
+        /// <summary>单次桌边服务最多购买件数；中后期也只买优先级最高的三件，避免顺手把弱 Buff 全扫走。</summary>
+        public int MaxPurchasesPerVisit { get; set; } = 3;
 
         /// <summary>默认关闭自动购买；主流程拿到可靠的余额/槽位上下文后再打开。</summary>
         public bool AutoPurchase { get; set; }
@@ -263,17 +265,96 @@ namespace TrustSP.Services.Activities.ScarletGambit
         /// </summary>
         public bool ReadPriceFromPurchaseButton { get; set; } = true;
 
+        /// <summary>前 N 回合进入攒钱阶段：不买普通 Buff、行星牌，只买很好的 Buff/道具。</summary>
+        public int EarlyRoundCutoff { get; set; } = 8;
+
+        /// <summary>攒钱阶段购买后至少保留的金币，避免前期把金币花空。</summary>
+        public int EarlyReserveGold { get; set; } = 6;
+
+        /// <summary>攒钱阶段买到最核心 Buff 时最多压到的金币下限，仍留少量底钱。</summary>
+        public int EarlyExcellentKeepGold { get; set; } = 2;
+
+        /// <summary>攒钱阶段优先级前 N 名的核心 Buff 才允许把金币压到 EarlyExcellentKeepGold。</summary>
+        public int EarlyCoreKeepGoldCount { get; set; } = 8;
+
+        /// <summary>攒钱阶段买行星牌后至少保留的金币，避免把金币花散。</summary>
+        public int EarlyPlanetReserveGold { get; set; } = 8;
+
+        /// <summary>中后期默认保留金币；最后一回合不再保留。</summary>
+        public int LateReserveGold { get; set; } = 2;
+
+        /// <summary>购买行星牌前至少保留的金币，避免买低级升级把钱花光。</summary>
+        public int PlanetReserveGold { get; set; } = 2;
+
+        /// <summary>攒钱阶段单次最多买三件：优先名单内知情者最多两张，加主牌型升级/火漆，底钱仍保留。</summary>
+        public int EarlyMaxPurchasesPerVisit { get; set; } = 3;
+
+        /// <summary>单次桌边服务最多出售几张弱知情者为新 Buff 腾位。</summary>
+        public int MaxReplacementsPerVisit { get; set; } = 2;
+
         /// <summary>
-        /// 购买优先级（参考 ok-sp_ref 的同色/综合思路整理，名称与映射文件一致）。
-        /// 未列入的道具按“小丑牌 → 行星牌 → 塔罗牌 → 牌面强化”的类别顺序兜底。
+        /// 攒钱阶段只买这些能直接提高得分或倍率的知情者，顺序即优先级：
+        /// 购买优先级：顺与从 > 亲与爱 > 加冕 > 同谋 > 公信之冠 > 镜中之冠 > 同乐之冠 > 穷途之冠
+        /// > 安可 > 全成就者 > 偶数至上 > 奇数至上 > 节俭 > 血亲之冠 > 双射之冠 > 储君之冠
+        /// > 同盟 > 孪生之冠 > 弃子之冠 > 血蔷之冠 > 承继之冠 > 节律之冠 > 最后一战 > 首秀 > 挑剔。
+        /// </summary>
+        public List<string> EarlyExcellentJokerNames { get; set; } = new()
+        {
+            "顺与从", "亲与爱", "加冕", "同谋", "公信之冠", "镜中之冠", "同乐之冠", "穷途之冠",
+            "安可", "全成就者", "偶数至上", "奇数至上", "节俭", "血亲之冠", "双射之冠", "储君之冠",
+            "同盟", "孪生之冠", "弃子之冠", "血蔷之冠", "承继之冠", "节律之冠", "最后一战", "首秀", "挑剔",
+        };
+
+        /// <summary>
+        /// 知情者购买优先级（只从这份名单里买，名单外再便宜也不买）：
+        /// 购买优先级：顺与从 > 亲与爱 > 加冕 > 同谋 > 公信之冠 > 镜中之冠 > 同乐之冠 > 穷途之冠
+        /// > 安可 > 全成就者 > 偶数至上 > 奇数至上 > 节俭 > 血亲之冠 > 双射之冠 > 储君之冠
+        /// > 同盟 > 孪生之冠 > 弃子之冠 > 血蔷之冠 > 承继之冠 > 节律之冠 > 最后一战 > 首秀 > 挑剔
+        /// > 众者之冠 > 流淌之冠 > 三位之冠 > 默契之冠 > 饱和集 > 偶合之冠 > 金月之冠
+        /// > 长风之冠 > 霜雪之冠 > 特权 > 交易 > 高等教育 > 吞噬之冠 > 职业酒客 > 偏爱之冠
+        /// > 初衷之冠 > 独角之冠 > 好事之徒 > 奸细 > 刺客 > 强盗 > 投机者 > 混沌之冠 > 博爱
+        /// > 混沌召唤 > 幸运之冠 > 稳定结构。
         /// </summary>
         public List<string> PriorityNames { get; set; } = new()
         {
-            "同盟", "同乐之冠", "血亲之冠", "同心拉格",
-            "挑剔", "完美拉格",
-            "公信之冠", "同谋", "节俭", "穷途之冠", "储君之冠",
-            "金月之冠", "长风之冠", "霜雪之冠", "血蔷之冠",
-            "生息", "趋光",
+            "顺与从", "亲与爱", "加冕", "同谋", "公信之冠", "镜中之冠", "同乐之冠", "穷途之冠",
+            "安可", "全成就者", "偶数至上", "奇数至上", "节俭", "血亲之冠", "双射之冠", "储君之冠",
+            "同盟", "孪生之冠", "弃子之冠", "血蔷之冠", "承继之冠", "节律之冠", "最后一战", "首秀", "挑剔",
+            "众者之冠", "流淌之冠", "三位之冠", "默契之冠", "饱和集", "偶合之冠", "金月之冠",
+            "长风之冠", "霜雪之冠", "特权", "交易", "高等教育", "吞噬之冠", "职业酒客", "偏爱之冠",
+            "初衷之冠", "独角之冠", "好事之徒", "奸细", "刺客", "强盗", "投机者", "混沌之冠", "博爱",
+            "混沌召唤", "幸运之冠", "稳定结构",
+        };
+
+        /// <summary>
+        /// 攒钱阶段允许买的进攻型道具：
+        /// 购买优先级：赋权 > 升格 > 献礼 > 生息 > 趋光。
+        /// </summary>
+        public List<string> EarlyExcellentTarotNames { get; set; } = new()
+        {
+            "赋权", "升格", "献礼", "生息", "趋光",
+        };
+
+        /// <summary>
+        /// 道具优先级：
+        /// 购买优先级：赋权 > 升格 > 献礼 > 生息 > 趋光 > 矫饰 > 威慑 > 熄迹
+        /// > 炼金 > 嬗变 > 裂变 > 机遇 > 枷锁 > 取悦。
+        /// </summary>
+        public List<string> TarotPriorityNames { get; set; } = new()
+        {
+            "赋权", "升格", "献礼", "生息", "趋光", "矫饰", "威慑", "熄迹",
+            "炼金", "嬗变", "裂变", "机遇", "枷锁", "取悦",
+        };
+
+        /// <summary>
+        /// 行星牌优先级（只升级与当前知情者阵容协同的牌型，集中堆高一个牌型）：
+        /// 购买优先级：五月拉格 > 同心拉格 > 双料拉格 > 琥珀拉格 > 三花拉格
+        /// > 烟熏拉格 > 完美拉格 > 四彩拉格 > 孤独拉格。
+        /// </summary>
+        public List<string> PlanetPriorityNames { get; set; } = new()
+        {
+            "五月拉格", "同心拉格", "双料拉格", "琥珀拉格", "三花拉格",
+            "烟熏拉格", "完美拉格", "四彩拉格", "孤独拉格",
         };
     }
 
@@ -312,6 +393,14 @@ namespace TrustSP.Services.Activities.ScarletGambit
         public double? Funds { get; set; }
         public int? FreeInformantSlots { get; set; }
         public int? FreeSealSlots { get; set; }
+        /// <summary>右上角 HUD 读到的当前回合号（红藤尽头为 15~24）；未知为 null。</summary>
+        public int? RoundNumber { get; set; }
+        public int? RoundTotal { get; set; }
+        public string RoundOcrText { get; set; } = string.Empty;
+        /// <summary>上一回合牌桌识别到的知情者名称，用于只买与阵容协同的行星牌。</summary>
+        public IReadOnlyList<string> OwnedJokerNames { get; set; } = Array.Empty<string>();
+        /// <summary>整局状态算出的主牌型，用于让行星升级和知情者购买围绕同一个方向。</summary>
+        public HandType? FocusHandType { get; set; }
     }
 
     public sealed class TableSidePurchaseAttempt
@@ -454,7 +543,7 @@ namespace TrustSP.Services.Activities.ScarletGambit
         }
 
         /// <summary>
-        /// 生成购买顺序：先过滤空位/未匹配/余额不足/槽位已满，再按优先级表、类别、价格排序。
+        /// 生成购买顺序：按固定优先级名单排序（名单外不买），再按余额、保留金和槽位贪心分配。
         /// 纯函数，不点击；主流程或调试界面可直接展示这份计划。
         /// </summary>
         public List<TableSideOffer> BuildPurchasePlan(TableSideRecognitionResult recognition,
@@ -463,33 +552,270 @@ namespace TrustSP.Services.Activities.ScarletGambit
             if (recognition == null) throw new ArgumentNullException(nameof(recognition));
             if (!recognition.IsOpen) return new List<TableSideOffer>();
 
-            var priority = new Dictionary<string, int>(StringComparer.Ordinal);
-            for (int i = 0; i < _options.PriorityNames.Count; i++)
-                priority[_options.PriorityNames[i]] = i;
-
             double? funds = context?.Funds;
             int? freeJoker = context?.FreeInformantSlots;
             int? freeSeal = context?.FreeSealSlots;
+            int round = context?.RoundNumber ?? 0;
+            int totalRounds = context?.RoundTotal ?? 24;
+            bool earlyOrUnknown = round <= 0 || round <= _options.EarlyRoundCutoff;
+            bool finalRound = round >= totalRounds;
+            int reserve = finalRound
+                ? 0
+                : earlyOrUnknown ? _options.EarlyReserveGold : _options.LateReserveGold;
+            var preferredPlanets = GetPreferredPlanetNames(context?.OwnedJokerNames, context?.FocusHandType);
+            HandType? focus = context?.FocusHandType;
 
-            var candidates = new List<TableSideOffer>();
+            var candidates = new List<(TableSideOffer Offer, int Tier, int Order, int KeepGold)>();
             foreach (var offer in recognition.Offers)
             {
                 if (offer.IsEmptySlot || offer.Buff == null) continue;
-
-                var buff = offer.Buff;
-                if (funds.HasValue && offer.EffectivePrice > funds.Value) continue;
-                if (buff.Category == ScarletBuffCategory.Joker && freeJoker.HasValue && freeJoker.Value <= 0) continue;
-                if (buff.Category == ScarletBuffCategory.Tarot && freeSeal.HasValue && freeSeal.Value <= 0) continue;
-
-                candidates.Add(offer);
+                if (offer.Buff.Category == ScarletBuffCategory.Joker)
+                {
+                    // 攒钱阶段只买能立刻抬高得分上限的核心 Buff，或与当前主牌型直接配套的专属 Buff。
+                    if (earlyOrUnknown)
+                    {
+                        bool strongCore = IsEarlyStrongCoreJoker(offer.Buff.Name);
+                        bool onFocus = focus.HasValue && GetJokerTargetHandType(offer.Buff.Name) == focus.Value;
+                        if (!strongCore && !onFocus) continue;
+                    }
+                    // 已有主牌型后不再买指向其他牌型的 Buff，避免像同花阵容里买连环成长牌那样互相废掉。
+                    if (focus.HasValue)
+                    {
+                        HandType? jokerTarget = GetJokerTargetHandType(offer.Buff.Name);
+                        if (jokerTarget.HasValue && jokerTarget.Value != focus.Value) continue;
+                    }
+                }
+                if (offer.Buff.Category == ScarletBuffCategory.Planet)
+                {
+                    // 前 8 回合还没建立牌型方向时不撒钱买行星；有方向后只升级主力牌型，避免等级分散。
+                    if (preferredPlanets.Count == 0)
+                    {
+                        if (earlyOrUnknown) continue;
+                    }
+                    else if (!preferredPlanets.Contains(offer.Buff.Name))
+                    {
+                        continue;
+                    }
+                }
+                if (!TryResolvePurchasePriority(offer.Buff, earlyOrUnknown, reserve, finalRound, focus,
+                        out int tier, out int order, out int keepGold))
+                    continue;
+                candidates.Add((offer, tier, order, keepGold));
             }
 
-            return candidates
-                .OrderBy(o => priority.TryGetValue(o.Buff!.Name, out int p) ? p : int.MaxValue)
-                .ThenBy(o => CategoryWeight(o.Buff!.Category))
-                .ThenByDescending(o => o.EffectivePrice)
-                .ThenBy(o => o.Index)
+            var ordered = candidates
+                .OrderBy(x => x.Tier)
+                .ThenBy(x => x.Order)
+                .ThenBy(x => x.Offer.Index)
                 .ToList();
+
+            int maxPurchases = earlyOrUnknown
+                ? Math.Min(_options.MaxPurchasesPerVisit, _options.EarlyMaxPurchasesPerVisit)
+                : _options.MaxPurchasesPerVisit;
+            var plan = new List<TableSideOffer>();
+            var plannedNames = new HashSet<string>(StringComparer.Ordinal);
+            double budget = funds ?? 0;
+            int jokerSlots = freeJoker ?? 5;
+            int sealSlots = freeSeal ?? 2;
+            int planetsPlanned = 0;
+            int earlyJokersPlanned = 0;
+            foreach (var (offer, _, _, keepGold) in ordered)
+            {
+                if (plan.Count >= maxPurchases) break;
+                var buff = offer.Buff!;
+                int price = offer.EffectivePrice;
+
+                // 攒钱阶段一次最多添两张优先级名单内的知情者，其余名额留给主牌型升级或火漆，避免同店连买 Buff 把钱花空。
+                if (earlyOrUnknown && buff.Category == ScarletBuffCategory.Joker && earlyJokersPlanned >= 2)
+                    continue;
+
+                // 每次商店最多买 1 张行星牌（最后一回合最多 2 张），集中把一个牌型堆高。
+                if (buff.Category == ScarletBuffCategory.Planet
+                    && planetsPlanned >= (finalRound ? 2 : 1))
+                    continue;
+
+                // 同名只买一件，避免把普通叠加位浪费在重复商品上。
+                if (!plannedNames.Add(buff.Name)) continue;
+                if (funds.HasValue && budget - price < keepGold) { plannedNames.Remove(buff.Name); continue; }
+                if (buff.Category == ScarletBuffCategory.Joker)
+                {
+                    if (freeJoker.HasValue && jokerSlots <= 0) { plannedNames.Remove(buff.Name); continue; }
+                    jokerSlots--;
+                    if (earlyOrUnknown) earlyJokersPlanned++;
+                }
+                else if (buff.Category == ScarletBuffCategory.Tarot)
+                {
+                    if (freeSeal.HasValue && sealSlots <= 0) { plannedNames.Remove(buff.Name); continue; }
+                    sealSlots--;
+                }
+                else if (buff.Category == ScarletBuffCategory.Planet)
+                {
+                    planetsPlanned++;
+                }
+
+                plan.Add(offer);
+                if (funds.HasValue) budget -= price;
+            }
+
+            return plan;
+        }
+
+        /// <summary>知情者强度越强分数越高，用于腾槽位时比较替换收益；不再把所有早期核心都评为同级。</summary>
+        public int EvaluateJokerValue(ScarletBuffEntry? entry, bool earlyOrUnknown = false)
+        {
+            if (entry == null || entry.Category != ScarletBuffCategory.Joker) return 0;
+            int idx = GetJokerPriorityIndex(entry.Name, earlyOrUnknown);
+            if (idx >= 0) return Math.Max(20, 120 - idx);
+            int lateIdx = _options.PriorityNames.IndexOf(entry.Name);
+            if (lateIdx >= 0) return Math.Max(10, 80 - lateIdx);
+
+            if (entry.Quality.Contains("至高", StringComparison.Ordinal)) return 60;
+            if (entry.Quality.Contains("稀有", StringComparison.Ordinal)) return 45;
+            if (entry.Quality.Contains("罕见", StringComparison.Ordinal)) return 30;
+            return 15;
+        }
+
+        private static HashSet<string> GetPreferredPlanetNames(IReadOnlyList<string>? ownedJokerNames,
+            HandType? focusHandType)
+        {
+            var result = new HashSet<string>(StringComparer.Ordinal);
+            string? focusPlanet = focusHandType.HasValue ? GetPlanetNameForHand(focusHandType.Value) : null;
+            if (focusPlanet != null) result.Add(focusPlanet);
+
+            if (ownedJokerNames == null || ownedJokerNames.Count == 0) return result;
+
+            bool straight = false, flush = false, twoPair = false, pair = false, three = false;
+            foreach (string name in ownedJokerNames)
+            {
+                HandType? target = GetJokerTargetHandType(name);
+                switch (target)
+                {
+                    case HandType.Straight: straight = true; break;
+                    case HandType.Flush: flush = true; break;
+                    case HandType.TwoPair: twoPair = true; break;
+                    case HandType.Pair: pair = true; break;
+                    case HandType.ThreeOfAKind: three = true; break;
+                }
+            }
+
+            if (straight) result.Add("五月拉格");
+            if (flush) result.Add("同心拉格");
+            if (twoPair) result.Add("双料拉格");
+            if (pair) result.Add("琥珀拉格");
+            if (three) result.Add("三花拉格");
+            if (result.Count == 0 && !focusHandType.HasValue) result.Add("五月拉格");
+            return result;
+        }
+
+        /// <summary>前 8 回合允许购买的高收益知情者；慢成长或固定小加成不进入攒钱阶段名单。</summary>
+        public static bool IsEarlyStrongCoreJoker(string? name)
+        {
+            return name is "顺与从" or "亲与爱" or "加冕" or "同谋" or "公信之冠" or "镜中之冠"
+                or "安可" or "全成就者" or "奇数至上" or "偶数至上" or "节俭" or "储君之冠"
+                or "双射之冠" or "承继之冠" or "血亲之冠" or "流淌之冠";
+        }
+
+        private static string? GetPlanetNameForHand(HandType hand)
+        {
+            return hand switch
+            {
+                HandType.Pair => "琥珀拉格",
+                HandType.ThreeOfAKind => "三花拉格",
+                HandType.FullHouse => "烟熏拉格",
+                HandType.FourOfAKind => "四彩拉格",
+                HandType.Flush => "同心拉格",
+                HandType.Straight => "五月拉格",
+                HandType.TwoPair => "双料拉格",
+                HandType.StraightFlush => "完美拉格",
+                HandType.HighCard => "孤独拉格",
+                _ => null,
+            };
+        }
+
+        private static HandType? GetJokerTargetHandType(string? name)
+        {
+            return name switch
+            {
+                "顺与从" or "流淌之冠" or "承继之冠" or "节律之冠" or "跳跃" => HandType.Straight,
+                "亲与爱" or "同乐之冠" or "血亲之冠" or "宽容" or "血蔷之冠" or "金月之冠"
+                    or "霜雪之冠" or "长风之冠" or "同盟" => HandType.Flush,
+                "镜中之冠" or "默契之冠" or "偏爱之冠" => HandType.TwoPair,
+                "双射之冠" or "孪生之冠" or "双子之冠" or "稳定结构" or "弃子之冠" => HandType.Pair,
+                "众者之冠" or "三位之冠" => HandType.ThreeOfAKind,
+                _ => null,
+            };
+        }
+
+        /// <summary>返回知情者在当前阶段的购买优先级下标；-1 表示不在购买名单内。</summary>
+        public int GetJokerPriorityIndex(string? name, bool earlyOrUnknown)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return -1;
+            return earlyOrUnknown
+                ? _options.EarlyExcellentJokerNames.IndexOf(name)
+                : _options.PriorityNames.IndexOf(name);
+        }
+
+        public bool IsGoodTarot(ScarletBuffEntry? entry)
+            => entry != null && entry.Category == ScarletBuffCategory.Tarot
+               && _options.TarotPriorityNames.Contains(entry.Name);
+
+        public bool IsPriorityTarot(ScarletBuffEntry? entry, bool earlyOrUnknown)
+        {
+            if (entry == null || entry.Category != ScarletBuffCategory.Tarot) return false;
+            var names = earlyOrUnknown ? _options.EarlyExcellentTarotNames : _options.TarotPriorityNames;
+            return names.Contains(entry.Name);
+        }
+
+        private bool TryResolvePurchasePriority(ScarletBuffEntry buff, bool earlyOrUnknown, int reserve,
+            bool finalRound, HandType? focus, out int tier, out int order, out int keepGold)
+        {
+            tier = int.MaxValue;
+            order = int.MaxValue;
+            keepGold = reserve;
+
+            if (buff.Category == ScarletBuffCategory.Joker)
+            {
+                int idx = GetJokerPriorityIndex(buff.Name, earlyOrUnknown);
+                if (idx < 0)
+                {
+                    // 不在通用名单、但正好服务当前主牌型的专题知情者也允许购买；偏离主牌型的仍拒绝。
+                    HandType? target = GetJokerTargetHandType(buff.Name);
+                    if (!focus.HasValue || target != focus.Value) return false;
+                    idx = 40;
+                }
+                tier = 0;
+                order = idx;
+                // 攒钱阶段只有最前面的核心知情者允许把金币花到少量底钱，其余保留 EarlyReserveGold。
+                if (earlyOrUnknown && !finalRound && idx >= _options.EarlyCoreKeepGoldCount)
+                    keepGold = reserve;
+                else if (earlyOrUnknown && !finalRound)
+                    keepGold = Math.Min(reserve, _options.EarlyExcellentKeepGold);
+                return true;
+            }
+
+            if (buff.Category == ScarletBuffCategory.Tarot)
+            {
+                var names = earlyOrUnknown ? _options.EarlyExcellentTarotNames : _options.TarotPriorityNames;
+                int idx = names.IndexOf(buff.Name);
+                if (idx < 0) return false;
+                tier = 2;
+                order = idx;
+                return true;
+            }
+
+            if (buff.Category == ScarletBuffCategory.Planet)
+            {
+                int idx = _options.PlanetPriorityNames.IndexOf(buff.Name);
+                if (idx < 0) return false;
+                tier = 1;
+                order = idx;
+                keepGold = earlyOrUnknown && !finalRound
+                    ? Math.Max(reserve, _options.EarlyPlanetReserveGold)
+                    : Math.Max(reserve, _options.PlanetReserveGold);
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -652,6 +978,9 @@ namespace TrustSP.Services.Activities.ScarletGambit
 
         /// <summary>火漆印章槽位计数文字 ROI（如“火漆印章2/2”），用于购买前过滤满槽。</summary>
         public ScarletRoi? SealSlotsRoi { get; set; } = ScarletGambitLayout.SealTitleRoi;
+
+        /// <summary>右上角“回合15/24”文本 ROI，用于区分前期攒钱与后期冲刺阶段。</summary>
+        public ScarletRoi? RoundTextRoi { get; set; } = ScarletGambitLayout.RoundTextRoi;
     }
 
     /// <summary>
@@ -684,7 +1013,37 @@ namespace TrustSP.Services.Activities.ScarletGambit
                 context.FreeSealSlots = await ReadFreeSlotsAsync(frame, _options.SealSlotsRoi.Value, ct)
                     .ConfigureAwait(false);
 
+            if (_options.RoundTextRoi.HasValue)
+            {
+                var roundOcr = await ReadRoiAsync(frame, _options.RoundTextRoi.Value, ct).ConfigureAwait(false);
+                context.RoundOcrText = (roundOcr.Text ?? string.Empty).Trim();
+                ParseRound(context.RoundOcrText, out int? round, out int? total);
+                context.RoundNumber = round;
+                context.RoundTotal = total;
+            }
+
             return context;
+        }
+
+        private static void ParseRound(string? text, out int? round, out int? total)
+        {
+            round = null;
+            total = null;
+            if (string.IsNullOrWhiteSpace(text)) return;
+            Match m = Regex.Match(text, @"(\d{1,2})\s*/\s*(\d{1,2})");
+            if (m.Success)
+            {
+                if (int.TryParse(m.Groups[1].Value, out int r)) round = r;
+                if (int.TryParse(m.Groups[2].Value, out int t)) total = t;
+                return;
+            }
+            // OCR 偶尔吞掉斜杠，输出“回合1524”，末尾两位为回合总数、前两位为当前回合。
+            Match digits = Regex.Match(text, @"(\d{1,2})(\d{2})\s*$");
+            if (digits.Success)
+            {
+                if (int.TryParse(digits.Groups[1].Value, out int r)) round = r;
+                if (int.TryParse(digits.Groups[2].Value, out int t)) total = t;
+            }
         }
 
         private async Task<ScarletOcrResult> ReadRoiAsync(Mat frame, ScarletRoi roi, CancellationToken ct)

@@ -57,6 +57,15 @@ namespace TrustSP.Models.ScarletGambit
             StateChanged?.Invoke();
         }
 
+        /// <summary>结算画面只给出胜负、不给精确分数时，直接锁定回合终态。</summary>
+        public void MarkRoundEnded(bool won)
+        {
+            RoundWon = won;
+            RoundEnded = true;
+            StateVersion++;
+            StateChanged?.Invoke();
+        }
+
         /// <summary>用最新识别结果替换手牌快照（同一回合内重新识别/补牌后调用）。</summary>
         public void ApplyHandSnapshot(IReadOnlyList<ScarletCard> handCards)
         {
@@ -160,6 +169,16 @@ namespace TrustSP.Models.ScarletGambit
         }
 
         /// <summary>把经过字段级对账的界面回合读数写回账本（不改动手牌）。</summary>
+        public void ApplyCardModification(string cardId, PokerBuffType? buffType, CardSuit? suit)
+        {
+            var card = State.HandCards.FirstOrDefault(c => string.Equals(c.Id, cardId, StringComparison.Ordinal));
+            if (card == null) return;
+            if (buffType.HasValue) card.BuffType = buffType.Value;
+            if (suit.HasValue) card.Suit = suit.Value;
+            StateVersion++;
+            StateChanged?.Invoke();
+        }
+
         public void ApplyUiState(int uiTotalScore, int uiHandsRemaining, double uiTargetScore, bool uiRoundWon)
         {
             if (Math.Abs(State.TotalScore - uiTotalScore) > 1e-6 || State.HandsRemaining != uiHandsRemaining

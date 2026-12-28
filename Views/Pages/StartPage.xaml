@@ -25,6 +25,9 @@
                 <!-- 3. 启动器 -->
                 <comp:LauncherCardControl helpers:Searchable.Id="start.launcher" DataContext="{Binding}" />
 
+                <!-- 3.1 桌面分身 -->
+                <comp:ChildSessionCardControl helpers:Searchable.Id="start.childsession" DataContext="{Binding}" />
+
                 <!-- 4. API 服务 -->
                 <comp:ApiCardControl helpers:Searchable.Id="start.api" DataContext="{Binding}" />
 

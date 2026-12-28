@@ -83,6 +83,8 @@ namespace TrustSP.Infrastructure.ScarletGambit
         public bool IsRoundWon { get; init; }
         /// <summary>整个对局是否已结束（胜利或失败）。</summary>
         public bool IsRunEnded { get; init; }
+        /// <summary>当前是否处于带“点击继续”的结算/过场界面（此时顶部 HUD 已不可读）。</summary>
+        public bool IsSettlementScreen { get; init; }
         public double StateConfidence { get; init; } = 1.0;
         public double TargetScoreConfidence { get; init; } = 1.0;
         public double TotalScoreConfidence { get; init; } = 1.0;
@@ -92,6 +94,10 @@ namespace TrustSP.Infrastructure.ScarletGambit
         // 可选：若状态读取器能同时提供知情者/牌型等级（实机由 OCR 或画面状态读取，模拟世界直接给出），
         // 新回合初始化账本时会采用；为 null 表示当前读取器不提供，由账本沿用已有快照或默认值。
         public IReadOnlyList<ScarletJoker>? Jokers { get; init; }
+        /// <summary>当前已识别到的知情者名称，供桌边服务按持有阵容选择要升级的牌型。</summary>
+        public IReadOnlyList<string>? InformantNames { get; init; }
+        /// <summary>带槽位、版本词条的知情者完整快照，供整局状态服务记录与策略计分使用。</summary>
+        public IReadOnlyList<ScarletInformantSnapshot>? InformantSnapshots { get; init; }
         public IReadOnlyDictionary<HandType, int>? HandLevels { get; init; }
     }
 
@@ -123,6 +129,12 @@ namespace TrustSP.Infrastructure.ScarletGambit
     public interface IPlayCardExecutor
     {
         Task<ScarletPlayExecutionResult> PlayCardsAsync(IReadOnlyList<string> cardIds, CancellationToken ct);
+    }
+
+    /// <summary>弃牌执行器抽象：选牌后点击弃牌按钮，不消耗出牌次数，用于补强当前手牌。</summary>
+    public interface IScarletDiscardExecutor
+    {
+        Task<ScarletPlayExecutionResult> DiscardCardsAsync(IReadOnlyList<string> cardIds, CancellationToken ct);
     }
 
     /// <summary>配置仓储抽象：加载原始 16 份 JSON。</summary>

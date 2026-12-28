@@ -104,6 +104,16 @@ namespace TrustSP.Views
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         }
 
+        private void OpenChildSession_Click(object sender, RoutedEventArgs e)
+        {
+            // 导航项与托盘菜单都走 ViewModel 命令，避免 View 直接持有子会话窗口服务。
+            if (DataContext is MainWindowViewModel viewModel
+                && viewModel.OpenChildSessionCommand.CanExecute(null))
+            {
+                viewModel.OpenChildSessionCommand.Execute(null);
+            }
+        }
+
         private void MinimizeToTray_Click(object sender, RoutedEventArgs e) => this.Hide();
 
         private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => this.WindowState = WindowState.Minimized;

@@ -116,6 +116,12 @@
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
 
+                <ui:NavigationViewItem Content="桌面分身" Tag="None" Cursor="Hand" Click="OpenChildSession_Click">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="DesktopCursor24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+
                 <ui:NavigationViewItem Content="{helpers:Trans '实时触发'}" TargetPageType="{x:Type pages:RealTimePage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="Timer24" />
@@ -253,6 +259,7 @@
                 <ContextMenu>
                     <MenuItem Header="{helpers:Trans '显示主界面'}" Click="OnShowWindowClick" />
                     <MenuItem Header="{helpers:Trans '打开日志'}" Click="OnOpenLogClick" />
+                    <MenuItem Header="桌面分身" Click="OpenChildSession_Click" />
                     <MenuItem Header="{helpers:Trans '检查更新'}" Click="OnCheckUpdateClick" />
                     <Separator />
                     <MenuItem Header="{helpers:Trans '退出'}" Click="OnExitClick" />

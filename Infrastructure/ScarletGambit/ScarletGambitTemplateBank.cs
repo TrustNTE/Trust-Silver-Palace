@@ -304,6 +304,7 @@ namespace TrustSP.Infrastructure.ScarletGambit
                 (ScarletGambitLayout.ButtonPurchase, "btu_Purchase.bmp"),
                 (ScarletGambitLayout.ButtonNextRound, "btu_NextRound.png"),
                 (ScarletGambitLayout.ButtonChange, "btu_Change.png"),
+                (ScarletGambitLayout.ButtonRedVineEnd, "btu_RedVineEnd.bmp"),
             };
 
             foreach (var (key, file) in buttons)
