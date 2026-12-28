@@ -158,6 +158,8 @@ jobs:
           CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
         run: |
           if ([string]::IsNullOrWhiteSpace($env:CNB_TOKEN)) { throw "缺少 CNB_TOKEN Secret，无法发布增量更新" }
           python -m pip install requests -q

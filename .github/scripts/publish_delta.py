@@ -24,6 +24,13 @@ from pathlib import Path
 
 import requests
 
+# Windows 运行器默认控制台编码不是 UTF-8，日志里的中文会触发 UnicodeEncodeError，这里显式切到 UTF-8
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        pass
+
 VERSION = os.environ["VERSION"].strip()
 ZIP_SHA256 = os.environ["ZIP_SHA256"].strip().lower()
 REPO = os.environ.get("REPO", "TrustNTE/Trust-Silver-Palace")
@@ -53,7 +60,7 @@ def log(msg: str) -> None:
 def run(cmd, cwd=None):
     env = os.environ.copy()
     env["GIT_TERMINAL_PROMPT"] = "0"
-    proc = subprocess.run(cmd, cwd=cwd, env=env, text=True, capture_output=True)
+    proc = subprocess.run(cmd, cwd=cwd, env=env, text=True, encoding="utf-8", errors="replace", capture_output=True)
     if proc.returncode != 0:
         raise RuntimeError(f"命令失败({proc.returncode}): {cmd[0]} {cmd[1:3]}\n{proc.stdout}\n{proc.stderr}")
     return proc.stdout.strip()
