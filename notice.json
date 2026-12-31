@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "gray": 100,
   "release_note": "版本 v1.2.1 更新：更新弹窗新增独立 CNB 国内镜像更新渠道，可选 CNB 或 GitHub 更新，优先只下载变化的文件，失败自动回退对应渠道完整包；更新器窗口改用项目自有图标。",
   "download_url_template": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip",
@@ -12,14 +12,17 @@
     "1.0.0": "1f178639c1b65066d497310094f3ebd57b0bb592663193615da27951746296e0",
     "1.1.0": "b546d4e7b59db4bfd5f77408ab60ac819747026e9756438e9203896f243f3cd9",
     "1.1.1": "333e252f97c40c62a9b0ab0c55454eeb6b7e2221c0dd2c80d7b1793f8ae364e9",
-    "1.2.0": "24ca062d1556c945a57ee168d93d216f25e0d76cdef414bc703ac306f685266d"
+    "1.2.0": "24ca062d1556c945a57ee168d93d216f25e0d76cdef414bc703ac306f685266d",
+    "1.2.1": "c6df9558f178e6faab912f3522a71211b6641063a55d02f8bbace51e57c1fc7c"
   },
   "manifest_url_template": "https://raw.githubusercontent.com/TrustNTE/Trust-Silver-Palace/updates/v{version}/files.json",
   "manifest_sha256": {
-    "1.2.0": "408d3c742198c8ad086eefaca6261b146ceb9ad11751541062188309b44f185f"
+    "1.2.0": "408d3c742198c8ad086eefaca6261b146ceb9ad11751541062188309b44f185f",
+    "1.2.1": "79595f0664d8031a76467a3aafcd31cbd9d6788d46a935d6b6a223f61a17fdbc"
   },
   "cnb_manifest_url_template": "https://cnb.cool/TrustNTE/TrustSP/-/git/raw/updates/v{version}/files.json",
   "cnb_manifest_sha256": {
-    "1.2.0": "d9e3c5d165e4d31696b3a663f5e4e986ef9b99e8cde523ee9e6a317252593c44"
+    "1.2.0": "d9e3c5d165e4d31696b3a663f5e4e986ef9b99e8cde523ee9e6a317252593c44",
+    "1.2.1": "34565e467ff2e50824d97dc5f99100e4c587ba03c304fd0046dc5c69e87ba4e7"
   }
 }
