@@ -55,10 +55,10 @@ namespace TrustSP.Services
         {
             try
             {
-                var (remoteVersion, releaseNote, downloadUrl, sha256, manifestUrl, manifestSha256) = await GetLatestVersionInfoAsync(option);
+                var info = await GetLatestVersionInfoAsync(option);
                 string currentVersion = GetCurrentVersion();
 
-                if (string.IsNullOrEmpty(remoteVersion))
+                if (string.IsNullOrEmpty(info.Version))
                 {
                     return new UpdateCheckResult
                     {
@@ -69,17 +69,23 @@ namespace TrustSP.Services
                     };
                 }
 
-                if (!Global.IsNewVersion(remoteVersion, currentVersion))
+                if (!Global.IsNewVersion(info.Version, currentVersion))
                 {
                     return new UpdateCheckResult
                     {
-                        RemoteVersion = remoteVersion,
+                        RemoteVersion = info.Version,
                         CurrentVersion = currentVersion,
-                        ReleaseNote = releaseNote ?? string.Empty,
-                        DownloadUrl = downloadUrl,
-                        Sha256 = sha256,
-                        ManifestUrl = manifestUrl,
-                        ManifestSha256 = manifestSha256,
+                        ReleaseNote = info.ReleaseNote ?? string.Empty,
+                        DownloadUrl = info.GithubDownloadUrl,
+                        Sha256 = info.Sha256,
+                        ManifestUrl = info.GithubManifestUrl,
+                        ManifestSha256 = info.GithubManifestSha256,
+                        GithubDownloadUrl = info.GithubDownloadUrl,
+                        GithubManifestUrl = info.GithubManifestUrl,
+                        GithubManifestSha256 = info.GithubManifestSha256,
+                        CnbDownloadUrl = info.CnbDownloadUrl,
+                        CnbManifestUrl = info.CnbManifestUrl,
+                        CnbManifestSha256 = info.CnbManifestSha256,
                         Option = option,
                         NeedPrompt = false,
                         ShowUpToDateMessage = option.Trigger == UpdateTrigger.Manual
@@ -91,7 +97,7 @@ namespace TrustSP.Services
                 {
                     var config = _configService.Load();
                     if (!string.IsNullOrEmpty(config.NotShowNewVersionNoticeEndVersion)
-                        && !Global.IsNewVersion(remoteVersion, config.NotShowNewVersionNoticeEndVersion))
+                        && !Global.IsNewVersion(info.Version, config.NotShowNewVersionNoticeEndVersion))
                     {
                         needPrompt = false;
                     }
@@ -99,13 +105,19 @@ namespace TrustSP.Services
 
                 return new UpdateCheckResult
                 {
-                    RemoteVersion = remoteVersion,
+                    RemoteVersion = info.Version,
                     CurrentVersion = currentVersion,
-                    ReleaseNote = releaseNote ?? string.Empty,
-                    DownloadUrl = downloadUrl,
-                    Sha256 = sha256,
-                    ManifestUrl = manifestUrl,
-                    ManifestSha256 = manifestSha256,
+                    ReleaseNote = info.ReleaseNote ?? string.Empty,
+                    DownloadUrl = info.GithubDownloadUrl,
+                    Sha256 = info.Sha256,
+                    ManifestUrl = info.GithubManifestUrl,
+                    ManifestSha256 = info.GithubManifestSha256,
+                    GithubDownloadUrl = info.GithubDownloadUrl,
+                    GithubManifestUrl = info.GithubManifestUrl,
+                    GithubManifestSha256 = info.GithubManifestSha256,
+                    CnbDownloadUrl = info.CnbDownloadUrl,
+                    CnbManifestUrl = info.CnbManifestUrl,
+                    CnbManifestSha256 = info.CnbManifestSha256,
                     Option = option,
                     NeedPrompt = needPrompt,
                     ShowUpToDateMessage = false
@@ -117,7 +129,20 @@ namespace TrustSP.Services
             }
         }
 
-        private async Task<(string? version, string? releaseNote, string? downloadUrl, string? sha256, string? manifestUrl, string? manifestSha256)> GetLatestVersionInfoAsync(UpdateOption option)
+        private sealed class LatestVersionInfo
+        {
+            public string? Version { get; init; }
+            public string? ReleaseNote { get; init; }
+            public string? Sha256 { get; init; }
+            public string? GithubDownloadUrl { get; init; }
+            public string? GithubManifestUrl { get; init; }
+            public string? GithubManifestSha256 { get; init; }
+            public string? CnbDownloadUrl { get; init; }
+            public string? CnbManifestUrl { get; init; }
+            public string? CnbManifestSha256 { get; init; }
+        }
+
+        private async Task<LatestVersionInfo> GetLatestVersionInfoAsync(UpdateOption option)
         {
             try
             {
@@ -133,7 +158,7 @@ namespace TrustSP.Services
                     string deviceId = DeviceIdHelper.GetDeviceId();
                     var hash = MD5.HashData(Encoding.UTF8.GetBytes(deviceId));
                     var bucket = BitConverter.ToUInt32(hash, 0) % 100;
-                    if (bucket >= gray) return (null, null, null, null, null, null);
+                    if (bucket >= gray) return new LatestVersionInfo();
                 }
 
                 string version = root.GetProperty("version").GetString() ?? "";
@@ -143,50 +168,76 @@ namespace TrustSP.Services
                     releaseNote = noteProp.GetString() ?? "";
                 }
 
-                string? downloadUrl = null;
-                if (root.TryGetProperty("download_url_template", out var urlProp))
+                // 完整包地址：GitHub 官方 Release 与 CNB 国内镜像 Release 各一份；
+                // 老 notice 只有 download_url_template 时，仍把它当作 GitHub 渠道地址使用
+                string? legacyDownloadUrl = GetUrlTemplate(root, "download_url_template", version);
+                string? githubDownloadUrl = GetUrlTemplate(root, "download_urls", version, "github") ?? legacyDownloadUrl;
+                string? cnbDownloadUrl = GetUrlTemplate(root, "download_urls", version, "cnb");
+                string? sha256 = GetVersionHash(root, "sha256", version);
+
+                // 两个渠道各自有独立的增量清单；GitHub 渠道同时承担旧客户端的兼容清单，
+                // CNB 渠道只使用自己的 cnb_* 字段，缺失时回退到 CNB 整包，不会跨渠道回退
+                string? githubManifestUrl = GetUrlTemplate(root, "manifest_url_template", version);
+                string? githubManifestSha256 = GetVersionHash(root, "manifest_sha256", version);
+                if (string.IsNullOrWhiteSpace(githubManifestUrl) || !UpdateToken.IsValidSha256(githubManifestSha256))
                 {
-                    downloadUrl = urlProp.GetString()?.Replace("{version}", version);
+                    githubManifestUrl = null;
+                    githubManifestSha256 = null;
                 }
 
-                string? sha256 = null;
-                if (root.TryGetProperty("sha256", out var shaProp)
-                    && shaProp.ValueKind == JsonValueKind.Object
-                    && shaProp.TryGetProperty(version, out var versionSha))
+                string? cnbManifestUrl = GetUrlTemplate(root, "cnb_manifest_url_template", version);
+                string? cnbManifestSha256 = GetVersionHash(root, "cnb_manifest_sha256", version);
+                if (string.IsNullOrWhiteSpace(cnbManifestUrl) || !UpdateToken.IsValidSha256(cnbManifestSha256))
                 {
-                    sha256 = versionSha.GetString();
+                    cnbManifestUrl = null;
+                    cnbManifestSha256 = null;
                 }
 
-                // 文件级增量清单：优先走 CNB 旁路清单（国内镜像通道）；
-                // 老客户端只认 manifest_url_template，因此 notice 里仍保留一份 GitHub 镜像清单字段给它
-                string? manifestUrl = null;
-                string? manifestSha256 = null;
-                if (root.TryGetProperty("cnb_manifest_url_template", out var cnbManifestUrlProp)
-                    && root.TryGetProperty("cnb_manifest_sha256", out var cnbManifestShaProp)
-                    && cnbManifestShaProp.ValueKind == JsonValueKind.Object
-                    && cnbManifestShaProp.TryGetProperty(version, out var cnbVersionSha))
+                return new LatestVersionInfo
                 {
-                    manifestUrl = cnbManifestUrlProp.GetString()?.Replace("{version}", version);
-                    manifestSha256 = cnbVersionSha.GetString();
-                }
-                if (string.IsNullOrWhiteSpace(manifestUrl) || !UpdateToken.IsValidSha256(manifestSha256))
-                {
-                    manifestUrl = root.TryGetProperty("manifest_url_template", out var manifestUrlProp)
-                        ? manifestUrlProp.GetString()?.Replace("{version}", version)
-                        : null;
-                    manifestSha256 = root.TryGetProperty("manifest_sha256", out var manifestShaProp)
-                        && manifestShaProp.ValueKind == JsonValueKind.Object
-                        && manifestShaProp.TryGetProperty(version, out var manifestVersionSha)
-                        ? manifestVersionSha.GetString()
-                        : null;
-                }
-
-                return (version, releaseNote, downloadUrl, sha256, manifestUrl, manifestSha256);
+                    Version = version,
+                    ReleaseNote = releaseNote,
+                    Sha256 = sha256,
+                    GithubDownloadUrl = githubDownloadUrl,
+                    GithubManifestUrl = githubManifestUrl,
+                    GithubManifestSha256 = githubManifestSha256,
+                    CnbDownloadUrl = cnbDownloadUrl,
+                    CnbManifestUrl = cnbManifestUrl,
+                    CnbManifestSha256 = cnbManifestSha256
+                };
             }
             catch (TaskCanceledException)
             {
                 throw new TimeoutException("连接更新服务器超时，请检查网络连接。");
             }
+        }
+
+        private static string? GetUrlTemplate(JsonElement root, string property, string version, string? childProperty = null)
+        {
+            if (!root.TryGetProperty(property, out var node))
+                return null;
+
+            JsonElement target = node;
+            if (childProperty != null)
+            {
+                if (node.ValueKind != JsonValueKind.Object || !node.TryGetProperty(childProperty, out target))
+                    return null;
+            }
+
+            if (target.ValueKind != JsonValueKind.String)
+                return null;
+
+            string? template = target.GetString();
+            return string.IsNullOrWhiteSpace(template) ? null : template.Replace("{version}", version);
+        }
+
+        private static string? GetVersionHash(JsonElement root, string property, string version)
+        {
+            if (!root.TryGetProperty(property, out var map) || map.ValueKind != JsonValueKind.Object)
+                return null;
+            if (!map.TryGetProperty(version, out var value) || value.ValueKind != JsonValueKind.String)
+                return null;
+            return value.GetString();
         }
 
         // ===== Mirror酱 =====

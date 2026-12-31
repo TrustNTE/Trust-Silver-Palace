@@ -19,10 +19,13 @@ namespace TrustSP.ViewModels
         private readonly IDialogService _dialogService;
         private readonly IWindowService _windowService;
         private readonly string _remoteVersion;
-        private readonly string? _downloadUrl;
         private readonly string? _sha256;
-        private readonly string? _manifestUrl;
-        private readonly string? _manifestSha256;
+        private readonly string? _githubDownloadUrl;
+        private readonly string? _githubManifestUrl;
+        private readonly string? _githubManifestSha256;
+        private readonly string? _cnbDownloadUrl;
+        private readonly string? _cnbManifestUrl;
+        private readonly string? _cnbManifestSha256;
 
         [ObservableProperty]
         private string _windowTitle = string.Empty;
@@ -43,10 +46,13 @@ namespace TrustSP.ViewModels
             IWindowService windowService)
         {
             _remoteVersion = result.RemoteVersion;
-            _downloadUrl = result.DownloadUrl;
             _sha256 = result.Sha256;
-            _manifestUrl = result.ManifestUrl;
-            _manifestSha256 = result.ManifestSha256;
+            _githubDownloadUrl = result.GithubDownloadUrl ?? result.DownloadUrl;
+            _githubManifestUrl = result.GithubManifestUrl ?? result.ManifestUrl;
+            _githubManifestSha256 = result.GithubManifestSha256 ?? result.ManifestSha256;
+            _cnbDownloadUrl = result.CnbDownloadUrl;
+            _cnbManifestUrl = result.CnbManifestUrl;
+            _cnbManifestSha256 = result.CnbManifestSha256;
             _updateService = updateService;
             _configService = configService;
             _dialogService = dialogService;
@@ -64,24 +70,52 @@ namespace TrustSP.ViewModels
                 : $"更新内容：\n{finalReleaseNote}";
         }
 
-        // ===== GitHub 更新 =====
+        // ===== GitHub 更新：只使用 GitHub 清单与 GitHub 整包 =====
         [RelayCommand]
         private async Task UpdateFromGithubAsync()
         {
             bool confirmed = await _dialogService.ShowConfirmAsync("警告", "国外服务器下载可能较慢，确定继续吗？");
             if (!confirmed) return;
-            if (string.IsNullOrWhiteSpace(_downloadUrl))
-            {
-                await _dialogService.ShowInfoAsync("提示", "未从服务器获取到下载地址，请稍后重试。");
-                return;
-            }
             string args;
-            try { args = BuildUpdaterArgs("github"); }
+            try { args = BuildUpdaterArgs("github", _githubDownloadUrl, _githubManifestUrl, _githubManifestSha256); }
             catch (Exception ex) { await _dialogService.ShowInfoAsync("错误", ex.Message); return; }
             if (_updateService.TryLaunchUpdater(args, out string? error))
                 CloseApplicationRequested?.Invoke(this, EventArgs.Empty);
             else
                 await _dialogService.ShowInfoAsync("错误", error ?? "启动更新程序失败！");
+        }
+
+        // ===== CNB 国内镜像更新：优先走 CNB 清单增量，失败回退 CNB 整包 =====
+        [RelayCommand]
+        private async Task UpdateFromCnbAsync()
+        {
+            if (!HasCnbChannel())
+            {
+                await _dialogService.ShowInfoAsync("提示", "当前版本未配置 CNB 更新渠道，请使用其他方式更新。");
+                return;
+            }
+
+            bool confirmed = await _dialogService.ShowConfirmAsync(
+                "CNB 更新",
+                "将从 CNB 国内镜像更新，优先只下载变化的文件，失败时自动回退完整包。确定继续吗？");
+            if (!confirmed) return;
+
+            string args;
+            try { args = BuildUpdaterArgs("cnb", _cnbDownloadUrl, _cnbManifestUrl, _cnbManifestSha256); }
+            catch (Exception ex) { await _dialogService.ShowInfoAsync("错误", ex.Message); return; }
+            if (_updateService.TryLaunchUpdater(args, out string? error))
+                CloseApplicationRequested?.Invoke(this, EventArgs.Empty);
+            else
+                await _dialogService.ShowInfoAsync("错误", error ?? "启动更新程序失败！");
+        }
+
+        private bool HasCnbChannel()
+        {
+            bool hasManifest = !string.IsNullOrWhiteSpace(_cnbManifestUrl)
+                && UpdateToken.IsValidSha256(_cnbManifestSha256);
+            bool hasFullPackage = !string.IsNullOrWhiteSpace(_cnbDownloadUrl)
+                && UpdateToken.IsValidSha256(_sha256);
+            return hasManifest || hasFullPackage;
         }
 
         // ===== Mirror酱 更新：声明 → CDK 输入 → 校验 → 启动更新器 =====
@@ -134,7 +168,7 @@ namespace TrustSP.ViewModels
             }
             if (!string.Equals(data.UpdateType, "full", StringComparison.OrdinalIgnoreCase))
             {
-                await _dialogService.ShowInfoAsync("提示", "Mirror酱 当前提供的是增量包，本版本暂不支持，请使用 GitHub 更新。");
+                await _dialogService.ShowInfoAsync("提示", "Mirror酱 当前提供的是增量包，本版本暂不支持，请使用 CNB 或 GitHub 更新。");
                 return;
             }
 
@@ -208,20 +242,27 @@ namespace TrustSP.ViewModels
             CloseRequested?.Invoke(this, EventArgs.Empty);
         }
 
-        private string BuildUpdaterArgs(string source)
+        private string BuildUpdaterArgs(string source, string? downloadUrl, string? manifestUrl, string? manifestSha256)
         {
-            // 优先走文件级增量：把清单地址和清单哈希放进签名令牌，更新器按清单只下载变化的文件；
-            // notice.json 没配清单的旧版本或无清单时，自动退回原整包 zip 下载
-            if (!string.IsNullOrWhiteSpace(_manifestUrl) && UpdateToken.IsValidSha256(_manifestSha256))
+            // 优先走文件级增量：把对应渠道的清单地址和清单哈希放进签名令牌，更新器按清单只下载变化的文件；
+            // 清单缺失或不合法时，只回退到同一渠道的整包 zip，不跨渠道
+            if (!string.IsNullOrWhiteSpace(manifestUrl) && UpdateToken.IsValidSha256(manifestSha256))
             {
-                string manifestToken = UpdateToken.Create(_remoteVersion, _manifestUrl!, _manifestSha256!, TimeSpan.FromMinutes(30));
-                return $"-I --source {source} --manifest=\"{manifestToken}\"";
+                try
+                {
+                    string manifestToken = UpdateToken.Create(_remoteVersion, manifestUrl!, manifestSha256!, TimeSpan.FromMinutes(30));
+                    return $"-I --source {source} --manifest=\"{manifestToken}\"";
+                }
+                catch (ArgumentException)
+                {
+                    // 清单地址不在白名单或格式非法时，继续尝试同渠道整包
+                }
             }
 
-            if (string.IsNullOrWhiteSpace(_downloadUrl) || !UpdateToken.IsValidSha256(_sha256))
+            if (string.IsNullOrWhiteSpace(downloadUrl) || !UpdateToken.IsValidSha256(_sha256))
                 throw new InvalidOperationException("更新地址或 SHA256 校验值缺失，已取消更新。");
 
-            string manifest = UpdateToken.Create(_remoteVersion, _downloadUrl, _sha256!, TimeSpan.FromMinutes(30));
+            string manifest = UpdateToken.Create(_remoteVersion, downloadUrl, _sha256!, TimeSpan.FromMinutes(30));
             return $"-I --source {source} --manifest=\"{manifest}\"";
         }
     }

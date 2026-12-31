@@ -16,8 +16,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- 窗口图标直接复用主项目同一份 titlelogo.ico：去掉更新程序里的独立副本，主项目换图后更新窗口自动同步，不会再出现两边图标不一致 -->
+		<!-- 窗口图标与品牌图复用主项目自有素材：标题栏/窗口图标用 titlelogo.ico，品牌展示区用 titlelogo.png，避免沿用过时的外部图片 -->
 		<Resource Include="..\Assets\titlelogo.ico" Link="Assets\titlelogo.ico" />
+		<Resource Include="..\Assets\titlelogo.png" Link="Assets\titlelogo.png" />
 	</ItemGroup>
 
 </Project>

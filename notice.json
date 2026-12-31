@@ -1,7 +1,7 @@
 {
   "version": "1.2.0",
   "gray": 100,
-  "release_note": "版本 v1.2.0 更新：接入 CNB 旁路清单增量更新，修改少量文件时只下载变化文件，失败自动回退完整包。",
+  "release_note": "版本 v1.2.1 更新：更新弹窗新增独立 CNB 国内镜像更新渠道，可选 CNB 或 GitHub 更新，优先只下载变化的文件，失败自动回退对应渠道完整包；更新器窗口改用项目自有图标。",
   "download_url_template": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip",
   "download_urls": {
     "github": "https://github.com/TrustNTE/Trust-Silver-Palace/releases/download/v{version}/TrustSP_v{version}.zip",
